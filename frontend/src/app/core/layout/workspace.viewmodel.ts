@@ -1,7 +1,7 @@
 import { createCredentialsForm, createProfileForm } from "../../features/profile/models/profile-form";
 import { bindPopupMask, formatValue, rawValue } from "../../shared/input-mask";
 import { attachPopupPhone } from "../../shared/popup-phone";
-import { ApplicationRef, Directive, inject } from "@angular/core";
+import { Directive, inject } from "@angular/core";
 import { Router } from "@angular/router";
 import { catchError, EMPTY, finalize, firstValueFrom, from, switchMap, tap } from "rxjs";
 import Swal from "sweetalert2";
@@ -23,7 +23,6 @@ import { FunctionsService } from "../../features/functions/services/functions.se
 
 @Directive()
 export abstract class WorkspaceViewModel {
-  private readonly application = inject(ApplicationRef);
   private readonly eventsApi = inject(EventsService);
   private readonly operationsApi = inject(OperationsService);
   private readonly paymentsApi = inject(PaymentsService);
@@ -679,7 +678,7 @@ export abstract class WorkspaceViewModel {
             updateClear();
           }
           if (input instanceof HTMLInputElement && (field.name === "phone" || field.name === "pixKey")) {
-            const editor = attachPopupPhone(this.application, input, () => popupMask(field.name));
+            const editor = attachPopupPhone(input, () => popupMask(field.name));
             phoneEditors.set(field.name, editor);
             if (field.name === "pixKey")
               document.getElementById("popup-pixKeyType")?.addEventListener("change", editor.changeType);
@@ -1206,9 +1205,6 @@ export abstract class WorkspaceViewModel {
         this.showError(e, "Não foi possível carregar os logs do sistema.");
       },
     });
-  }
-  phoneDigits(value: string | null | undefined): string {
-    return String(value || "").replace(/\D/g, "");
   }
   cpfDigits(value: string | null | undefined): string {
     return String(value || "").replace(/\D/g, "").slice(0, 11);

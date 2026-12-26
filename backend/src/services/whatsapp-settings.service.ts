@@ -95,7 +95,7 @@ export class WhatsAppSettingsService {
     const personal = whatsappRecipient(account.phone);
     if (!sender)
       throw new BadRequestException(
-        "Informe um número de envio válido, com DDD ou código do país.",
+        "Informe um número de envio válido, com DDD.",
       );
     if (!personal && account.role === "COORDENADOR")
       throw new BadRequestException("Salve primeiro seu WhatsApp pessoal em Meu perfil.");

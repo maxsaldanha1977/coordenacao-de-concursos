@@ -20,8 +20,8 @@
     <form [formGroup]="phoneForm" (ngSubmit)="phoneForm.valid && pair()">
       <label>
         Número de envio
-        <span class="dial-field"><app-dial-code #phoneCountry /><input [dialCode]="phoneCountry" name="senderPhone" type="tel" appMask="PHONE" autocomplete="tel" maxlength="30"
-           formControlName="senderPhone" required /></span>
+        <input name="senderPhone" type="tel" appMask="PHONE" autocomplete="tel" maxlength="30"
+           formControlName="senderPhone" required />
       </label>
       <div class="whatsapp-settings-actions">
         @if (config.connection !== "connected" && config.connection !== "mismatch") {

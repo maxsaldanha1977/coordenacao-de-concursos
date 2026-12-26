@@ -149,8 +149,7 @@
         <div class="event-form-field">
           <label for="event-venue-whatsapp">WhatsApp do local</label>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <app-dial-code matPrefix #phoneCountry />
-            <input [dialCode]="phoneCountry" matInput id="event-venue-whatsapp" name="venueWhatsapp" type="tel" appMask="PHONE" [(ngModel)]="app.venueWhatsapp" />
+            <input matInput id="event-venue-whatsapp" name="venueWhatsapp" type="tel" appMask="PHONE" [(ngModel)]="app.venueWhatsapp" />
           </mat-form-field>
         </div>
         <div class="event-form-field">

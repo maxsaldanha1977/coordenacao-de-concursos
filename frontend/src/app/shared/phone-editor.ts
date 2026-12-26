@@ -1,70 +1,45 @@
 import { formatValue } from "./input-mask";
-import { brazil, phoneValue, splitPhone, type PhoneCountry } from "./phone-country";
-import type { DialCodeComponent } from "./components/dial-code.component";
+import { splitPhone } from "./phone-country";
 
 export class PhoneEditor {
-  private explicit = false;
+  private prefix = "55";
   private pix = false;
-  private detectCountry = false;
+  active = false;
   value = "";
 
-  constructor(private field: HTMLInputElement, private picker: DialCodeComponent, notify: (value: string) => void) {
-    picker.input = field;
-    picker.select = country => {
-      if (field.disabled || field.readOnly) return;
-      this.explicit = true;
-      this.detectCountry = false;
-      picker.country.set(country);
-      notify(this.edit());
-    };
-  }
+  constructor(private field: HTMLInputElement) {}
 
   write(value: string, mask: string) {
-    this.picker.active.set(mask === "PHONE" || mask === "TELEFONE");
+    this.active = mask === "PHONE" || mask === "TELEFONE";
     this.pix = mask === "TELEFONE";
-    if (!this.picker.active()) return;
+    if (!this.active) return;
     this.value = value;
-    const { national, country, international } = splitPhone(value);
-    this.picker.country.set(country);
-    this.explicit = international;
-    this.detectCountry = international;
-    this.field.value = country ? this.display(country, national) : value;
+    const { prefix, national } = splitPhone(value);
+    this.prefix = prefix;
+    this.field.value = this.display(national);
   }
 
-  private display(country: PhoneCountry, national: string) {
-    return country === brazil && national.length <= 11 ? formatValue(national, "PHONE") : national;
+  private display(national: string) {
+    return this.prefix === "55" ? formatValue(national, "PHONE") : national;
   }
 
   edit() {
     const text = this.field.value;
     const cursor = this.field.selectionStart ?? text.length;
     let digits = text.replace(/\D/g, "");
-    let country = this.picker.country() ?? brazil;
     let removed = 0;
-    if (country === brazil && !text.trimStart().startsWith("+") && /^0[1-9]/.test(digits)) {
+    if (!digits) this.prefix = "55";
+    else if (text.trimStart().startsWith("+") || (!text.startsWith("(") && /^55\d{10,11}$/.test(digits))) {
+      const parts = splitPhone(text);
+      this.prefix = parts.prefix;
+      removed = this.prefix.length;
+      digits = parts.national;
+    } else if (this.prefix === "55" && /^0[1-9]/.test(digits)) {
       digits = digits.slice(1);
       removed = 1;
-    } else if (text.trimStart().startsWith("+") || (country === brazil && digits.length > 11 && !text.startsWith("("))) {
-      const parts = splitPhone(text);
-      if (!parts.country) {
-        this.picker.country.set(undefined);
-        this.field.value = "+" + digits.slice(0, 15);
-        return this.value = this.pix ? digits : this.field.value;
-      }
-      this.detectCountry = true;
-      country = parts.country;
-      this.picker.country.set(country);
-      this.explicit = true;
-      digits = parts.national;
-      removed = country.code.length;
     }
-    const limit = country === brazil ? 11 : 15 - country.code.length;
-    const national = digits.slice(0, limit);
-    if (this.detectCountry && country !== brazil && national.length >= 6) {
-      country = splitPhone("+" + country.code + national).country ?? country;
-      this.picker.country.set(country);
-    }
-    const next = this.display(country, national);
+    const national = digits.slice(0, this.prefix === "55" ? 11 : 15 - this.prefix.length);
+    const next = this.display(national);
     if (next !== text) {
       this.field.value = next;
       let count = text.slice(0, cursor).replace(/\D/g, "").length - removed;
@@ -73,8 +48,8 @@ export class PhoneEditor {
       if (cursor === text.length) pos = next.length;
       this.field.setSelectionRange(pos, pos);
     }
-    return this.value = phoneValue(country, national, this.pix, this.explicit);
+    // O backend normaliza contatos locais. Preserve o prefixo de contatos estrangeiros antigos.
+    return this.value = !national || this.prefix === "55" ? national
+      : (this.pix ? "" : "+") + this.prefix + national;
   }
-
-  get active() { return this.picker.active(); }
 }

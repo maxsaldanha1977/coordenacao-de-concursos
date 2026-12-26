@@ -1,4 +1,3 @@
-import { DialCodeComponent } from "../../../shared/components/dial-code.component";
 import { MatIconModule } from "@angular/material/icon";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import { createCoordinatorRegistrationForm } from "../models/coordinator-registration-form";
@@ -14,7 +13,7 @@ import { AuthService } from "../services/auth.service";
 
 @Component({
   selector: "app-coordinator-registration",
-  imports: [DialCodeComponent, MatIconModule, PrivacyLinkDirective, MatSlideToggleModule, ReactiveFormsModule, MatFormFieldModule, MatInputModule, InputMaskDirective],
+  imports: [MatIconModule, PrivacyLinkDirective, MatSlideToggleModule, ReactiveFormsModule, MatFormFieldModule, MatInputModule, InputMaskDirective],
   templateUrl: "./coordinator-registration.component.html",
   styleUrl: "./registration.scss",
 })

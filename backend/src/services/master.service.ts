@@ -152,7 +152,7 @@ export class MasterService {
     if (typeof b.phone === "string") {
       const recipient = whatsappRecipient(b.phone);
       if (!recipient)
-        throw new BadRequestException("Informe um WhatsApp válido com DDD ou código do país.");
+        throw new BadRequestException("Informe um WhatsApp válido com DDD.");
       if (recipient === target.whatsappSenderPhone)
         throw new BadRequestException(
           "O WhatsApp pessoal precisa ser diferente do número de envio.",

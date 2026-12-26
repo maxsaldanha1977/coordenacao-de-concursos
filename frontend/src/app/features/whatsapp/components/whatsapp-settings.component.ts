@@ -1,5 +1,4 @@
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
-import { DialCodeComponent } from "../../../shared/components/dial-code.component";
 import { MatIconModule } from "@angular/material/icon";
 import { rawValue } from "../../../shared/input-mask";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
@@ -18,7 +17,7 @@ import { WhatsappService } from "../services/whatsapp.service";
 @Component({
   selector: "app-whatsapp-settings",
   standalone: true,
-  imports: [PhoneNumberComponent, DialCodeComponent, MatIconModule, DatePipe, InputMaskDirective, ReactiveFormsModule, MatProgressSpinnerModule],
+  imports: [PhoneNumberComponent, MatIconModule, DatePipe, InputMaskDirective, ReactiveFormsModule, MatProgressSpinnerModule],
   templateUrl: "./whatsapp-settings.component.html",
   styleUrl: "./whatsapp-settings.component.scss",
 })

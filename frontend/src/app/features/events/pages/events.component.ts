@@ -1,4 +1,3 @@
-import { DialCodeComponent } from "../../../shared/components/dial-code.component";
 import { InputMaskDirective, DateMaskDirective } from "../../../shared/input-mask.directive";
 import { BrazilianDateAdapter } from "../../../core/services/brazilian-date-adapter";
 import { finalize, firstValueFrom } from "rxjs";
@@ -24,7 +23,6 @@ import { MatExpansionModule } from "@angular/material/expansion";
   selector: "app-events",
   standalone: true,
   imports: [
-    DialCodeComponent,
     InputMaskDirective,
     DateMaskDirective,
     CommonModule,
@@ -212,7 +210,7 @@ export class EventsComponent {
       teamArrival: this.app.teamArrival || undefined,
       teamDeparture: this.app.teamDeparture || undefined,
       venueContact: this.app.venueContact || undefined,
-      venueWhatsapp: this.app.phoneDigits(this.app.venueWhatsapp) || undefined,
+      venueWhatsapp: this.app.venueWhatsapp || undefined,
       paymentDate: BrazilianDateAdapter.toApi(this.app.paymentDate),
       mailbagsEnabled: this.app.eventMailbagsEnabled,
       onlineTraining: this.app.onlineTraining,

@@ -197,7 +197,7 @@ export class EventsService {
   async create(actor: SessionUser, d: EventDto) {
     if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const { date, paymentDate, scheduleDetails, rsvpLeadDays, ...rest } = d;
-    if (rest.venueWhatsapp) rest.venueWhatsapp = rest.venueWhatsapp.replace(/\D/g, "");
+    if (rest.venueWhatsapp) rest.venueWhatsapp = requireWhatsApp(rest.venueWhatsapp);
     const exam = normalizeExamSchedule(date, scheduleDetails);
     const coordinatorFunctions = await getCoordinatorFunctions(this.db, actor.sub);
     return eventsRepository.createEvent(
@@ -216,7 +216,7 @@ export class EventsService {
     const event = await eventsRepository.findFirstEventForUpdate(this.db, id, actor.sub);
     if (!event) throw new ForbiddenException("Acesso negado ao evento");
     const { date, paymentDate, scheduleDetails, rsvpLeadDays, ...rest } = d;
-    if (rest.venueWhatsapp) rest.venueWhatsapp = rest.venueWhatsapp.replace(/\D/g, "");
+    if (rest.venueWhatsapp) rest.venueWhatsapp = requireWhatsApp(rest.venueWhatsapp);
     const previousSchedule = event.scheduleDetails as EventScheduleDetailsDto | null;
     const exam = normalizeExamSchedule(
       date,

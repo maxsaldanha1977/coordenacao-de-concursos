@@ -185,8 +185,7 @@
           <div class="roster-fields">
             <mat-form-field appearance="outline" hideRequiredMarker>
               <mat-label>WhatsApp <span class="required" aria-hidden="true">*</span></mat-label>
-              <app-dial-code matPrefix #phoneCountry />
-              <input [dialCode]="phoneCountry" matInput formControlName="phone" required type="tel" appMask="PHONE" [readonly]="!!participant.phone" [errorStateMatcher]="immediate" />
+              <input matInput formControlName="phone" required type="tel" appMask="PHONE" [readonly]="!!participant.phone" [errorStateMatcher]="immediate" />
               @if (participant.phone) { <mat-hint>O titular pode alterar o WhatsApp em Meu perfil.</mat-hint> }
             </mat-form-field>
           </div>
@@ -205,8 +204,7 @@
             </mat-form-field>
             <mat-form-field appearance="outline" hideRequiredMarker>
               <mat-label>Chave Pix @if (rosterForm.controls.pixKey.enabled) { <span class="required" aria-hidden="true">*</span> }</mat-label>
-              <app-dial-code matPrefix #pixCountry />
-              <input [dialCode]="pixCountry" matInput formControlName="pixKey" [appMask]="rosterForm.controls.pixKeyType.value" [required]="rosterForm.controls.pixKey.enabled" [errorStateMatcher]="immediate" />
+              <input matInput formControlName="pixKey" [appMask]="rosterForm.controls.pixKeyType.value" [required]="rosterForm.controls.pixKey.enabled" [errorStateMatcher]="immediate" />
               <mat-error>Confira a chave e o tipo selecionado.</mat-error>
             </mat-form-field>
           </div>

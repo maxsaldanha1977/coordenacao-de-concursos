@@ -4,7 +4,6 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { DashboardService } from "../../dashboard/services/dashboard.service";
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
-import { DialCodeComponent } from "../../../shared/components/dial-code.component";
 import { whatsappDigits } from "../../../shared/phone-country";
 import { bindPopupMask, rawValue } from "../../../shared/input-mask";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
@@ -32,7 +31,7 @@ import { WhatsappIconComponent } from "../../../shared/components/whatsapp-icon.
 @Component({
   selector: "app-team",
   standalone: true,
-  imports: [PhoneNumberComponent, DialCodeComponent,
+  imports: [PhoneNumberComponent,
     InputMaskDirective,
     CommonModule,
     FormsModule, ReactiveFormsModule, MatFormFieldModule, MatInputModule,
