@@ -1,4 +1,4 @@
-# Gestão de Concursos
+# Coordenação de Concursos
 
 Aplicação para planejar eventos, cadastrar locais e espaços, escalar equipes e acompanhar a operação. O documento de requisitos de referência está em `documentos/01-requisitos-concurso.md` no repositório de especificações.
 

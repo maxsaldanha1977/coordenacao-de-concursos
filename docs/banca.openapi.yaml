@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Gestão de Concursos — Responsáveis da banca
+  title: Coordenação de Concursos — Responsáveis da banca
   version: 2.0.0
 servers:
   - url: /api/v1

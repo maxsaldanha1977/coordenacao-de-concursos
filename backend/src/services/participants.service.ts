@@ -246,7 +246,7 @@ export class ParticipantsService {
       const instructions = approval.needsRecovery
         ? "Use Esqueci minha senha para receber uma senha provisória pelo WhatsApp."
         : "Entre com a senha que você definiu no cadastro.";
-      await sendEmail(approval.user.email, "Cadastro aprovado na Gestão de Concursos",
+      await sendEmail(approval.user.email, "Cadastro aprovado na Coordenação de Concursos",
         `Olá, ${approval.user.name}. Seu cadastro foi aprovado. ${instructions}`).catch(() => undefined);
     }
     await participantsRepository.createAuditLogForApproveRegistrationRequest(

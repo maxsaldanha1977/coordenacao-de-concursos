@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Gestão de Concursos — Confirmação antecipada de presença
+  title: Coordenação de Concursos — Confirmação antecipada de presença
   version: 1.0.0
 servers:
   - url: /api/v1

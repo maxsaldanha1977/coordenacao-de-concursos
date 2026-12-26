@@ -18,7 +18,7 @@ input {
   font: inherit;
 }
 .shell > header {
-  height: 76px;
+  min-height: 76px;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-divider);
   display: flex;
@@ -27,6 +27,7 @@ input {
   padding-inline: clamp(12px, 2vw, 24px);
 }
 .brand {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -34,11 +35,31 @@ input {
 .brand strong {
   display: block;
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: clamp(20px, 1.8vw, 26px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.brand strong span {
+  color: var(--color-action);
 }
 .brand small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 11px;
+}
+.brand small::before {
+  content: "";
+  width: 20px;
+  height: 2px;
+  background: var(--color-action);
 }
 .brand-logo,
 .event-icon {
@@ -46,12 +67,14 @@ input {
   height: 40px;
 }
 .brand-logo {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex: 0 0 auto;
-  filter:
-    drop-shadow(0 5px 8px rgb(20 122 75 / 22%))
-    drop-shadow(0 1px 2px rgb(27 55 39 / 18%));
+}
+.brand .brand-logo {
+  border-radius: 29%;
+  background: linear-gradient(145deg, #21a86e, #11643e 85%);
+  box-shadow: inset 0 1px 2px #ffffff70, 0 4px 12px #11643e38;
 }
 .event-icon {
   background: var(--color-selected);
@@ -3070,8 +3093,7 @@ canvas {
     height: 38px;
   }
   .brand strong {
-    font-size: 13px;
-    line-height: 1.25;
+    font-size: clamp(16px, 4vw, 20px);
   }
   .brand small {
     font-size: 10px;
@@ -3185,8 +3207,7 @@ canvas {
     height: 34px;
   }
   .brand strong {
-    max-width: 190px;
-    font-size: 12px;
+    font-size: 16px;
   }
   .app-layout .content {
     padding-inline: 10px;
@@ -3924,7 +3945,7 @@ canvas {
 
 @media (max-width: 380px) {
   .auth-shell > header {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
   }
 }

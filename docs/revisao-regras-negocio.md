@@ -1,4 +1,4 @@
-# Revisão das regras de negócio de Gestão de Concursos
+# Revisão das regras de negócio de Coordenação de Concursos
 
 14 de dezembro de 2026 · Diagnóstico anterior às correções
 

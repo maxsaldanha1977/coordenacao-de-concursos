@@ -1,4 +1,4 @@
-# API de Gestão de Concursos
+# API de Coordenação de Concursos
 
 Backend em NestJS e TypeScript com PostgreSQL e Prisma. Use Node.js 22, como na imagem Docker do projeto.
 

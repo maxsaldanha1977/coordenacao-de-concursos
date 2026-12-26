@@ -103,7 +103,7 @@ export class AccessService {
       const send = prepareWhatsAppTextSender(null);
       await send(
         recipient,
-        `Gestão de Concursos\n\nLogin: ${email}\nSenha provisória: ${password}\n\nUse a senha em até 15 minutos. Ao entrar, defina uma nova senha pessoal. Se você não solicitou a recuperação, ignore a mensagem.`,
+        `Coordenação de Concursos\n\nLogin: ${email}\nSenha provisória: ${password}\n\nUse a senha em até 15 minutos. Ao entrar, defina uma nova senha pessoal. Se você não solicitou a recuperação, ignore a mensagem.`,
       );
     } catch {
       await accessRepository.cancelRecovery(this.db, user, hash);

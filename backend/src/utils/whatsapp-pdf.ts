@@ -22,7 +22,7 @@ export async function whatsappPdf(receipt: Receipt, message: string) {
   function newPage() {
     const page = pdf.addPage([595, 842]);
     page.drawRectangle({ x: 0, y: 834, width: 595, height: 8, color: green });
-    page.drawText("GESTÃO DE CONCURSOS    /    WHATSAPP", { x: 46, y: 784, font: bold, size: 10, color: green });
+    page.drawText("COORDENAÇÃO DE CONCURSOS    /    WHATSAPP", { x: 46, y: 784, font: bold, size: 10, color: green });
     page.drawText(receipt.category, { x: 46, y: 738, font: bold, size: 25, color: ink });
     page.drawText(stamp + " (Brasília)     |     " + receipt.recipient, { x: 46, y: 709, font: regular, size: 11, color: muted });
     const status = receipt.confirmed ? "Envio confirmado pela API. A entrega ao destinatário não foi verificada." : "Tentativa sem confirmação de envio pela API.";

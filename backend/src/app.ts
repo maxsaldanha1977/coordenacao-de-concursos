@@ -103,7 +103,7 @@ export async function createApp() {
           .status(200)
           .type("html")
           .send(
-            `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Gestão de Concursos API</title><body><h1>API Gestão de Concursos</h1><p>Interface: <a href="${webOrigin}">${webOrigin}</a></p><p>API: <a href="/api/v1">/api/v1</a></p></body></html>`,
+            `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Coordenação de Concursos API</title><body><h1>API Coordenação de Concursos</h1><p>Interface: <a href="${webOrigin}">${webOrigin}</a></p><p>API: <a href="/api/v1">/api/v1</a></p></body></html>`,
           );
       },
     );

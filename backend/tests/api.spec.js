@@ -59,7 +59,7 @@ test("preserva os métodos, caminhos, guards, permissões da banca e status HTTP
 test("a raiz responde ao healthcheck", async () => {
   const response = await fetch(origin);
   expect(response.status).toBe(200);
-  expect(await response.text()).toContain("Gestão de Concursos");
+  expect(await response.text()).toContain("Coordenação de Concursos");
 });
 
 test("o pipe global recusa dados inválidos antes da consulta de login", async () => {
