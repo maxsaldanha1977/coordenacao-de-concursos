@@ -174,15 +174,15 @@
               <mat-label>CPF <span class="required" aria-hidden="true">*</span></mat-label>
               <input matInput formControlName="cpf" required appMask="CPF" [errorStateMatcher]="immediate" />
             </mat-form-field>
-            <mat-form-field appearance="outline" hideRequiredMarker>
-              <mat-label>E-mail <span class="required" aria-hidden="true">*</span></mat-label>
-              <input matInput formControlName="email" type="email" required [errorStateMatcher]="immediate" />
-            </mat-form-field>
           </div>
         </fieldset>
         <fieldset [disabled]="saving">
           <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Contato</legend>
           <div class="roster-fields">
+            <mat-form-field appearance="outline" hideRequiredMarker>
+              <mat-label>E-mail <span class="required" aria-hidden="true">*</span></mat-label>
+              <input matInput formControlName="email" type="email" required [errorStateMatcher]="immediate" />
+            </mat-form-field>
             <mat-form-field appearance="outline" hideRequiredMarker>
               <mat-label>WhatsApp <span class="required" aria-hidden="true">*</span></mat-label>
               <input matInput formControlName="phone" required type="tel" appMask="PHONE" [readonly]="!!participant.phone" [errorStateMatcher]="immediate" />
@@ -226,15 +226,15 @@
               <span><mat-icon aria-hidden="true">badge</mat-icon>CPF</span>
               <strong>{{ participant.cpf ? app.formatBrazilianCpf(participant.cpf) : "Não informado" }}</strong>
             </div>
-            <div class="participant-info-item">
-              <span><mat-icon aria-hidden="true">mail</mat-icon>E-mail</span>
-              <strong>{{ participant.email || "Não informado" }}</strong>
-            </div>
           </div>
         </section>
         <section>
           <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Contato</h3>
           <div class="participant-info-grid">
+            <div class="participant-info-item">
+              <span><mat-icon aria-hidden="true">mail</mat-icon>E-mail</span>
+              <strong>{{ participant.email || "Não informado" }}</strong>
+            </div>
             <div class="participant-info-item">
               <span><app-whatsapp-icon />WhatsApp</span>
               <strong><app-phone-number [value]="participant.phone" /></strong>
