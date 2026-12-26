@@ -78,39 +78,6 @@ WHERE NOT EXISTS (
 )
 ON CONFLICT ("coordinatorId", "name") DO NOTHING;
 
-UPDATE "CoordinatorFunction" legacy
-SET "name" = 'Aplicador de prova'
-WHERE lower(legacy."name") = 'fiscal aplicador'
-  AND NOT EXISTS (
-      SELECT 1
-      FROM "CoordinatorFunction" current_function
-      WHERE current_function."coordinatorId" = legacy."coordinatorId"
-        AND lower(current_function."name") = 'aplicador de prova'
-  );
-
-UPDATE "JobFunction" event_function
-SET "name" = 'Aplicador de prova'
-FROM "CoordinatorFunction" coordinator_function
-WHERE event_function."coordinatorFunctionId" = coordinator_function."id"
-  AND lower(coordinator_function."name") = 'aplicador de prova'
-  AND lower(event_function."name") = 'fiscal aplicador';
-
-UPDATE "CoordinatorFunction" legacy
-SET "active" = false
-WHERE lower(legacy."name") = 'fiscal aplicador'
-  AND EXISTS (
-      SELECT 1
-      FROM "CoordinatorFunction" current_function
-      WHERE current_function."coordinatorId" = legacy."coordinatorId"
-        AND lower(current_function."name") = 'aplicador de prova'
-  );
-
-UPDATE "JobFunction" event_function
-SET "active" = false
-FROM "CoordinatorFunction" legacy
-WHERE event_function."coordinatorFunctionId" = legacy."id"
-  AND lower(legacy."name") = 'fiscal aplicador';
-
 UPDATE "JobFunction" jf
 SET "coordinatorFunctionId" = cf."id"
 FROM "Event" e, "CoordinatorFunction" cf
@@ -149,16 +116,7 @@ WHERE cf."active" = true
         AND event_function."coordinatorFunctionId" = cf."id"
   );
 
-UPDATE "CoordinatorFunction" cf
-SET "active" = false
-WHERE cf."active" = true
-  AND EXISTS (
-      SELECT 1
-      FROM "JobFunction" event_function
-      WHERE event_function."coordinatorFunctionId" = cf."id"
-        AND event_function."active" = false
-  );
-
+-- O catálogo define o status, inclusive para funções legadas reativadas.
 UPDATE "JobFunction" event_function
 SET "active" = coordinator_function."active"
 FROM "CoordinatorFunction" coordinator_function
