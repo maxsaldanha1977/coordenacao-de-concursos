@@ -21,7 +21,7 @@ export function createCoordinatorFunctionForCreate(
   b: any,
 ) {
   return db.coordinatorFunction.create({
-    data: { coordinatorId: actorId, name, spaceType: b.spaceType },
+    data: { coordinatorId: actorId, name, category: b.category, spaceType: b.spaceType },
   });
 }
 
@@ -89,6 +89,7 @@ export function updateCoordinatorFunctionForUpdate(
     where: { id: functionId },
     data: {
       name,
+      category: b.category,
       spaceType: isCoordinatorFunctionSpaceType(b.spaceType) ? b.spaceType : undefined,
       active,
     },

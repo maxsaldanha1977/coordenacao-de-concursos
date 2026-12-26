@@ -26,6 +26,12 @@
         <option value="ANDAR">Andar (escopo de atuação)</option>
       </select></label
     >
+    <label>Categoria na listagem de presença
+      <select name="category" [(ngModel)]="category" required>
+        <option value="FISCAL">Fiscal</option>
+        <option value="APOIO">Apoio</option>
+      </select>
+    </label>
     <button class="primary save-action" type="submit">
       Adicionar função
     </button>
@@ -43,7 +49,7 @@
             {{ fn.name }}
           </strong>
           <span>
-            {{ app.spaceTypeLabel(fn.spaceType) }}
+            {{ app.spaceTypeLabel(fn.spaceType) }} · {{ fn.category === "APOIO" ? "Apoio" : "Fiscal" }}
             <ng-container *ngIf="!fn.active"> · Inativa</ng-container>
           </span>
         </div>

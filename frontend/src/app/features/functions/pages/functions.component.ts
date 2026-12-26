@@ -29,6 +29,8 @@ export class FunctionsComponent {
   readonly app = inject(WorkspaceViewModel);
   private readonly functionsApi = inject(FunctionsService);
 
+  category = "FISCAL";
+
   get sortedCoordinatorFunctions() {
     return [...this.app.coordinatorFunctions].sort((first: any, second: any) =>
       String(first?.name || "").localeCompare(
@@ -42,10 +44,11 @@ export class FunctionsComponent {
   createCoordinatorFunction() {
     const name = this.app.newCoordinatorFunctionName.trim();
     if (!name) return;
-    this.functionsApi.createCoordinatorFunction({ name, spaceType: this.app.newCoordinatorFunctionSpaceType })
+    this.functionsApi.createCoordinatorFunction({ name, category: this.category, spaceType: this.app.newCoordinatorFunctionSpaceType })
       .subscribe({
         next: (fn) => {
           this.app.coordinatorFunctions = [...this.app.coordinatorFunctions, fn];
+          this.category = "FISCAL";
           this.app.newCoordinatorFunctionName = "";
           this.app.newCoordinatorFunctionSpaceType = "SALA";
           this.app.successAlert("Função adicionada", `${fn.name} está no catálogo geral.`);
@@ -78,23 +81,40 @@ export class FunctionsComponent {
           { value: "ANDAR", label: "Andar (escopo de atuação)" },
         ],
       },
+      {
+        name: "category",
+        label: "Categoria na listagem de presença",
+        type: "select",
+        value: fn.category || "FISCAL",
+        required: true,
+        options: [
+          { value: "FISCAL", label: "Fiscal" },
+          { value: "APOIO", label: "Apoio" },
+        ],
+      },
     ]);
     if (!values) return;
-    this.saveCoordinatorFunction(fn, values.name, values.spaceType);
+    this.saveCoordinatorFunction(fn, values.name, values.spaceType, values.category);
   }
 
-  saveCoordinatorFunction(fn: any, name: string, spaceType: string) {
+  saveCoordinatorFunction(fn: any, name: string, spaceType: string, category: string) {
     const normalizedName = name.trim();
     if (!normalizedName) return;
     this.functionsApi.saveCoordinatorFunction(fn.id, {
           name: normalizedName,
           spaceType,
+          category,
         })
       .subscribe({
         next: (updated) => {
           this.app.coordinatorFunctions = this.app.coordinatorFunctions.map(
             (entry) => (entry.id === updated.id ? updated : entry),
           );
+          for (const event of this.app.events) {
+            for (const job of event.functions ?? []) {
+              if (job.coordinatorFunctionId === updated.id) job.coordinatorFunction = updated;
+            }
+          }
           this.app.successAlert(
             "Função atualizada",
             `${updated.name} foi atualizada no catálogo geral.`,

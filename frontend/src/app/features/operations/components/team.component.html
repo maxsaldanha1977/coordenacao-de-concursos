@@ -555,7 +555,7 @@
             </div>
             <div class="participant-info-item">
               <span>Assistência</span>
-              <strong>{{ app.isAssistant(p) ? "Assistente da coordenação" : "Fiscal" }}</strong>
+              <strong>{{ attendanceCategory(p, app.isAssistant(p), app.selected.functions) }}</strong>
             </div>
           </div>
           <section class="participant-allocation">

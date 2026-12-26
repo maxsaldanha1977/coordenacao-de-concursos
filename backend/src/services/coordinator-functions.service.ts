@@ -11,6 +11,11 @@ import {
 import { getCoordinatorFunctions, synchronizeCoordinatorFunctionEvents } from "./structure.service";
 import { isCoordinatorFunctionSpaceType } from "../utils/structure";
 
+function validateCategory(category: unknown) {
+  if (category !== undefined && category !== "FISCAL" && category !== "APOIO")
+    throw new BadRequestException("Selecione Fiscal ou Apoio.");
+}
+
 @Injectable()
 export class CoordinatorFunctionsService {
   constructor(private db: Db) {}
@@ -22,6 +27,7 @@ export class CoordinatorFunctionsService {
 
   async create(actor: SessionUser, b: any) {
     if (actor.role !== "COORDENADOR") throw new ForbiddenException();
+    validateCategory(b.category);
     const name = String(b.name || "").trim();
     if (!name) throw new BadRequestException("Informe o nome da função.");
     if (!isCoordinatorFunctionSpaceType(b.spaceType))
@@ -48,6 +54,7 @@ export class CoordinatorFunctionsService {
       actor.sub,
     );
     if (!fn) throw new NotFoundException("Função não encontrada no catálogo.");
+    validateCategory(b.category);
     const name = b.name === undefined ? fn.name : String(b.name || "").trim();
     if (!name) throw new BadRequestException("Informe o nome da função.");
     const duplicate = await coordinatorFunctionsRepository.findConflictingFunction(

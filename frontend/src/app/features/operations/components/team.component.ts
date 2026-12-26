@@ -22,7 +22,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
-import { attendanceGroups } from "../models/attendance-groups";
+import { attendanceCategory, attendanceGroups } from "../models/attendance-groups";
 import { allocationTabs } from "../models/allocation-tabs";
 import { MatTabsModule } from "@angular/material/tabs";
 import { MatExpansionModule } from "@angular/material/expansion";
@@ -174,6 +174,7 @@ export class TeamComponent {
 
   readonly allocationTabs = allocationTabs;
   readonly attendanceGroups = attendanceGroups;
+  readonly attendanceCategory = attendanceCategory;
 
   editParticipant(participant: any) {
     const assignment = participant.assignments?.[0];

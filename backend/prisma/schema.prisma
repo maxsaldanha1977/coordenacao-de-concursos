@@ -129,7 +129,13 @@ model ParticipantRegistrationRequest {
   @@index([coordinatorId, email, status])
 }
 
+enum FunctionCategory {
+  FISCAL
+  APOIO
+}
+
 model CoordinatorFunction {
+  category       FunctionCategory             @default(FISCAL)
   id             String                       @id @default(uuid())
   coordinatorId  String
   name           String
