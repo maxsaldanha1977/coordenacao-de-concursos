@@ -128,7 +128,11 @@
             <small>Pagamento bloqueado por ausência.</small>
           } @else {
           <div class="payment-participant-amounts">
-            <span><small>Valor a pagar</small><strong>{{ participantPaymentAmount(paymentEvent, participant) === null ? "Não definido" : (participantPaymentAmount(paymentEvent, participant) | currency: "BRL") }}</strong><small *ngIf="participantAdditionalPayAmount(participant) > 0">Inclui adicional: {{ participantAdditionalPayAmount(participant) | currency: "BRL" }}</small></span>
+            <span><small>Valor a pagar</small><strong>{{ participantPaymentAmount(paymentEvent, participant) === null ? "Não definido" : (participantPaymentAmount(paymentEvent, participant) | currency: "BRL") }}</strong><small *ngIf="participantAdditionalPayAmount(participant) > 0">Inclui adicional: {{ participantAdditionalPayAmount(participant) | currency: "BRL" }}</small>
+              @if (paymentParts(paymentEvent, participant); as parts) {
+                <small>1ª parte: {{ parts.first | currency: "BRL" }} · 2ª parte: {{ parts.second | currency: "BRL" }}</small>
+              }
+            </span>
             <span><small>Valor pago</small><strong>{{ participantPaymentAmount(paymentEvent, participant) === null ? "Não definido" : (participant.paymentDone ? (participantPaymentAmount(paymentEvent, participant) | currency: "BRL") : (0 | currency: "BRL")) }}</strong></span>
           </div>
           }
@@ -194,6 +198,7 @@
         <app-rpa-editor [model]="app.rpaTemplate" [disabled]="app.rpaTemplateSaving"
           (edited)="app.rpaTemplate.html = $event" />
       }
+      <small class="muted">Configure a divisão em Funções no evento. Sem divisão, a 1ª parte recebe a base inteira e a 2ª fica zerada. O adicional é separado.</small>
       <div class="rpa-template-actions">
         <button
           class="secondary-action"
@@ -226,7 +231,7 @@
       <div class="rpa-preview-header">
         <div>
           <h3 id="rpa-preview-title">Prévia do RPA</h3>
-          <small>Dados fictícios. A prévia inclui alterações ainda não salvas.</small>
+          <small>Exemplo com divisão de 60% e 40% da base. Inclui alterações ainda não salvas.</small>
         </div>
         <button type="button" class="secondary-action" autofocus (click)="previewDialog.close()">Fechar</button>
       </div>

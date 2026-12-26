@@ -1,3 +1,4 @@
+import { rpaParts } from "../../payments/models/rpa-split";
 import { participantControls } from "../../participants/models/roster-form";
 import { ErrorStateMatcher } from "@angular/material/core";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -5,14 +6,14 @@ import { MatInputModule } from "@angular/material/input";
 import { DashboardService } from "../../dashboard/services/dashboard.service";
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
 import { whatsappDigits } from "../../../shared/phone-country";
-import { bindPopupMask, rawValue } from "../../../shared/input-mask";
+import { rawValue } from "../../../shared/input-mask";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { EMPTY, finalize, concatMap, filter, fromEvent, merge, startWith, switchMap, timer } from "rxjs";
 import Swal from "sweetalert2";
 import { OperationsService } from "../services/operations.service";
 import { ParticipantsService } from "../../participants/services/participants.service";
-import { ChangeDetectorRef, Component, inject } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { WorkspaceViewModel } from "../../../core/layout/workspace.viewmodel";
 import { CommonModule } from "@angular/common";
 import { FormsModule, FormGroup, ReactiveFormsModule } from "@angular/forms";
@@ -70,7 +71,6 @@ export class TeamComponent {
   readonly app = inject(WorkspaceViewModel);
   private readonly operationsApi = inject(OperationsService);
   private readonly participantsApi = inject(ParticipantsService);
-  private changeDetector = inject(ChangeDetectorRef);
 
   functionsForSpace(spaceId: string) {
     const space = this.assignableSpaces.find(
@@ -553,11 +553,35 @@ export class TeamComponent {
       });
   }
 
-  addFunction() {
+  editingFunctionId: string | null = null;
+  editingFunctionPay: number | null = null;
+  readonly rpaParts = rpaParts;
+  functionCatalog: any[] = [];
+  catalogId = "";
+  splitMode = "";
+  firstPart: number | null = null;
+  savingFunction = false;
+  functionError = "";
+
+  get functionValues() {
+    return {
+      payAmount: this.editingFunctionPay,
+      rpaFirstAmount: this.splitMode === "amount" ? this.firstPart : null,
+      rpaFirstPercent: this.splitMode === "percent" ? this.firstPart : null,
+    };
+  }
+
+  get splitPreview() {
+    return this.splitMode && this.firstPart != null ? rpaParts(this.functionValues) : null;
+  }
+
+  addFunction(dialog: HTMLDialogElement) {
     if (!this.app.selected) return;
+    const eventId = this.app.selected.id;
     this.operationsApi.addFunction(this.app.selected.id)
       .subscribe({
         next: (catalog) => {
+          if (this.app.selected?.id !== eventId) return;
           const available = catalog.filter(
             (jobFunction) =>
             !(this.app.selected?.functions || []).some(
@@ -574,116 +598,73 @@ export class TeamComponent {
             });
             return;
           }
-          void this.promptAddEventFunction(available);
+          this.cancelEditFunction();
+          this.functionCatalog = available;
+          this.catalogId = "";
+          dialog.showModal();
         },
         error: (e) =>
           this.app.showError(e, "Não foi possível carregar o catálogo de funções."),
       });
   }
 
-  private async promptAddEventFunction(catalog: any[]) {
-    const inputOptions = Object.fromEntries(
-      catalog.map((jobFunction) => [
-        jobFunction.id,
-        `${jobFunction.name} — ${this.app.spaceTypeLabel(jobFunction.spaceType)}`,
-      ]),
-    );
-    const result = await Swal.fire({
-      title: "Adicionar função ao evento",
-      input: "select",
-      inputOptions,
-      inputPlaceholder: "Selecione uma função do catálogo",
-      html: '<div class="swal-form-fields"><label class="swal-form-label" for="event-function-pay">Valor base no evento (R$)</label><input id="event-function-pay" class="swal2-input" type="number" min="0" step="0.01" placeholder="Opcional"></div>',
-      customClass: { popup: "swal-form-popup" },
-      focusConfirm: false,
-      showCancelButton: true,
-      confirmButtonText: "Adicionar",
-      cancelButtonText: "Cancelar",
-      inputValidator: (value) =>
-        value ? undefined : "Selecione uma função do catálogo.",
-      didOpen: () => {
-        const input = document.getElementById("event-function-pay") as HTMLInputElement;
-        bindPopupMask(input, () => "MONEY");
-      },
-      preConfirm: (coordinatorFunctionId) => {
-        const rawPay = rawValue(String(
-          (document.getElementById("event-function-pay") as HTMLInputElement)
-            ?.value || "",
-        ).trim(), "MONEY");
-        if (
-          rawPay !== "" &&
-          (!Number.isFinite(Number(rawPay)) || Number(rawPay) < 0)
-        ) {
-          Swal.showValidationMessage("O valor deve ser zero ou maior.");
-          return false;
-        }
-        return {
-          coordinatorFunctionId: String(coordinatorFunctionId),
-          payAmount: rawPay === "" ? undefined : Number(rawPay),
-        };
-      },
-    });
-    if (!result.isConfirmed || !result.value || !this.app.selected) return;
-    this.operationsApi.promptAddEventFunction(this.app.selected.id, result.value)
-      .subscribe({
-        next: (fn) => {
-          this.app.selected.functions = [...(this.app.selected.functions || []), fn];
-          this.app.refreshSelectedEvent();
-          this.app.successAlert(
-            "Função adicionada ao evento",
-            `${fn.name} e seu valor base foram configurados para este evento.`,
-          );
-        },
-        error: (e) =>
-          this.app.showError(e, "Não foi possível adicionar a função ao evento."),
-      });
-  }
-
   editFunction(fn: any) {
-    this.app.editingFunctionId = fn.id;
-    this.app.editingFunctionPay =
+    this.functionError = "";
+    this.splitMode = fn.rpaFirstAmount != null ? "amount" : fn.rpaFirstPercent != null ? "percent" : "";
+    this.firstPart = this.splitMode ? Number(fn.rpaFirstAmount ?? fn.rpaFirstPercent) : null;
+    this.editingFunctionId = fn.id;
+    this.editingFunctionPay =
       fn.payAmount === null || fn.payAmount === undefined
         ? null
         : Number(fn.payAmount);
   }
 
   cancelEditFunction() {
-    this.app.editingFunctionId = null;
-    this.app.editingFunctionPay = null;
+    this.splitMode = "";
+    this.firstPart = null;
+    this.functionError = "";
+    this.editingFunctionId = null;
+    this.editingFunctionPay = null;
   }
 
-  private showSavedFunction(updatedFunction: any) {
-    if (this.app.selected) {
-      this.app.selected.functions = (this.app.selected.functions || []).map(
-        (current: any) =>
-          current.id === updatedFunction.id ? { ...updatedFunction } : current,
-      );
-    }
-    this.cancelEditFunction();
-    this.changeDetector.detectChanges();
-    this.app.load();
-  }
-
-  saveFunction(fn: any) {
-    const payAmount =
-      this.app.editingFunctionPay === null || this.app.editingFunctionPay === undefined
-        ? null
-        : Number(this.app.editingFunctionPay);
-    if (payAmount !== null && (!Number.isFinite(payAmount) || payAmount < 0)) {
-      this.app.showError(null, "O valor do pagamento deve ser zero ou maior.");
+  saveFunction(fn: any, dialog: HTMLDialogElement) {
+    if (this.savingFunction) return;
+    const eventId = this.app.selected.id;
+    const values = this.functionValues;
+    this.functionError = "";
+    if (!fn && !this.catalogId) {
+      this.functionError = "Selecione uma função do catálogo.";
       return;
     }
-    this.operationsApi.saveFunction(this.app.selected.id, fn.id, { payAmount })
-      .subscribe({
-        next: (r) => {
-          this.showSavedFunction(r);
-          this.app.successAlert(
-            "Valor atualizado",
-            `O valor base de ${r.name} neste evento foi salvo.`,
-          );
-        },
-        error: (e) => this.app.showError(e, "Não foi possível atualizar a função."),
-      });
+    if (values.payAmount != null && (!Number.isFinite(values.payAmount) || values.payAmount < 0)) {
+      this.functionError = "O valor base deve ser zero ou maior.";
+      return;
+    }
+    if (this.splitMode && !this.splitPreview) {
+      this.functionError = "Informe a base e a primeira parte com até duas casas decimais. Cada parte deve ter pelo menos um centavo.";
+      return;
+    }
+    this.savingFunction = true;
+    const request = fn
+      ? this.operationsApi.saveFunction(eventId, fn.id, values)
+      : this.operationsApi.promptAddEventFunction(eventId, { ...values, coordinatorFunctionId: this.catalogId });
+    request.pipe(finalize(() => this.savingFunction = false)).subscribe({
+      next: (saved) => {
+        if (this.app.selected?.id !== eventId) return;
+        if (!fn) dialog.close();
+        const jobs = this.app.selected.functions ?? [];
+        this.app.selected.functions = fn
+          ? jobs.map((job: any) => job.id === saved.id ? { ...job, ...saved } : job)
+          : [...jobs, saved];
+        this.cancelEditFunction();
+        this.app.refreshSelectedEvent();
+        this.app.successAlert(fn ? "Valor atualizado" : "Função adicionada ao evento",
+          `A configuração de ${saved.name} foi salva neste evento.`);
+      },
+      error: (error) => {
+        this.functionError = error.error?.message || "Não foi possível salvar a função.";
+      },
+    });
   }
 
   async deleteEventFunction(fn: any) {

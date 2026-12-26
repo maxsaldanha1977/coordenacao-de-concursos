@@ -193,8 +193,6 @@ export abstract class WorkspaceViewModel {
   editingSpaceCapacity = 0;
   editingSpaceHasAdditionalTime = false;
   editingSpaceParticipantId = "";
-  editingFunctionId: string | null = null;
-  editingFunctionPay: number | null = null;
   editingChecklistId: string | null = null;
   editingChecklistDescription = "";
   editingChecklistQuantity = 1;

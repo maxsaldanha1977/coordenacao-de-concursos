@@ -101,3 +101,22 @@
   .coordination-team .record-actions { margin: 0; align-items: stretch; flex-direction: column; }
   .coordination-team .assistant-card-header .secondary-action { width: 100%; height: auto; min-height: 40px; }
 }
+
+.job-dialog {
+  width: min(580px, 95vw);
+  padding: 20px;
+  border: 1px solid var(--color-divider);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.job-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+form.function-edit-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  min-width: 0;
+  .full-row { grid-column: 1 / -1; }
+  label, .split-preview { display: grid; gap: 6px; min-width: 0; }
+  .split-preview { color: var(--color-action); }
+  [role="alert"] { color: var(--color-danger); }
+  .job-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+}

@@ -49,6 +49,7 @@ export function createJobFunctionForAddFunction(
     spaceType: $Enums.CoordinatorFunctionSpaceType;
   },
   payAmount: number | null | undefined,
+  split: { rpaFirstAmount: Prisma.Decimal | null; rpaFirstPercent: Prisma.Decimal | null },
 ) {
   return db.jobFunction.create({
     data: {
@@ -56,6 +57,7 @@ export function createJobFunctionForAddFunction(
       coordinatorFunctionId,
       name: coordinatorFunction.name,
       payAmount,
+      ...split,
     },
     include: { coordinatorFunction: true },
   });
@@ -75,12 +77,14 @@ export function updateJobFunctionForUpdateFunction(
   db: Prisma.TransactionClient,
   functionId: string,
   payAmount: number | null | undefined,
+  split: { rpaFirstAmount: Prisma.Decimal | null; rpaFirstPercent: Prisma.Decimal | null },
   active: any,
 ) {
   return db.jobFunction.update({
     where: { id: functionId },
     data: {
       payAmount,
+      ...split,
       active,
     },
   });

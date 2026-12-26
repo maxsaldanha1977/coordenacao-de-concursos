@@ -1,0 +1,3 @@
+ALTER TABLE "JobFunction"
+  ADD COLUMN IF NOT EXISTS "rpaFirstAmount" DECIMAL(65,30),
+  ADD COLUMN IF NOT EXISTS "rpaFirstPercent" DECIMAL(65,30);

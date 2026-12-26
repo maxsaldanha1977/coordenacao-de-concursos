@@ -2,6 +2,7 @@ import { AttendanceChangesService } from "./attendance-changes.service";
 import { progress, validateVolume, validateEvidence } from "../utils/mailbag-volumes";
 import { requireWhatsApp } from "../utils/phone";
 import { protectSharedParticipant } from "./shared-participant";
+import { parseRpaSplit } from "../utils/rpa-split";
 import { paymentSnapshot } from "../utils/payment";
 import { hasFinancialHistory, lockMembership, recordPayment, removeMembership } from "../repositories/event-history.repository";
 import { invitationMessage, noticeFields, noticeMessages } from "../utils/notices";
@@ -694,6 +695,7 @@ export class EventsService {
       coordinatorFunctionId,
       coordinatorFunction,
       payAmount,
+      parseRpaSplit(b, payAmount),
     );
   }
 
@@ -711,6 +713,7 @@ export class EventsService {
       this.db,
       functionId,
       payAmount,
+      parseRpaSplit(b, payAmount === undefined ? fn.payAmount : payAmount, fn),
       active,
     );
   }

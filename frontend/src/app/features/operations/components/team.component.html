@@ -199,31 +199,66 @@
             <mat-panel-description>{{ app.selected.functions?.length || 0 }} funções</mat-panel-description>
           </mat-expansion-panel-header>
           <div class="record-actions" role="group" aria-label="Ações das funções" *ngIf="app.canManageSelectedEvent">
-            <button mat-icon-button class="action-icon-button add-icon-action" type="button" aria-label="Adicionar função da equipe" matTooltip="Adicionar função da equipe" matTooltipPosition="above" (click)="addFunction()"><mat-icon>add</mat-icon></button>
+            <button mat-icon-button class="action-icon-button add-icon-action" type="button" aria-label="Adicionar função da equipe" matTooltip="Adicionar função da equipe" matTooltipPosition="above" (click)="addFunction(addJob)"><mat-icon>add</mat-icon></button>
           </div>
         </div>
+        <dialog #addJob class="job-dialog" aria-labelledby="new-job-title"
+          (close)="functionCatalog = []" (cancel)="savingFunction && $event.preventDefault()">
+          <h3 id="new-job-title">Adicionar função ao evento</h3>
+          @if (functionCatalog.length) {
+            <ng-container *ngTemplateOutlet="jobForm; context: { $implicit: null }" />
+          }
+        </dialog>
+        <ng-template #jobForm let-job>
+          <form class="function-edit-form" (ngSubmit)="saveFunction(job, addJob)">
+            @if (!job) {
+              <label class="full-row">Função do catálogo
+                <select name="catalogId" [(ngModel)]="catalogId" required>
+                  <option value="">Selecione uma função</option>
+                  @for (entry of functionCatalog; track entry.id) {
+                    <option [value]="entry.id">{{ entry.name }} — {{ app.spaceTypeLabel(entry.spaceType) }}</option>
+                  }
+                </select>
+              </label>
+            } @else {
+              <strong class="full-row">{{ job.name }}</strong>
+            }
+            <label>Valor base no evento (R$)
+              <input name="payAmount" type="text" appMask="MONEY" [(ngModel)]="editingFunctionPay"
+                [required]="!!splitMode" placeholder="Sem valor definido" />
+            </label>
+            <label>Divisão do RPA
+              <select name="splitMode" [(ngModel)]="splitMode" (ngModelChange)="firstPart = null; functionError = ''">
+                <option value="">Sem divisão</option>
+                <option value="amount">Valor fixo</option>
+                <option value="percent">Porcentagem</option>
+              </select>
+            </label>
+            @if (splitMode) {
+              <label>1ª parte ({{ splitMode === "amount" ? "R$" : "%" }})
+                <input name="firstPart" type="text" appMask="MONEY" [(ngModel)]="firstPart" required placeholder="0,00" />
+              </label>
+              <div class="full-row split-preview" aria-live="polite">
+                @if (splitPreview; as parts) {
+                  <strong>1ª parte: {{ parts.first | currency: "BRL" }} · 2ª parte: {{ parts.second | currency: "BRL" }}</strong>
+                }
+                <small>A segunda parte recebe o restante da base. O adicional fica separado.</small>
+              </div>
+            }
+            @if (functionError) { <span class="full-row" role="alert">{{ functionError }}</span> }
+            <div class="full-row job-actions">
+              <button mat-button class="save-action" type="submit" [disabled]="savingFunction">{{ job ? "Salvar valor" : "Adicionar" }}</button>
+              <button mat-button class="cancel-action" type="button" [disabled]="savingFunction"
+                (click)="job ? cancelEditFunction() : addJob.close()">Cancelar</button>
+            </div>
+          </form>
+        </ng-template>
         <ul class="participant-list function-list">
           <li class="material-list-item function-list-item" *ngFor="let fn of sortedTeamFunctions">
-            <form
-              class="function-edit-form"
-              *ngIf="app.editingFunctionId === fn.id"
-              (ngSubmit)="saveFunction(fn)"
-            >
-              <label
-                >Valor base no evento (R$)<input
-                  name="edit-function-pay-{{ fn.id }}"
-                  type="text" appMask="MONEY"
-                  [(ngModel)]="app.editingFunctionPay"
-                  placeholder="Sem valor definido" /></label
-              ><button mat-button class="save-action" type="submit">Salvar valor</button
-              ><button
-                mat-button
-                class="cancel-action"
-                type="button"
-                (click)="cancelEditFunction()"
-              >Cancelar</button>
-            </form>
-            <ng-container *ngIf="app.editingFunctionId !== fn.id"
+            @if (editingFunctionId === fn.id) {
+              <ng-container *ngTemplateOutlet="jobForm; context: { $implicit: fn }" />
+            }
+            <ng-container *ngIf="editingFunctionId !== fn.id"
               ><div class="function-item-copy">
                 <strong>{{ fn.name }}</strong>
                 <small>{{ app.spaceTypeLabel(fn.coordinatorFunction?.spaceType) }}</small>
@@ -232,6 +267,11 @@
                   <mat-icon class="function-money-icon" aria-hidden="true">payments</mat-icon>
                   Base: {{ fn.payAmount | currency: "BRL" }}
                 </small>
+                @if (fn.rpaFirstAmount != null || fn.rpaFirstPercent != null) {
+                  @if (rpaParts(fn); as parts) {
+                    <small>RPA · 1ª parte: {{ parts.first | currency: "BRL" }} · 2ª parte: {{ parts.second | currency: "BRL" }}</small>
+                  }
+                }
                 <small *ngIf="fn.payAmount === null || fn.payAmount === undefined">· Valor base não informado</small>
               </div>
               <div

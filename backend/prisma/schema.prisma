@@ -335,6 +335,8 @@ model JobFunction {
   name                      String
   description               String?
   payAmount                 Decimal?
+  rpaFirstAmount            Decimal?
+  rpaFirstPercent           Decimal?
   legacyAdditionalPayAmount Decimal?             @map("additionalPayAmount")
   active                    Boolean              @default(true)
   event                     Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)

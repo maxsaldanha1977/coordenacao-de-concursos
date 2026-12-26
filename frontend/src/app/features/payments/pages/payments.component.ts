@@ -1,3 +1,4 @@
+import { rpaParts } from "../models/rpa-split";
 import { RPA_STYLES } from "../models/rpa-styles";
 import { RpaEditorComponent } from "../components/rpa-editor.component";
 import { templateHtml, rpaContent } from "../models/rpa-document";
@@ -81,7 +82,6 @@ export class PaymentsComponent {
 
   restoreDefaultRpaTemplate() {
     this.app.rpaTemplate = { ...DEFAULT_RPA_TEMPLATE };
-
   }
 
   private participantPaymentFunction(event: any, participant: any) {
@@ -96,6 +96,11 @@ export class PaymentsComponent {
       this.participantPaymentFunction(event, participant)?.name ||
       "Função não definida"
     );
+  }
+
+  paymentParts(event: any, participant: any) {
+    const parts = rpaParts(this.participantPaymentFunction(event, participant));
+    return parts?.second ? parts : null;
   }
 
   participantPaymentAmount(event: any, participant: any): number | null {
@@ -198,6 +203,7 @@ export class PaymentsComponent {
     const paymentStatus = participant.paymentDone
       ? "PAGAMENTO CONFIRMADO"
       : "PAGAMENTO PENDENTE";
+    const parts = rpaParts(paymentFunction);
     const templateValues = {
       nome: participantName,
       email: participant.user?.email || "Não informado",
@@ -209,6 +215,8 @@ export class PaymentsComponent {
       funcao: functionName,
       ambiente: location || "Não informado",
       valor_base: currency(baseAmount),
+      valor_parte_1: currency(parts?.first ?? baseAmount),
+      valor_parte_2: currency(parts?.second ?? 0),
       adicional: currency(additionalAmount),
       valor_total: currency(total),
       status: paymentStatus,
@@ -224,7 +232,7 @@ export class PaymentsComponent {
       {
         user: { name: "Ana Silva", cpf: "00000000000", email: "ana@example.com" },
         assignments: [{
-          function: { name: "Fiscal de sala", payAmount: 150 },
+          function: { name: "Fiscal de sala", payAmount: 150, rpaFirstPercent: 60 },
           space: { name: "Sala 12", floor: { name: "1º andar", building: { name: "Bloco A" } } },
           additionalTime: true,
           additionalPayAmount: 30,

@@ -4,6 +4,7 @@ export const RPA_FIELDS = [
   ["nome", "Nome do prestador"], ["cpf", "CPF"], ["email", "E-mail"],
   ["contratante", "Contratante"], ["evento", "Evento"], ["data_evento", "Data do evento"],
   ["funcao", "Função"], ["ambiente", "Ambiente"], ["valor_base", "Valor base"],
+  ["valor_parte_1", "Valor base · 1ª parte"], ["valor_parte_2", "Valor base · 2ª parte"],
   ["adicional", "Adicional"], ["valor_total", "Valor total"], ["status", "Status do pagamento"],
   ["data_emissao", "Data de emissão"],
 ];
@@ -34,6 +35,11 @@ export function templateHtml(t: RpaTemplateConfig) {
 <p class="note">Emitido em {{data_emissao}}.</p>`;
 }
 
+export function fillRpaFields(content: string, values: Record<string, string>) {
+  return content.replace(/{{([a-z_][a-z_0-9]*)}}/g, (token, key) =>
+    Object.hasOwn(values, key) ? values[key] : token);
+}
+
 const tags = new Set("p br div span b strong i em u s strike sub sup h1 h2 h3 h4 blockquote ul ol li hr section table thead tbody tfoot tr th td font".split(" "));
 const classes = new Set("subtitle status section details amount additional statement signature note".split(" "));
 const styles = ["font-family", "font-size", "font-weight", "font-style", "color", "background-color",
@@ -48,8 +54,7 @@ export function rpaContent(html: string, values?: Record<string, string>, hideAd
     if (depth > 60) return;
     if (node.nodeType === Node.TEXT_NODE) {
       const content = node.textContent ?? "";
-      parent.append(values ? content.replace(/{{([a-z_]+)}}/g, (token, key) =>
-        Object.hasOwn(values, key) ? values[key] : token) : content);
+      parent.append(values ? fillRpaFields(content, values) : content);
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;

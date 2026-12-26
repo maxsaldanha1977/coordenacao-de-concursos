@@ -36,7 +36,7 @@ export function listVisibleEvents(db: Prisma.TransactionClient, actorId: string)
       },
       assistants: {
         include: {
-          function: { select: { id: true, name: true, payAmount: true } },
+          function: { select: { id: true, name: true, payAmount: true, rpaFirstAmount: true, rpaFirstPercent: true } },
           user: { select: { id: true, name: true } },
           floor: { include: { venue: true, building: true } },
           floorAssignments: {
@@ -70,7 +70,7 @@ export function listVisibleEvents(db: Prisma.TransactionClient, actorId: string)
       },
       participations: {
         include: {
-          invitedFunction: { select: { id: true, name: true, payAmount: true } },
+          invitedFunction: { select: { id: true, name: true, payAmount: true, rpaFirstAmount: true, rpaFirstPercent: true } },
           user: {
             select: {
               id: true,
@@ -405,7 +405,7 @@ export function requireEventForDashboard(db: Prisma.TransactionClient, id: strin
       checklist: true,
       participations: {
         include: {
-          invitedFunction: { select: { id: true, name: true, payAmount: true } },
+          invitedFunction: { select: { id: true, name: true, payAmount: true, rpaFirstAmount: true, rpaFirstPercent: true } },
           user: true,
           assignments: {
             include: {

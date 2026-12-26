@@ -1,6 +1,11 @@
 import { Prisma } from "@prisma/client";
 
-type Job = { name: string; payAmount: Prisma.Decimal | null };
+type Job = {
+  name: string;
+  payAmount: Prisma.Decimal | null;
+  rpaFirstAmount?: Prisma.Decimal | null;
+  rpaFirstPercent?: Prisma.Decimal | null;
+};
 type Member = {
   invitedFunction: Job | null;
   assignments: { function: Job; additionalTime: boolean; additionalPayAmount: Prisma.Decimal | null }[];
@@ -15,6 +20,8 @@ export function paymentSnapshot(member: Member, actorId: string) {
   return {
     name: job?.name ?? null,
     payAmount: job?.payAmount?.toString() ?? null,
+    rpaFirstAmount: job?.rpaFirstAmount?.toString() ?? null,
+    rpaFirstPercent: job?.rpaFirstPercent?.toString() ?? null,
     additionalPayAmount: extra?.toString() ?? "0",
     total: job?.payAmount == null ? null : new Prisma.Decimal(job.payAmount).plus(extra ?? 0).toString(),
     paidAt: new Date().toISOString(), actorId,
