@@ -29,6 +29,12 @@ export class FunctionsComponent {
   readonly app = inject(WorkspaceViewModel);
   private readonly functionsApi = inject(FunctionsService);
 
+  readonly spaceOptions = [
+    "SALA", "BANHEIRO", "CORREDOR", "SALA_COORDENACAO", "ANDAR", "PREDIO", "GERAL", "PORTARIA",
+  ].map(value => ({
+    value,
+    label: value === "ANDAR" ? "Andar (escopo de atuação)" : this.app.spaceTypeLabel(value),
+  }));
   category = "FISCAL";
 
   get sortedCoordinatorFunctions() {
@@ -73,13 +79,7 @@ export class FunctionsComponent {
         type: "select",
         value: fn.spaceType || "SALA",
         required: true,
-        options: [
-          { value: "SALA", label: "Sala" },
-          { value: "BANHEIRO", label: "Banheiro" },
-          { value: "CORREDOR", label: "Corredor" },
-          { value: "SALA_COORDENACAO", label: "Sala de coordenação" },
-          { value: "ANDAR", label: "Andar (escopo de atuação)" },
-        ],
+        options: this.spaceOptions,
       },
       {
         name: "category",

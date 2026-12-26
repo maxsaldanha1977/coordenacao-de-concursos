@@ -19,11 +19,9 @@
         [(ngModel)]="app.newCoordinatorFunctionSpaceType"
         required
       >
-        <option value="SALA">Sala</option>
-        <option value="BANHEIRO">Banheiro</option>
-        <option value="CORREDOR">Corredor</option>
-        <option value="SALA_COORDENACAO">Sala de coordenação</option>
-        <option value="ANDAR">Andar (escopo de atuação)</option>
+        @for (option of spaceOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
       </select></label
     >
     <label>Categoria na listagem de presença

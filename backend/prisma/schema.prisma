@@ -31,6 +31,7 @@ enum SpaceType {
   CORREDOR
   BANHEIRO
   SALA_COORDENACAO
+  PORTARIA
 }
 
 enum CoordinatorFunctionSpaceType {
@@ -39,6 +40,9 @@ enum CoordinatorFunctionSpaceType {
   BANHEIRO
   SALA_COORDENACAO
   ANDAR
+  PREDIO
+  GERAL
+  PORTARIA
 }
 
 model User {

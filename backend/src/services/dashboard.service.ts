@@ -8,6 +8,7 @@ const spaceLabels: Record<SpaceType, string> = {
   SALA: "Sala",
   CORREDOR: "Corredor",
   BANHEIRO: "Banheiro",
+  PORTARIA: "Portaria",
   SALA_COORDENACAO: "Sala de coordenação",
 };
 

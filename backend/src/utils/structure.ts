@@ -60,6 +60,7 @@ export function defaultFunctionNameForSpace(type: SpaceTypeValue) {
       SALA: "Fiscal de Sala",
       CORREDOR: "Fiscal Volante",
       BANHEIRO: "Fiscal de Banheiro",
+      PORTARIA: "Porteiro",
       SALA_COORDENACAO: "",
     } as Record<SpaceTypeValue, string>
   )[type];

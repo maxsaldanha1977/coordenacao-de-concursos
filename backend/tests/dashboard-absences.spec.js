@@ -4,6 +4,7 @@ test.each([
   ["CORREDOR", "Corredor"],
   ["SALA", "Sala"],
   ["BANHEIRO", "Banheiro"],
+  ["PORTARIA", "Portaria"],
   ["SALA_COORDENACAO", "Sala de coordenação"],
 ])("falta exibe tipo %s e nome do ambiente sem o setor", async (type, label) => {
   const floor = { name: "2º andar", venue: { name: "Unissuam" }, building: { name: "Bloco A" } };

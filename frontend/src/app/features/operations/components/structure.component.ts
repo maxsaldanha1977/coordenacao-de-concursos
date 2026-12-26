@@ -611,6 +611,7 @@ export class StructureComponent {
           { value: "SALA", label: "Sala" },
           { value: "CORREDOR", label: "Corredor" },
           { value: "BANHEIRO", label: "Banheiro" },
+          { value: "PORTARIA", label: "Portaria" },
           { value: "SALA_COORDENACAO", label: "Sala de coordenação" },
         ],
       },

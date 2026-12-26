@@ -9,7 +9,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { getCoordinatorFunctions, synchronizeCoordinatorFunctionEvents } from "./structure.service";
-import { isCoordinatorFunctionSpaceType } from "../utils/structure";
+import { isCoordinatorFunctionSpaceType, isSpaceType } from "../utils/structure";
 
 function validateCategory(category: unknown) {
   if (category !== undefined && category !== "FISCAL" && category !== "APOIO")
@@ -75,7 +75,7 @@ export class CoordinatorFunctionsService {
       const assigned =
         functionIds.length === 0
           ? null
-          : b.spaceType === "ANDAR"
+          : !isSpaceType(b.spaceType)
             ? await coordinatorFunctionsRepository.findFirstAssignmentForUpdate(
                 this.db,
                 functionIds,

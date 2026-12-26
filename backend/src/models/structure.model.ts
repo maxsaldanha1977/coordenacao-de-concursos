@@ -1,8 +1,8 @@
-export const spaceTypeValues = ["SALA", "CORREDOR", "BANHEIRO", "SALA_COORDENACAO"] as const;
+export const spaceTypeValues = ["SALA", "CORREDOR", "BANHEIRO", "SALA_COORDENACAO", "PORTARIA"] as const;
 
 export type SpaceTypeValue = (typeof spaceTypeValues)[number];
 
-export const coordinatorFunctionSpaceTypeValues = [...spaceTypeValues, "ANDAR"] as const;
+export const coordinatorFunctionSpaceTypeValues = [...spaceTypeValues, "ANDAR", "PREDIO", "GERAL"] as const;
 
 export type CoordinatorFunctionSpaceTypeValue = (typeof coordinatorFunctionSpaceTypeValues)[number];
 

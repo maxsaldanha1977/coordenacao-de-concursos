@@ -1383,6 +1383,9 @@ export abstract class WorkspaceViewModel {
           BANHEIRO: "Banheiro",
           SALA_COORDENACAO: "Sala de coordenação",
           ANDAR: "Andar",
+          PREDIO: "Prédio",
+          GERAL: "Geral",
+          PORTARIA: "Portaria",
         } as Record<string, string>
       )[type] || type
     );
