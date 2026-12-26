@@ -8,6 +8,7 @@ export class ProfileDto {
 }
 
 export class RpaTemplateDto {
+  @IsOptional() @IsString() @MaxLength(80000) html?: string;
   @IsString() @MaxLength(120) title!: string;
   @IsString() @MaxLength(2000) firstStatement!: string;
   @IsString() @MaxLength(200) firstSignature!: string;

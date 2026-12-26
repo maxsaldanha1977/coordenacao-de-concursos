@@ -1,0 +1,44 @@
+<p class="muted">Edite o recibo diretamente na página. Posicione o cursor e escolha uma palavra-chave para preencher os dados de cada participante.</p>
+<fieldset [disabled]="disabled" aria-label="Ferramentas do recibo">
+  <select #field class="fields" aria-label="Inserir palavra-chave" (change)="choose(field, 'insertText')">
+    <option value="">Inserir palavra-chave</option>
+    @for (item of fields; track item[0]) {
+      <option [value]="item[0]">{{ item[1] }}</option>
+    }
+  </select>
+  <select #block aria-label="Estilo do parágrafo" (change)="choose(block, 'formatBlock')">
+    <option value="">Estilo</option>
+    <option value="p">Texto normal</option>
+    <option value="h1">Título</option>
+    <option value="h2">Subtítulo</option>
+    <option value="h3">Título menor</option>
+  </select>
+  <select #font aria-label="Fonte" (change)="choose(font, 'fontName')">
+    <option value="">Fonte</option>
+    @for (name of ["Arial", "Georgia", "Times New Roman", "Verdana", "Courier New", "Trebuchet MS"]; track name) {
+      <option [value]="name">{{ name }}</option>
+    }
+  </select>
+  <select #size aria-label="Tamanho da fonte" (change)="choose(size, 'fontSize')">
+    <option value="">Tamanho</option>
+    @for (px of [10, 13, 16, 18, 24, 32, 48]; track px) {
+      <option [value]="$index + 1">{{ px }} px</option>
+    }
+  </select>
+  <div class="tools">
+    @for (tool of tools; track tool[0]) {
+      <button type="button" [title]="tool[2]" [attr.aria-label]="tool[2]"
+        (mousedown)="$event.preventDefault()" (click)="apply(tool[0])">
+        <mat-icon aria-hidden="true">{{ tool[1] }}</mat-icon>
+      </button>
+    }
+    <label title="Cor do texto"><mat-icon aria-hidden="true">format_color_text</mat-icon>
+      <input #ink type="color" aria-label="Cor do texto" value="#172b4d" (change)="apply('foreColor', ink.value)" />
+    </label>
+    <label title="Realce"><mat-icon aria-hidden="true">format_color_fill</mat-icon>
+      <input #highlight type="color" aria-label="Realce" value="#fff19e" (change)="apply('hiliteColor', highlight.value)" />
+    </label>
+  </div>
+</fieldset>
+<iframe #page sandbox="allow-same-origin" srcdoc="<!doctype html><html lang='pt-BR'><body></body></html>"
+  title="Editor do modelo de RPA" (load)="initialize(page)"></iframe>

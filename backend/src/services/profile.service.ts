@@ -45,12 +45,14 @@ export class ProfileService {
   async updateRpaTemplate(actor: SessionUser, d: RpaTemplateDto) {
     if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const rpaTemplate = {
+      ...(d.html != null ? { html: d.html.trim() } : {}),
       title: d.title.trim(),
       firstStatement: d.firstStatement.trim(),
       firstSignature: d.firstSignature.trim(),
       secondStatement: d.secondStatement.trim(),
       secondSignature: d.secondSignature.trim(),
     };
+    if (rpaTemplate.html === "") throw new BadRequestException("Preencha o modelo do RPA.");
     if (!rpaTemplate.title)
       throw new BadRequestException("Informe um título para o modelo de RPA.");
     if (

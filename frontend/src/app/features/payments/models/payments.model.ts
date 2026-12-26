@@ -1,4 +1,5 @@
 export interface RpaTemplateConfig {
+  html?: string;
   title: string;
   firstStatement: string;
   firstSignature: string;

@@ -376,6 +376,7 @@ export abstract class WorkspaceViewModel {
     template: Partial<RpaTemplateConfig> | null | undefined,
   ): RpaTemplateConfig {
     return {
+      html: typeof template?.html === "string" ? template.html : undefined,
       title:
         typeof template?.title === "string"
           ? template.title

@@ -190,69 +190,20 @@
       Carregando modelo do RPA…
     </p>
     <form class="rpa-template-form" (ngSubmit)="saveRpaTemplate()">
-      <label>
-        Título do recibo
-        <input
-          type="text"
-          name="rpa-template-title"
-          maxlength="120"
-          required
-          [(ngModel)]="app.rpaTemplate.title"
-        />
-      </label>
-      <label>
-        Descrição da primeira parte do pagamento
-        <textarea
-          name="rpa-template-first-statement"
-          rows="3"
-          maxlength="2000"
-          required
-          [(ngModel)]="app.rpaTemplate.firstStatement"
-        ></textarea>
-      </label>
-      <label>
-        Assinatura da primeira parte
-        <textarea
-          rows="2"
-          name="rpa-template-first-signature"
-          maxlength="200"
-          required
-          [(ngModel)]="app.rpaTemplate.firstSignature"
-        ></textarea>
-      </label>
-      <label>
-        Descrição da segunda parte do pagamento
-        <textarea
-          name="rpa-template-second-statement"
-          rows="3"
-          maxlength="2000"
-          required
-          [(ngModel)]="app.rpaTemplate.secondStatement"
-        ></textarea>
-      </label>
-      <label>
-        Assinatura da segunda parte
-        <textarea
-          rows="2"
-          name="rpa-template-second-signature"
-          maxlength="200"
-          required
-          [(ngModel)]="app.rpaTemplate.secondSignature"
-        ></textarea>
-      </label>
-      <p class="muted rpa-template-tokens">
-          Campos disponíveis: <code>{{ '{{nome}}' }}</code>,
-          <code>{{ '{{cpf}}' }}</code>,
-          <code>{{ '{{evento}}' }}</code>,
-          <code>{{ '{{data_evento}}' }}</code>,
-          <code>{{ '{{funcao}}' }}</code>,
-          <code>{{ '{{ambiente}}' }}</code>,
-          <code>{{ '{{valor_base}}' }}</code>,
-          <code>{{ '{{adicional}}' }}</code>,
-          <code>{{ '{{valor_total}}' }}</code> e
-          <code>{{ '{{status}}' }}</code>.
-      </p>
+      @if (!app.rpaTemplateLoading) {
+        <app-rpa-editor [model]="app.rpaTemplate" [disabled]="app.rpaTemplateSaving"
+          (edited)="app.rpaTemplate.html = $event" />
+      }
       <div class="rpa-template-actions">
+        <button
+          class="secondary-action"
+          type="button"
+          [disabled]="app.rpaTemplateLoading || app.rpaTemplateSaving"
+          (click)="previewRpaTemplate(previewDialog, previewFrame)"
+        >
+          <mat-icon aria-hidden="true">visibility</mat-icon>
+          Visualizar modelo
+        </button>
         <button
           class="primary save-action"
           type="submit"
@@ -271,5 +222,15 @@
         </button>
       </div>
     </form>
+    <dialog #previewDialog class="rpa-preview" aria-labelledby="rpa-preview-title">
+      <div class="rpa-preview-header">
+        <div>
+          <h3 id="rpa-preview-title">Prévia do RPA</h3>
+          <small>Dados fictícios. A prévia inclui alterações ainda não salvas.</small>
+        </div>
+        <button type="button" class="secondary-action" autofocus (click)="previewDialog.close()">Fechar</button>
+      </div>
+      <iframe #previewFrame sandbox title="Recibo de exemplo"></iframe>
+    </dialog>
   </mat-expansion-panel>
 </section>

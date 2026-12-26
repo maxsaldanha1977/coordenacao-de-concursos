@@ -20,6 +20,7 @@ export function updateUserForUpdateRpaTemplate(
   db: Prisma.TransactionClient,
   actorId: string,
   rpaTemplate: {
+    html?: string;
     title: string;
     firstStatement: string;
     firstSignature: string;

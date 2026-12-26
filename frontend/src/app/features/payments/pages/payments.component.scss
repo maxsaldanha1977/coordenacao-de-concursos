@@ -11,3 +11,42 @@
   color: var(--color-danger);
   font-weight: 600;
 }
+
+.rpa-preview {
+  width: min(760px, 96vw);
+  height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 50%);
+  }
+
+  iframe {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    border: 0;
+    background: white;
+  }
+}
+
+.rpa-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-divider);
+
+  h3 { margin: 0; }
+  small { color: var(--color-text-muted); }
+}

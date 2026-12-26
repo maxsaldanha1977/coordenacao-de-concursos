@@ -1,3 +1,6 @@
+import { RPA_STYLES } from "../models/rpa-styles";
+import { RpaEditorComponent } from "../components/rpa-editor.component";
+import { templateHtml, rpaContent } from "../models/rpa-document";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { DashboardService } from "../../dashboard/services/dashboard.service";
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
@@ -17,7 +20,7 @@ import { MatExpansionModule } from "@angular/material/expansion";
 @Component({
   selector: "app-payments",
   standalone: true,
-  imports: [PhoneNumberComponent,
+  imports: [PhoneNumberComponent, RpaEditorComponent,
     CommonModule,
     FormsModule,
     MatButtonModule,
@@ -51,8 +54,15 @@ export class PaymentsComponent {
   }
 
   saveRpaTemplate() {
+    const html = rpaContent(templateHtml(this.app.rpaTemplate));
+    const check = document.createElement("template");
+    check.innerHTML = html;
+    if (!check.content.textContent?.trim() || html.length > 80000) {
+      this.app.showError(null, "Preencha o recibo ou reduza o tamanho do modelo.");
+      return;
+    }
     this.app.rpaTemplateSaving = true;
-    this.paymentsApi.saveRpaTemplate(this.app.rpaTemplate)
+    this.paymentsApi.saveRpaTemplate({ ...this.app.rpaTemplate, html })
       .subscribe({
         next: (response) => {
           this.app.rpaTemplate = this.app.normalizeRpaTemplate(response.rpaTemplate);
@@ -71,7 +81,7 @@ export class PaymentsComponent {
 
   restoreDefaultRpaTemplate() {
     this.app.rpaTemplate = { ...DEFAULT_RPA_TEMPLATE };
-    this.saveRpaTemplate();
+
   }
 
   private participantPaymentFunction(event: any, participant: any) {
@@ -147,20 +157,6 @@ export class PaymentsComponent {
     return { due, paid, open: Math.max(due - paid, 0), paidCount, pendingCount, unknownCount };
   }
 
-  private renderRpaTemplateText(
-    text: string,
-    values: Record<string, string>,
-    singleLine = false,
-  ): string {
-    let rendered = this.app.escapePopupHtml(text);
-    for (const [key, value] of Object.entries(values))
-      rendered = rendered.replaceAll(
-        `{{${key}}}`,
-        this.app.escapePopupHtml(value),
-      );
-    return singleLine ? rendered.replace(/\r?\n/g, " ") : rendered.replace(/\r?\n/g, "<br>");
-  }
-
   private participantRpaMarkup(event: any, participant: any): string | null {
     if (this.paymentBlocked(participant)) return null;
     const total = this.participantPaymentAmount(event, participant);
@@ -204,6 +200,9 @@ export class PaymentsComponent {
       : "PAGAMENTO PENDENTE";
     const templateValues = {
       nome: participantName,
+      email: participant.user?.email || "Não informado",
+      contratante: coordinatorName,
+      data_emissao: new Date().toLocaleDateString("pt-BR"),
       cpf: this.app.formatBrazilianCpf(participant.user?.cpf) || "Não informado",
       evento: event.name || "Evento",
       data_evento: eventDate,
@@ -215,42 +214,41 @@ export class PaymentsComponent {
       status: paymentStatus,
     };
     const template = this.app.normalizeRpaTemplate(this.app.rpaTemplate);
-    return `<article class="rpa-document">
-          <h1>${this.renderRpaTemplateText(template.title, templateValues, true)}</h1>
-          <p class="subtitle">RPA · ${this.app.escapePopupHtml(event.name || "Evento")}</p>
-          <p class="status">${paymentStatus}</p>
-          <section class="section">
-            <h2>Prestador(a) do serviço</h2>
-            <div class="details">
-              <p><strong>Nome:</strong> ${this.app.escapePopupHtml(participantName)}</p>
-              <p><strong>CPF:</strong> ${this.app.escapePopupHtml(this.app.formatBrazilianCpf(participant.user?.cpf) || "Não informado")}</p>
-              <p><strong>E-mail:</strong> ${this.app.escapePopupHtml(participant.user?.email || "Não informado")}</p>
-              <p><strong>Contratante:</strong> ${this.app.escapePopupHtml(coordinatorName)}</p>
-            </div>
-          </section>
-          <section class="section">
-            <h2>Identificação do serviço</h2>
-            <div class="details">
-              <p><strong>Evento:</strong> ${this.app.escapePopupHtml(event.name || "Não informado")}</p>
-              <p><strong>Data do evento:</strong> ${this.app.escapePopupHtml(eventDate)}</p>
-              <p><strong>Função:</strong> ${this.app.escapePopupHtml(functionName)}</p>
-              <p><strong>Ambiente:</strong> ${this.app.escapePopupHtml(location || "Não informado")}</p>
-            </div>
-          </section>
-          <table>
-            <thead><tr><th>Discriminação do pagamento</th><th class="amount">Valor</th></tr></thead>
-            <tbody>
-              <tr><td>Serviço de ${this.app.escapePopupHtml(functionName)}</td><td class="amount">${currency(baseAmount)}</td></tr>
-              ${additionalAmount > 0 ? `<tr><td>Adicional por tempo adicional</td><td class="amount">${currency(additionalAmount)}</td></tr>` : ""}
-            </tbody>
-            <tfoot><tr><th>Total bruto</th><td class="amount">${currency(total)}</td></tr></tfoot>
-          </table>
-          <p class="statement">${this.renderRpaTemplateText(template.firstStatement, templateValues)}</p>
-          <div class="signature">${this.renderRpaTemplateText(template.firstSignature, templateValues)}</div>
-          <p class="statement">${this.renderRpaTemplateText(template.secondStatement, templateValues)}</p>
-          <div class="signature">${this.renderRpaTemplateText(template.secondSignature, templateValues)}</div>
-          <p class="note">Emitido em ${this.app.escapePopupHtml(new Date().toLocaleDateString("pt-BR"))}.</p>
-        </article>`;
+    const content = rpaContent(templateHtml(template), templateValues, additionalAmount <= 0);
+    return `<article class="rpa-document">${content}</article>`;
+  }
+
+  previewRpaTemplate(dialog: HTMLDialogElement, frame: HTMLIFrameElement) {
+    const receipt = this.participantRpaMarkup(
+      { name: "Concurso de exemplo", date: "2026-10-18", coordinator: { name: "Coordenação de exemplo" } },
+      {
+        user: { name: "Ana Silva", cpf: "00000000000", email: "ana@example.com" },
+        assignments: [{
+          function: { name: "Fiscal de sala", payAmount: 150 },
+          space: { name: "Sala 12", floor: { name: "1º andar", building: { name: "Bloco A" } } },
+          additionalTime: true,
+          additionalPayAmount: 30,
+        }],
+      },
+    );
+    if (!receipt) return;
+    frame.srcdoc = this.rpaDocumentHtml("Prévia do RPA", [receipt]);
+    dialog.showModal();
+  }
+
+  private rpaDocumentHtml(title: string, documents: string[]) {
+    return `<!doctype html>
+      <html lang="pt-BR">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>${this.app.escapePopupHtml(title)}</title>
+          <style>
+            ${RPA_STYLES}
+          </style>
+        </head>
+        <body>${documents.join("")}</body>
+      </html>`;
   }
 
   private printRpaDocuments(title: string, documents: string[]) {
@@ -262,42 +260,7 @@ export class PaymentsComponent {
       );
       return;
     }
-    const html = `<!doctype html>
-      <html lang="pt-BR">
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>${this.app.escapePopupHtml(title)}</title>
-          <style>
-            @page { size: A4 portrait; margin: 18mm; }
-            * { box-sizing: border-box; }
-            body { color: #172b4d; font: 13px Arial, sans-serif; margin: 0; }
-            h1 { font-size: 21px; margin: 0 0 6px; text-align: center; }
-            .subtitle { color: #526179; margin: 0 0 22px; text-align: center; }
-            .status { border: 1px solid #94a3b8; font-size: 11px; font-weight: 700; margin: 0 auto 20px; padding: 8px; text-align: center; width: max-content; }
-            .section { border: 1px solid #cbd5e1; margin: 0 0 14px; padding: 12px; }
-            .section h2 { font-size: 12px; margin: 0 0 10px; text-transform: uppercase; }
-            .details { display: grid; gap: 8px 18px; grid-template-columns: 1fr 1fr; }
-            .details p { margin: 0; overflow-wrap: anywhere; }
-            table { border-collapse: collapse; width: 100%; }
-            th, td { border: 1px solid #94a3b8; padding: 10px; text-align: left; }
-            th { background: #eef2f7; }
-            td.amount, tfoot td { text-align: right; white-space: nowrap; }
-            tfoot th, tfoot td { background: #eef2f7; font-weight: 700; }
-            .statement { line-height: 1.6; margin: 22px 0 30px; }
-            .signature { border-top: 1px solid #475569; margin: 42px auto 28px; max-width: 80%; padding-top: 8px; text-align: center; }
-            .note { color: #526179; font-size: 10px; line-height: 1.5; margin-top: 24px; }
-            .rpa-document { break-after: page; page-break-after: always; }
-            .rpa-document:last-child { break-after: auto; page-break-after: auto; }
-            .section, table, .signature { break-inside: avoid; page-break-inside: avoid; }
-            @media screen {
-              body { margin: 20px auto; max-width: 180mm; }
-              .rpa-document + .rpa-document { margin-top: 36px; }
-            }
-          </style>
-        </head>
-        <body>${documents.join("")}</body>
-      </html>`;
+    const html = this.rpaDocumentHtml(title, documents);
     printWindow.document.open();
     printWindow.document.write(html);
     printWindow.document.close();
