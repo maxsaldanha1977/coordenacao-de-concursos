@@ -98,15 +98,22 @@
                     <mat-icon aria-hidden="true">account_circle</mat-icon>
                     {{ assistant.user?.name || "Assistente" }}
                   </strong>
-                  <div *ngIf="isCoordinator && !isAbsent(assistant.userId)" class="record-actions"
+                  <div *ngIf="isCoordinator" class="record-actions"
                     role="group" [attr.aria-label]="'Ações de ' + (assistant.user?.name || 'assistente')">
-                    <button mat-button type="button" class="secondary-action" (click)="selectAssistantFloor(assistant)">
+                    <button *ngIf="!isAbsent(assistant.userId)" mat-button type="button" class="secondary-action" (click)="selectAssistantFloor(assistant)">
                       <mat-icon aria-hidden="true">edit_location_alt</mat-icon>
                       {{ assistant.floor || assistant.allFloors ? "Alterar alocação" : "Definir alocação" }}
                     </button>
-                    <button mat-button type="button" class="secondary-action" (click)="toggleAssistant(assistant, true)">
-                      <mat-icon aria-hidden="true">badge</mat-icon>
-                      Definir função
+                    <button
+                      mat-icon-button
+                      type="button"
+                      class="action-icon-button assistant-icon-action assistant-action-active"
+                      aria-label="Remover assistente"
+                      matTooltip="Remover assistente"
+                      matTooltipPosition="above"
+                      (click)="toggleAssistant(assistant)"
+                    >
+                      <mat-icon>person_remove</mat-icon>
                     </button>
                   </div>
                 </div>

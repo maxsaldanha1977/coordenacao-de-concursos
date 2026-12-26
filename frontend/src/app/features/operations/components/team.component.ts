@@ -787,9 +787,9 @@ export class TeamComponent {
       : this.app.editingParticipantFloorIds.filter((id) => id !== floorId);
   }
 
-  async toggleAssistant(p: any, editing = false) {
+  async toggleAssistant(p: any) {
     const eventId = this.app.selected.id;
-    const wasAssistant = !editing && this.app.isAssistant(p);
+    const wasAssistant = this.app.isAssistant(p);
     let functionId: string | null = null;
     let floorSelection: { floorIds: string[]; allFloors: boolean } | null =
       null;
@@ -799,7 +799,6 @@ export class TeamComponent {
         const choice = await Swal.fire({
           title: "Função remunerada do assistente", input: "select",
           inputOptions: Object.fromEntries(jobs.map(job => [job.id, job.name])),
-          inputValue: editing ? p.function?.id : undefined,
           inputPlaceholder: "Selecione uma função de andar",
           inputValidator: value => value ? null : "Selecione uma função.",
           showCancelButton: true, confirmButtonText: "Continuar", cancelButtonText: "Cancelar",
@@ -814,9 +813,7 @@ export class TeamComponent {
         });
         if (!choice.isConfirmed) return;
       }
-      floorSelection = editing && (p.allFloors || p.floorIds?.length || p.floorId)
-        ? { allFloors: p.allFloors, floorIds: p.floorIds?.length ? p.floorIds : p.floorId ? [p.floorId] : [] }
-        : await this.promptAssistantFloors(`Definir alocação para ${p.user?.name || "assistente"}`);
+      floorSelection = await this.promptAssistantFloors(`Definir alocação para ${p.user?.name || "assistente"}`);
       if (!floorSelection) return;
     }
     if (this.app.selected?.id !== eventId) return;
