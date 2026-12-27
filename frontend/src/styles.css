@@ -4020,3 +4020,6 @@ canvas {
 mat-label .required {
   color: var(--mat-sys-error, #d32f2f);
 }
+
+#roster-extra .required { color: var(--color-danger); }
+#roster-extra-pay[aria-invalid="true"] { border-color: var(--color-danger); }

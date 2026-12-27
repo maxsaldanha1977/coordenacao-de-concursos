@@ -99,7 +99,7 @@ export function deleteManyAssignmentForAddSpace(db: Prisma.TransactionClient, pa
 export function createAssignmentForAddSpace(
   db: Prisma.TransactionClient,
   participation: any,
-  space: { id: string },
+  space: { id: string; hasAdditionalTime: boolean },
   jobFunction: any,
 ) {
   return db.assignment.create({
@@ -107,6 +107,7 @@ export function createAssignmentForAddSpace(
       participationId: participation.id,
       spaceId: space.id,
       functionId: jobFunction.id,
+      additionalTime: space.hasAdditionalTime,
     },
   });
 }
@@ -124,10 +125,10 @@ export function listAssignmentForUpdateSpace(db: Prisma.TransactionClient, space
   });
 }
 
-export function updateManyAssignmentForUpdateSpace(db: Prisma.TransactionClient, spaceId: string) {
+export function updateManyAssignmentForUpdateSpace(db: Prisma.TransactionClient, spaceId: string, additionalTime: boolean) {
   return db.assignment.updateMany({
     where: { spaceId },
-    data: { additionalTime: false, additionalPayAmount: null },
+    data: { additionalTime, additionalPayAmount: null },
   });
 }
 
@@ -166,7 +167,7 @@ export function deleteManyAssignmentForUpdateSpace(
 export function createAssignmentForUpdateSpace(
   db: Prisma.TransactionClient,
   participation: { id: string },
-  updated: { id: string },
+  updated: { id: string; hasAdditionalTime: boolean },
   jobFunction: { id: string },
 ) {
   return db.assignment.create({
@@ -174,6 +175,7 @@ export function createAssignmentForUpdateSpace(
       participationId: participation.id,
       spaceId: updated.id,
       functionId: jobFunction.id,
+      additionalTime: updated.hasAdditionalTime,
     },
   });
 }
@@ -242,10 +244,7 @@ export function createAssignmentForCreateParticipant(
   participation: { id: string },
   space: import("@prisma/client").Space,
   jobFunction: { id: string },
-  additionalPay:
-    | { additionalTime: undefined; additionalPayAmount: undefined }
-    | { additionalTime: boolean; additionalPayAmount: null }
-    | { additionalTime: boolean; additionalPayAmount: number },
+  additionalPay: { additionalTime: boolean; additionalPayAmount: number | null },
 ) {
   return db.assignment.create({
     data: {
@@ -476,10 +475,7 @@ export function updateAssignmentForUpdateParticipant(
   space: import("@prisma/client").Space | null,
   jobFunction: Prisma.JobFunctionGetPayload<{ include: { coordinatorFunction: true } }> | null,
   d: UpdateEventParticipantDto,
-  additionalPay:
-    | { additionalTime: undefined; additionalPayAmount: undefined }
-    | { additionalTime: boolean; additionalPayAmount: null }
-    | { additionalTime: boolean; additionalPayAmount: number },
+  additionalPay: { additionalTime: boolean; additionalPayAmount: number | null },
 ) {
   return db.assignment.update({
     where: { id: participation.assignments[0].id },
@@ -507,10 +503,7 @@ export function createAssignmentForUpdateParticipant(
   space: import("@prisma/client").Space | null,
   jobFunction: Prisma.JobFunctionGetPayload<{ include: { coordinatorFunction: true } }> | null,
   d: UpdateEventParticipantDto,
-  additionalPay:
-    | { additionalTime: undefined; additionalPayAmount: undefined }
-    | { additionalTime: boolean; additionalPayAmount: null }
-    | { additionalTime: boolean; additionalPayAmount: number },
+  additionalPay: { additionalTime: boolean; additionalPayAmount: number | null },
 ) {
   return db.assignment.create({
     data: {
@@ -615,7 +608,7 @@ export function createAssignmentForAssign(
   space: { id: string },
   fn: { id: string },
   b: any,
-  additionalTime: boolean | undefined,
+  additionalPay: { additionalTime: boolean; additionalPayAmount: number | null },
 ) {
   return db.assignment.create({
     data: {
@@ -623,7 +616,7 @@ export function createAssignmentForAssign(
       spaceId: space.id,
       functionId: fn.id,
       arrivalTime: b.arrivalTime ? String(b.arrivalTime) : undefined,
-      additionalTime,
+      ...additionalPay,
     },
   });
 }

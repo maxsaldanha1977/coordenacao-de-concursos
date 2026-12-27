@@ -54,7 +54,6 @@ import {
   defaultFunctionNameForSpace,
   parseFunctionPayAmount,
   parseAssignmentAdditionalPay,
-  parseAdditionalTime,
 } from "../utils/structure";
 import { randomBytes, createHash } from "node:crypto";
 import type { ScheduledEvent } from "../models/schedule.model";
@@ -553,7 +552,8 @@ export class EventsService {
           space.studentsPresent !== studentCounts.studentsPresent || space.studentsAbsent !== studentCounts.studentsAbsent ||
           space.studentsIncluded !== studentCounts.studentsIncluded || space.studentsTransferred !== studentCounts.studentsTransferred,
       );
-      if (!hasAdditionalTime) await teamRepository.updateManyAssignmentForUpdateSpace(tx, spaceId);
+      if (hasAdditionalTime !== space.hasAdditionalTime)
+        await teamRepository.updateManyAssignmentForUpdateSpace(tx, spaceId, hasAdditionalTime);
       if (b.participationId) {
         const participation = await teamRepository.findFirstParticipationForUpdateSpace(tx, b, id);
         if (!participation)
@@ -855,11 +855,7 @@ export class EventsService {
     if (!space) throw new BadRequestException("Selecione um espaço deste evento");
     if (space.type === "SALA_COORDENACAO")
       throw new BadRequestException("Salas de coordenação não aceitam participantes alocados.");
-    const additionalPay = parseAssignmentAdditionalPay(d.additionalTime, d.additionalPayAmount);
-    if (additionalPay.additionalTime && !space.hasAdditionalTime)
-      throw new BadRequestException(
-        "O ambiente selecionado não está configurado para tempo adicional.",
-      );
+    const additionalPay = parseAssignmentAdditionalPay(space, d);
     const selectedFunction =
       await eventFunctionsRepository.findFirstJobFunctionForCreateParticipant(
         this.db,
@@ -1075,17 +1071,7 @@ export class EventsService {
         participation: { ...participation, assignments: [] },
       };
     }
-    const requestedAdditionalPay = parseAssignmentAdditionalPay(
-      d.additionalTime,
-      d.additionalPayAmount,
-    );
-    if (requestedAdditionalPay.additionalTime && !space?.hasAdditionalTime)
-      throw new BadRequestException(
-        "O ambiente selecionado não está configurado para tempo adicional.",
-      );
-    const additionalPay = space?.hasAdditionalTime
-      ? requestedAdditionalPay
-      : { additionalTime: false, additionalPayAmount: null };
+    const additionalPay = parseAssignmentAdditionalPay(space, d);
     const result = await this.db.$transaction(async (tx) => {
       await this.requireAssignable(tx, participation.id);
       const user = await eventsRepository.updateParticipantAccount(tx, userId, d, email, cpf, pix);
@@ -1197,10 +1183,10 @@ export class EventsService {
         "Cada participante pode ter somente uma alocação por evento. Edite a alocação existente.",
       );
     await this.ensureNoScheduleConflict(event, participation.userId);
-    const additionalTime = parseAdditionalTime(b.additionalTime);
+    const additionalPay = parseAssignmentAdditionalPay(space, b);
     return this.db.$transaction(async tx => {
       await this.requireAssignable(tx, participation.id);
-      return teamRepository.createAssignmentForAssign(tx, participation, space, fn, b, additionalTime);
+      return teamRepository.createAssignmentForAssign(tx, participation, space, fn, b, additionalPay);
     });
   }
 

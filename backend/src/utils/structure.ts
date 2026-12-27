@@ -91,21 +91,15 @@ export function parseSpaceHasAdditionalTime(
 }
 
 export function parseAssignmentAdditionalPay(
-  additionalTimeValue: unknown,
-  additionalPayAmountValue: unknown,
+  space: { type: string; hasAdditionalTime: boolean } | null,
+  input: { additionalTime?: boolean; additionalPayAmount?: number | null },
 ) {
-  const additionalTime = parseAdditionalTime(additionalTimeValue);
-  if (additionalTime === undefined) {
-    if (
-      additionalPayAmountValue !== undefined &&
-      additionalPayAmountValue !== null &&
-      additionalPayAmountValue !== ""
-    )
-      throw new BadRequestException("Marque o tempo adicional antes de informar seu valor.");
-    return { additionalTime: undefined, additionalPayAmount: undefined };
+  if (space?.type !== "SALA" || !space.hasAdditionalTime) {
+    if (input.additionalTime || input.additionalPayAmount != null)
+      throw new BadRequestException("O ambiente selecionado não está configurado para tempo adicional.");
+    return { additionalTime: false, additionalPayAmount: null };
   }
-  if (!additionalTime) return { additionalTime: false, additionalPayAmount: null };
-  const additionalPayAmount = parseFunctionPayAmount(additionalPayAmountValue);
+  const additionalPayAmount = parseFunctionPayAmount(input.additionalPayAmount);
   if (additionalPayAmount === null || additionalPayAmount === undefined)
     throw new BadRequestException("Informe o valor do adicional de tempo para esta sala.");
   return { additionalTime: true, additionalPayAmount };

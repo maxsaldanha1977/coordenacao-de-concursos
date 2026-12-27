@@ -463,31 +463,6 @@
               </mat-form-field>
             </div>
           </fieldset>
-          @if (p.attendance !== "FALTOU" && !app.isAssistant(p)) {
-            <fieldset [disabled]="savingParticipant">
-              <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="schedule" />Adicional de tempo</legend>
-              <div class="roster-fields">
-                @let eligible = spaceHasAdditionalTime(app.editingParticipantSpaceId);
-                <div class="additional-time-field">
-                  <mat-slide-toggle
-                    [disabled]="!eligible || savingParticipant"
-                    [checked]="eligible && app.editingParticipantAdditionalTime"
-                    (change)="app.editingParticipantAdditionalTime = $event.checked"
-                  >Receber adicional de tempo</mat-slide-toggle>
-                  @if (!eligible) {
-                    <small class="muted">Em Atividade, selecione uma sala com tempo adicional habilitado.</small>
-                  }
-                </div>
-                @if (eligible && app.editingParticipantAdditionalTime) {
-                  <mat-form-field appearance="outline" hideRequiredMarker>
-                    <mat-label>Valor adicional (R$) <span class="required" aria-hidden="true">*</span></mat-label>
-                    <input matInput type="text" appMask="MONEY" required [formControl]="additionalPay" [errorStateMatcher]="immediate" />
-                    <mat-error>Informe um valor igual ou maior que zero.</mat-error>
-                  </mat-form-field>
-                }
-              </div>
-            </fieldset>
-          }
           @if (p.attendance !== "FALTOU") {
           <fieldset [disabled]="savingParticipant">
             <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="work" />Atividade</legend>
@@ -552,6 +527,14 @@
                   </option>
                 </select></label
               >
+              @if (receivesAdditionalPay(p)) {
+                <mat-form-field class="additional-time-field" appearance="outline" hideRequiredMarker>
+                  <mat-label>Adicional de tempo (R$) <span class="required" aria-hidden="true">*</span></mat-label>
+                  <input matInput type="text" appMask="MONEY" required [formControl]="additionalPay" [errorStateMatcher]="immediate" />
+                  <mat-hint>Aplicado automaticamente nesta sala.</mat-hint>
+                  <mat-error>Informe o valor do adicional de tempo.</mat-error>
+                </mat-form-field>
+              }
             </div>
           </fieldset>
           }
@@ -644,6 +627,13 @@
                 <span><mat-icon aria-hidden="true">location_on</mat-icon>{{ assistant ? "Local e andares" : "Local, andar e espaço" }}</span>
                 <strong class="hierarchy-name">{{ participantAssignmentLabel(p) }}</strong>
               </div>
+              @let assignment = p.assignments?.[0];
+              @if (!assistant && assignment && (assignment.space?.hasAdditionalTime || spaceHasAdditionalTime(assignment.spaceId))) {
+                <div class="participant-info-item additional-time-field">
+                  <span><mat-icon aria-hidden="true">schedule</mat-icon>Adicional de tempo</span>
+                  <strong>{{ assignment.additionalPayAmount == null ? "Valor a definir" : (assignment.additionalPayAmount | currency: "BRL") }}</strong>
+                </div>
+              }
             </div>
           </section>
         </div>

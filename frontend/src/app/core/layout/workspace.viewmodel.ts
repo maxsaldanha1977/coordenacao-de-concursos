@@ -171,7 +171,6 @@ export abstract class WorkspaceViewModel {
   participantPanelExpanded: Record<string, boolean> = {};
   editingParticipantSpaceId = "";
   editingParticipantFunctionId = "";
-  editingParticipantAdditionalTime = false;
   editingParticipantFloorIds: string[] = [];
   editingParticipantAllFloors = false;
   readonly allFloorsOption = "__ALL_FLOORS__";

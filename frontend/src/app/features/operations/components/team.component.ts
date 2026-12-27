@@ -6,7 +6,7 @@ import { MatInputModule } from "@angular/material/input";
 import { DashboardService } from "../../dashboard/services/dashboard.service";
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
 import { whatsappDigits } from "../../../shared/phone-country";
-import { rawValue } from "../../../shared/input-mask";
+import { bindPopupMask, rawValue } from "../../../shared/input-mask";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { EMPTY, finalize, concatMap, filter, fromEvent, merge, startWith, switchMap, timer } from "rxjs";
@@ -94,7 +94,6 @@ export class TeamComponent {
   }
 
   onParticipantSpaceChanged() {
-    this.app.editingParticipantAdditionalTime = false;
     this.additionalPay.reset();
     const compatibleFunctions = this.functionsForSpace(
       this.app.editingParticipantSpaceId,
@@ -191,17 +190,9 @@ export class TeamComponent {
     const hasCompatibleFunction = this.functionsForSpace(
       this.app.editingParticipantSpaceId,
     ).some((fn: any) => fn.id === this.app.editingParticipantFunctionId);
-    if (!hasCompatibleFunction) {
-      this.app.editingParticipantFunctionId = "";
-      this.app.editingParticipantAdditionalTime = false;
-      this.additionalPay.reset();
-    } else {
-      this.app.editingParticipantAdditionalTime =
-        assignment?.additionalTime === true &&
-        this.spaceHasAdditionalTime(this.app.editingParticipantSpaceId);
-      this.additionalPay.reset(this.app.editingParticipantAdditionalTime && assignment?.additionalPayAmount != null
-        ? Number(assignment.additionalPayAmount) : null);
-    }
+    if (!hasCompatibleFunction) this.app.editingParticipantFunctionId = "";
+    this.additionalPay.reset(this.receivesAdditionalPay(participant) && assignment?.additionalPayAmount != null
+      ? Number(assignment.additionalPayAmount) : null);
     const assistant = this.assistantFor(participant);
     this.app.editingParticipantFloorIds = assistant?.allFloors
       ? []
@@ -219,7 +210,6 @@ export class TeamComponent {
     this.contact.reset();
     this.app.editingParticipantSpaceId = "";
     this.app.editingParticipantFunctionId = "";
-    this.app.editingParticipantAdditionalTime = false;
     this.additionalPay.reset();
     this.app.editingParticipantFloorIds = [];
     this.app.editingParticipantAllFloors = false;
@@ -231,7 +221,7 @@ export class TeamComponent {
   }
 
   receivesAdditionalPay(participant: any) {
-    return this.app.editingParticipantAdditionalTime && participant.attendance !== "FALTOU" &&
+    return participant.attendance !== "FALTOU" &&
       !this.app.isAssistant(participant) && this.spaceHasAdditionalTime(this.app.editingParticipantSpaceId);
   }
 
@@ -371,7 +361,10 @@ export class TeamComponent {
           `<option value="${this.app.escapePopupHtml(space.id)}">${this.app.escapePopupHtml(`${space.venue} · ${space.building} · ${space.floor} · ${space.name} (${this.app.spaceTypeLabel(space.type)})`)}</option>`,
       )
       .join("");
-    const result = await Swal.fire<Record<string, string>>({
+    const result = await Swal.fire<{
+      userId: string; spaceId: string; functionId: string;
+      additionalTime: boolean; additionalPayAmount: number | null;
+    }>({
       title: "Alocar participante no evento",
       html: `<div class="swal-form-fields">
         <label class="swal-form-label" for="roster-search">Buscar participante</label>
@@ -382,6 +375,10 @@ export class TeamComponent {
         <select id="roster-space" class="swal2-select"><option value="">Selecione o espaço</option>${spaces}</select>
         <label class="swal-form-label" for="roster-function">Função compatível com o ambiente</label>
         <select id="roster-function" class="swal2-select"><option value="">Selecione primeiro o ambiente</option></select>
+        <div id="roster-extra" hidden>
+          <label class="swal-form-label" for="roster-extra-pay">Adicional de tempo (R$) <span class="required" aria-hidden="true">*</span></label>
+          <input id="roster-extra-pay" class="swal2-input" type="text" placeholder="0,00">
+        </div>
       </div>`,
       customClass: {
         popup: "swal-form-popup",
@@ -401,6 +398,17 @@ export class TeamComponent {
           document.querySelector<HTMLSelectElement>("#roster-space");
         const functionSelect =
           document.querySelector<HTMLSelectElement>("#roster-function");
+        const extra = document.querySelector<HTMLElement>("#roster-extra")!;
+        const amount = document.querySelector<HTMLInputElement>("#roster-extra-pay")!;
+        bindPopupMask(amount, () => "MONEY");
+        const validate = () => {
+          const missing = amount.required && !amount.value;
+          amount.setAttribute("aria-invalid", String(missing));
+          const confirm = Swal.getConfirmButton();
+          if (confirm) confirm.disabled = missing || !select?.value || !spaceSelect?.value || !functionSelect?.value;
+        };
+        amount.addEventListener("input", validate);
+        functionSelect?.addEventListener("change", validate);
         const updateFunctions = () => {
           if (!functionSelect) return;
           const participant = this.app.selected.participations.find((p: any) => p.userId === select?.value);
@@ -428,12 +436,20 @@ export class TeamComponent {
             functionSelect.innerHTML =
               '<option value="">Nenhuma função compatível neste evento</option>';
         };
+        const updateAllocation = () => {
+          const eligible = this.spaceHasAdditionalTime(spaceSelect?.value || "");
+          extra.hidden = !eligible;
+          amount.required = eligible;
+          amount.value = "";
+          updateFunctions();
+          validate();
+        };
         select?.addEventListener("change", () => {
           if (functionSelect) functionSelect.value = "";
-          updateFunctions();
+          updateAllocation();
         });
-        spaceSelect?.addEventListener("change", updateFunctions);
-        updateFunctions();
+        spaceSelect?.addEventListener("change", updateAllocation);
+        updateAllocation();
         search?.focus();
         search?.addEventListener("input", () => {
           const query = search.value.trim().toLocaleLowerCase("pt-BR");
@@ -459,10 +475,15 @@ export class TeamComponent {
           );
           return false;
         }
+        const additionalTime = this.spaceHasAdditionalTime(spaceId);
+        const raw = rawValue(document.querySelector<HTMLInputElement>("#roster-extra-pay")?.value || "", "MONEY");
+        if (additionalTime && (!raw || !Number.isFinite(Number(raw)) || Number(raw) < 0)) {
+          Swal.showValidationMessage("Informe o valor do adicional de tempo.");
+          return false;
+        }
         return {
-          userId: participantId,
-          spaceId,
-          functionId,
+          userId: participantId, spaceId, functionId, additionalTime,
+          additionalPayAmount: additionalTime ? Number(raw) : null,
         };
       },
     });

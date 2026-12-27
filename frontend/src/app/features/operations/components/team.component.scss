@@ -123,11 +123,7 @@ form.function-edit-form {
   .job-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 }
 
-.additional-time-field {
-  display: grid;
-  gap: 6px;
-  align-content: center;
-}
+.additional-time-field { grid-column: 1 / -1; }
 
 .participant-edit-form, .participant-body {
   container-type: inline-size;
