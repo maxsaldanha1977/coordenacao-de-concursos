@@ -9,12 +9,14 @@ test.each([
 ])("falta exibe tipo %s e nome do ambiente sem o setor", async (type, label) => {
   const floor = { name: "2º andar", venue: { name: "Unissuam" }, building: { name: "Bloco A" } };
   const findMany = jest.fn().mockResolvedValue([{
-    event: { name: "SEPLAG" }, user: { name: "Exemplo" },
+    event: { name: "SEPLAG", operationStatus: "ENCERRADO" }, user: { name: "Exemplo" },
     assignments: [{ function: { name: "Fiscal Volante" }, space: {
       type, name: "todos", floor, sector: { name: "Área geral" },
     } }],
   }]);
   const [absence] = await new DashboardService({ participation: { findMany } })
     .absences({ role: "COORDENADOR", sub: "coord" });
+  expect(findMany.mock.calls[0][0].include.event.select.operationStatus).toBe(true);
+  expect(absence.operationStatus).toBe("ENCERRADO");
   expect(absence.assignments[0].space).toBe(`Unissuam · Bloco A · 2º andar · ${label} - todos`);
 });

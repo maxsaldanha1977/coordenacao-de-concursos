@@ -1,3 +1,4 @@
+import { overviewAbsences } from "../models/overview-absences";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
 import { DashboardService } from "../services/dashboard.service";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -36,11 +37,7 @@ export class DashboardComponent {
         this.personal = data;
         return;
       }
-      this.coordinatorAbsences = [...data].sort((first, second) => {
-        const date = (row: any) => row.date?.slice(0, 10) || "9999-12-31";
-        return date(first).localeCompare(date(second)) ||
-          first.event.localeCompare(second.event, "pt-BR", { sensitivity: "base" });
-      });
+      this.coordinatorAbsences = overviewAbsences(data);
     });
   }
 

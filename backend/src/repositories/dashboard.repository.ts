@@ -5,7 +5,7 @@ export function listParticipationForAbsences(db: Prisma.TransactionClient, actor
     where: { attendance: "FALTOU", event: { coordinatorId: actorId } },
     include: {
       user: { select: { name: true } },
-      event: { select: { id: true, name: true, date: true } },
+      event: { select: { id: true, name: true, date: true, operationStatus: true } },
       assignments: {
         include: {
           function: true,

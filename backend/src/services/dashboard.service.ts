@@ -23,6 +23,7 @@ export class DashboardService {
       participationId: p.id,
       eventId: p.event.id,
       event: p.event.name,
+      operationStatus: p.event.operationStatus,
       date: p.event.date,
       participant: p.user.name,
       assignments: p.assignments.map((a) => ({
