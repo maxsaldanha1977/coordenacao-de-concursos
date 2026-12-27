@@ -1,3 +1,4 @@
+import { withPixAutofill } from "../../../shared/pix-autofill";
 import { rpaParts } from "../../payments/models/rpa-split";
 import { MatSelectModule } from "@angular/material/select";
 import { createRosterForm, pixLabels } from "../../participants/models/roster-form";
@@ -17,7 +18,7 @@ import { ParticipantsService } from "../../participants/services/participants.se
 import { Component, inject } from "@angular/core";
 import { WorkspaceViewModel } from "../../../core/layout/workspace.viewmodel";
 import { CommonModule } from "@angular/common";
-import { FormsModule, ReactiveFormsModule } from "@angular/forms";
+import { FormsModule, ReactiveFormsModule, FormControl, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
@@ -67,7 +68,8 @@ export class TeamComponent {
     ).subscribe();
   }
 
-  readonly identity = createRosterForm();
+  readonly identity = withPixAutofill(createRosterForm());
+  readonly additionalPay = new FormControl<number | null>(null, [Validators.required, Validators.min(0)]);
   readonly pixLabels = pixLabels;
   readonly formatValue = formatValue;
   readonly immediate: ErrorStateMatcher = { isErrorState: control => !!control?.invalid };
@@ -98,7 +100,7 @@ export class TeamComponent {
 
   onParticipantSpaceChanged() {
     this.app.editingParticipantAdditionalTime = false;
-    this.app.editingParticipantAdditionalPayAmount = null;
+    this.additionalPay.reset();
     const compatibleFunctions = this.functionsForSpace(
       this.app.editingParticipantSpaceId,
     );
@@ -201,17 +203,13 @@ export class TeamComponent {
     if (!hasCompatibleFunction) {
       this.app.editingParticipantFunctionId = "";
       this.app.editingParticipantAdditionalTime = false;
-      this.app.editingParticipantAdditionalPayAmount = null;
+      this.additionalPay.reset();
     } else {
       this.app.editingParticipantAdditionalTime =
         assignment?.additionalTime === true &&
         this.spaceHasAdditionalTime(this.app.editingParticipantSpaceId);
-      this.app.editingParticipantAdditionalPayAmount =
-        this.app.editingParticipantAdditionalTime &&
-        assignment?.additionalPayAmount !== null &&
-        assignment?.additionalPayAmount !== undefined
-          ? Number(assignment.additionalPayAmount)
-          : null;
+      this.additionalPay.reset(this.app.editingParticipantAdditionalTime && assignment?.additionalPayAmount != null
+        ? Number(assignment.additionalPayAmount) : null);
     }
     const assistant = this.assistantFor(participant);
     this.app.editingParticipantFloorIds = assistant?.allFloors
@@ -231,7 +229,7 @@ export class TeamComponent {
     this.app.editingParticipantSpaceId = "";
     this.app.editingParticipantFunctionId = "";
     this.app.editingParticipantAdditionalTime = false;
-    this.app.editingParticipantAdditionalPayAmount = null;
+    this.additionalPay.reset();
     this.app.editingParticipantFloorIds = [];
     this.app.editingParticipantAllFloors = false;
     this.app.editingParticipantArrivalTime = "";
@@ -239,6 +237,11 @@ export class TeamComponent {
 
   isAbsent(userId: string) {
     return this.app.selected?.participations?.some((p: any) => p.userId === userId && p.attendance === "FALTOU");
+  }
+
+  receivesAdditionalPay(participant: any) {
+    return this.app.editingParticipantAdditionalTime && participant.attendance !== "FALTOU" &&
+      !this.app.isAssistant(participant) && this.spaceHasAdditionalTime(this.app.editingParticipantSpaceId);
   }
 
   saveParticipant(participant: any) {
@@ -253,15 +256,8 @@ export class TeamComponent {
       this.app.showError(null, "Selecione um ou mais andares de atuação.");
       return;
     }
-    if (!absent &&
-      this.app.editingParticipantAdditionalTime &&
-      (this.app.editingParticipantAdditionalPayAmount === null ||
-        !Number.isFinite(Number(this.app.editingParticipantAdditionalPayAmount)) ||
-        Number(this.app.editingParticipantAdditionalPayAmount) < 0)
-    ) {
-      this.app.showError(null, "Informe um valor válido para o adicional.");
-      return;
-    }
+    const additionalTime = this.receivesAdditionalPay(participant);
+    if (additionalTime && this.additionalPay.invalid) return;
     this.savingParticipant = true;
     this.operationsApi.saveParticipant(this.app.selected.id, participant.userId, {
           ...data, name: data.name.trim(), email: data.email.trim(),
@@ -269,8 +265,8 @@ export class TeamComponent {
           ...(absent ? { spaceId: "", functionId: "" } : {
             spaceId: this.app.editingParticipantSpaceId,
             functionId: this.app.editingParticipantFunctionId,
-            additionalTime: this.app.editingParticipantAdditionalTime,
-            additionalPayAmount: this.app.editingParticipantAdditionalPayAmount,
+            additionalTime,
+            additionalPayAmount: additionalTime ? this.additionalPay.value : null,
             arrivalTime: this.app.editingParticipantArrivalTime || "",
             floorId: this.app.editingParticipantAllFloors
               ? ""

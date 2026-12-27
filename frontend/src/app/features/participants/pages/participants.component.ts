@@ -1,3 +1,4 @@
+import { withPixAutofill } from "../../../shared/pix-autofill";
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
 import { createRosterForm, pixLabels } from "../models/roster-form";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -147,7 +148,7 @@ export class ParticipantsComponent {
     );
   }
 
-  readonly rosterForm = createRosterForm();
+  readonly rosterForm = withPixAutofill(createRosterForm());
   readonly immediate: ErrorStateMatcher = { isErrorState: control => !!control?.invalid };
   readonly pixLabels = pixLabels;
   readonly formatValue = formatValue;

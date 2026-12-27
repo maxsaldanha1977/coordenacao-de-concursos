@@ -20,3 +20,12 @@ test("perfil do coordenador não consulta, grava nem devolve dados Pix", async (
     .rejects.toThrow("Este perfil não utiliza chave Pix.");
   expect(user.update).toHaveBeenCalledTimes(1);
 });
+
+test("o participante consulta o próprio CPF para preencher a chave Pix", async () => {
+  const findUniqueOrThrow = jest.fn().mockResolvedValue({});
+  const service = new ProfileService({user: {findUniqueOrThrow}});
+  await service.read({sub: "p1", role: "PARTICIPANTE"});
+  expect(findUniqueOrThrow).toHaveBeenCalledWith({
+    where: {id: "p1"}, select: expect.objectContaining({cpf: true, email: true, phone: true}),
+  });
+});

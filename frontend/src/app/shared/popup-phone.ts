@@ -16,7 +16,7 @@ export function attachPopupPhone(input: HTMLInputElement, mask: () => string) {
   input.addEventListener("input", edit);
   return {
     value: () => editor.active ? editor.value : undefined,
-    changeType: () => { input.value = ""; refresh(); },
+    changeType: (value: string) => { input.value = value; refresh(); },
     destroy: () => input.removeEventListener("input", edit),
   };
 }

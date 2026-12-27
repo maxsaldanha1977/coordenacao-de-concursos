@@ -27,7 +27,7 @@ export class ProfileService {
     };
     if (actor.role !== "MASTER") select.phone = true;
     if (actor.role !== "MASTER" && actor.role !== "COORDENADOR")
-      Object.assign(select, { pixKey: true, pixKeyType: true });
+      Object.assign(select, { cpf: true, pixKey: true, pixKeyType: true });
     if (actor.role === "COORDENADOR")
       select.registrationInvite = true;
     const profile = await profileRepository.requireUserForRead(this.db, actor.sub, select);

@@ -494,6 +494,26 @@
                   <input matInput formControlName="pixKey" [appMask]="identity.controls.pixKeyType.value" [required]="identity.controls.pixKey.enabled" [errorStateMatcher]="immediate" />
                   <mat-error>Confira a chave e o tipo selecionado.</mat-error>
                 </mat-form-field>
+                @if (p.attendance !== "FALTOU" && !app.isAssistant(p)) {
+                  @let eligible = spaceHasAdditionalTime(app.editingParticipantSpaceId);
+                  <div class="additional-time-field">
+                    <mat-slide-toggle
+                      [disabled]="!eligible || savingParticipant"
+                      [checked]="eligible && app.editingParticipantAdditionalTime"
+                      (change)="app.editingParticipantAdditionalTime = $event.checked"
+                    >Receber adicional de tempo</mat-slide-toggle>
+                    @if (!eligible) {
+                      <small class="muted">Em Atividade, selecione uma sala com tempo adicional habilitado.</small>
+                    }
+                  </div>
+                  @if (eligible && app.editingParticipantAdditionalTime) {
+                    <mat-form-field appearance="outline" hideRequiredMarker>
+                      <mat-label>Valor adicional (R$) <span class="required" aria-hidden="true">*</span></mat-label>
+                      <input matInput type="text" appMask="MONEY" required [formControl]="additionalPay" [errorStateMatcher]="immediate" />
+                      <mat-error>Informe um valor igual ou maior que zero.</mat-error>
+                    </mat-form-field>
+                  }
+                }
               </div>
             </fieldset>
           </div>
@@ -561,29 +581,6 @@
                   </option>
                 </select></label
               >
-              @if (!app.isAssistant(p)) {
-                @let eligible = spaceHasAdditionalTime(app.editingParticipantSpaceId);
-                <div class="additional-time-field">
-                  <mat-slide-toggle
-                    name="edit-participant-additional-time-{{ p.userId }}"
-                    [disabled]="!eligible"
-                    [(ngModel)]="app.editingParticipantAdditionalTime"
-                  >Receber adicional de tempo</mat-slide-toggle>
-                  @if (!eligible) {
-                    <small class="muted">Selecione uma sala com tempo adicional habilitado em Estrutura.</small>
-                  }
-                </div>
-                @if (eligible && app.editingParticipantAdditionalTime) {
-                  <label>Valor adicional para este participante (R$)
-                    <input
-                      type="text" appMask="MONEY"
-                      required
-                      name="edit-participant-additional-pay-{{ p.userId }}"
-                      [(ngModel)]="app.editingParticipantAdditionalPayAmount"
-                    />
-                  </label>
-                }
-              }
             </div>
           </fieldset>
           }
@@ -591,7 +588,7 @@
             <button class="quiet cancel-action" type="button" (click)="cancelEditParticipant()">
               Cancelar
             </button>
-            <button class="primary save-action" type="submit" [disabled]="!identity.valid || savingParticipant">Salvar</button>
+            <button class="primary save-action" type="submit" [disabled]="!identity.valid || savingParticipant || (receivesAdditionalPay(p) && additionalPay.invalid)">Salvar</button>
           </mat-card-actions>
         </form>
         <div

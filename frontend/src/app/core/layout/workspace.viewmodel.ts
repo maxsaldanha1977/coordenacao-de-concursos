@@ -1,3 +1,4 @@
+import { suggestedPixKey, withPixAutofill } from "../../shared/pix-autofill";
 import { createCredentialsForm, createProfileForm } from "../../features/profile/models/profile-form";
 import { bindPopupMask, formatValue, rawValue } from "../../shared/input-mask";
 import { attachPopupPhone } from "../../shared/popup-phone";
@@ -88,7 +89,7 @@ export abstract class WorkspaceViewModel {
   masterFees: Record<string, number | null> = {};
   coordinatorSubscription: any = null;
   subscriptionBlocked: boolean | null = null;
-  readonly profileForm = createProfileForm();
+  readonly profileForm = withPixAutofill(createProfileForm(), () => this.profile);
   savingProfile = false;
   showPixOnboarding = false;
   forcePasswordChange = false;
@@ -171,7 +172,6 @@ export abstract class WorkspaceViewModel {
   editingParticipantSpaceId = "";
   editingParticipantFunctionId = "";
   editingParticipantAdditionalTime = false;
-  editingParticipantAdditionalPayAmount: number | null = null;
   editingParticipantFloorIds: string[] = [];
   editingParticipantAllFloors = false;
   readonly allFloorsOption = "__ALL_FLOORS__";
@@ -678,8 +678,14 @@ export abstract class WorkspaceViewModel {
           if (input instanceof HTMLInputElement && (field.name === "phone" || field.name === "pixKey")) {
             const editor = attachPopupPhone(input, () => popupMask(field.name));
             phoneEditors.set(field.name, editor);
-            if (field.name === "pixKey")
-              document.getElementById("popup-pixKeyType")?.addEventListener("change", editor.changeType);
+            if (field.name === "pixKey") {
+              const read = (name: string) => document.querySelector<HTMLInputElement>("#popup-" + name)?.value;
+              document.getElementById("popup-pixKeyType")?.addEventListener("change", () => {
+                editor.changeType(suggestedPixKey(popupMask("pixKey"), {
+                  cpf: read("cpf"), email: read("email"), phone: phoneEditors.get("phone")?.value() ?? read("phone"),
+                }));
+              });
+            }
           } else if (input instanceof HTMLInputElement && popupMask(field.name)) {
             bindPopupMask(input, () => popupMask(field.name));
           }
