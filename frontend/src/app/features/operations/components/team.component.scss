@@ -1,3 +1,5 @@
+@use "../../../shared/styles/person-fields";
+
 .allocation-panel { container: allocation / inline-size; }
 .allocation-label { display: inline-flex; align-items: center; gap: 6px; }
 .short-label { display: none; }
@@ -125,4 +127,39 @@ form.function-edit-form {
   display: grid;
   gap: 6px;
   align-content: center;
+}
+
+.participant-edit-form, .participant-body {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.member-identity { display: grid; gap: 14px; }
+.participant-edit-form > fieldset, .member-identity fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roster-section-title {
+  @include person-fields.title;
+  margin: 0 0 10px;
+  padding: 0;
+}
+legend.roster-section-title { margin-bottom: 16px; }
+.roster-fields, .participant-info-grid { @include person-fields.fields; }
+.participant-info-grid { align-items: stretch; }
+.participant-info-item { align-content: start; }
+.participant-info-item mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+.activity-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  .roster-section-title { margin: 0; }
 }

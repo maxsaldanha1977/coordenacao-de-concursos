@@ -449,124 +449,143 @@
           "
           (ngSubmit)="saveParticipant(p)"
         >
-            <mat-form-field appearance="outline" hideRequiredMarker>
-              <mat-label>Nome <span class="required" aria-hidden="true">*</span></mat-label>
-              <input matInput [formControl]="identity.controls.name" required [errorStateMatcher]="immediate" />
-            </mat-form-field>
-            <mat-form-field appearance="outline" hideRequiredMarker>
-              <mat-label>CPF <span class="required" aria-hidden="true">*</span></mat-label>
-              <input matInput [formControl]="identity.controls.cpf" required appMask="CPF" [errorStateMatcher]="immediate" />
-            </mat-form-field>
-            <mat-form-field appearance="outline" hideRequiredMarker>
-              <mat-label>E-mail <span class="required" aria-hidden="true">*</span></mat-label>
-              <input matInput [formControl]="identity.controls.email" type="email" required [errorStateMatcher]="immediate" />
-            </mat-form-field>
-            <mat-form-field appearance="outline" hideRequiredMarker>
-              <mat-label>WhatsApp <span class="required" aria-hidden="true">*</span></mat-label>
-              <input matInput [formControl]="identity.controls.phone" required type="tel" appMask="PHONE" [readonly]="!!p.user?.phone" [errorStateMatcher]="immediate" />
-              @if (p.user?.phone) { <mat-hint>O titular pode alterar o WhatsApp em Meu perfil.</mat-hint> }
-            </mat-form-field>
-          <label
-            >Tipo de chave Pix<select
-              name="edit-participant-pix-type-{{ p.userId }}"
-              [(ngModel)]="app.editingParticipantPixKeyType"
-            >
-              <option value="">Sem chave Pix</option>
-              <option value="CPF">CPF</option>
-              <option value="CNPJ">CNPJ</option>
-              <option value="EMAIL">E-mail</option>
-              <option value="TELEFONE">Telefone</option>
-              <option value="ALEATORIA">Aleatória</option>
-            </select></label
-          ><label
-            >Chave Pix<input
-              name="edit-participant-pix-key-{{ p.userId }}"
-              [appMask]="app.editingParticipantPixKeyType" [(ngModel)]="app.editingParticipantPixKey" /></label
-          >
+          <div class="member-identity" [formGroup]="identity">
+            <fieldset [disabled]="savingParticipant">
+              <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="person" />Dados pessoais</legend>
+              <div class="roster-fields">
+                <mat-form-field appearance="outline" hideRequiredMarker>
+                  <mat-label>Nome <span class="required" aria-hidden="true">*</span></mat-label>
+                  <input matInput formControlName="name" required [errorStateMatcher]="immediate" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" hideRequiredMarker>
+                  <mat-label>CPF <span class="required" aria-hidden="true">*</span></mat-label>
+                  <input matInput formControlName="cpf" required appMask="CPF" [errorStateMatcher]="immediate" />
+                </mat-form-field>
+              </div>
+            </fieldset>
+            <fieldset [disabled]="savingParticipant">
+              <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Contato</legend>
+              <div class="roster-fields">
+                <mat-form-field appearance="outline" hideRequiredMarker>
+                  <mat-label>E-mail <span class="required" aria-hidden="true">*</span></mat-label>
+                  <input matInput formControlName="email" type="email" required [errorStateMatcher]="immediate" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" hideRequiredMarker>
+                  <mat-label>WhatsApp <span class="required" aria-hidden="true">*</span></mat-label>
+                  <input matInput formControlName="phone" required type="tel" appMask="PHONE" [readonly]="!!p.user?.phone" [errorStateMatcher]="immediate" />
+                  @if (p.user?.phone) { <mat-hint>O titular pode alterar o WhatsApp em Meu perfil.</mat-hint> }
+                </mat-form-field>
+              </div>
+            </fieldset>
+            <fieldset [disabled]="savingParticipant">
+              <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="payments" />Dados de pagamento</legend>
+              <div class="roster-fields">
+                <mat-form-field appearance="outline" hideRequiredMarker>
+                  <mat-label>Tipo de chave Pix</mat-label>
+                  <mat-select formControlName="pixKeyType" [errorStateMatcher]="immediate">
+                    <mat-option value="">Sem chave Pix</mat-option>
+                    @for (type of pixLabels | keyvalue; track type.key) {
+                      <mat-option [value]="type.key">{{ type.value }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline" hideRequiredMarker>
+                  <mat-label>Chave Pix @if (identity.controls.pixKey.enabled) { <span class="required" aria-hidden="true">*</span> }</mat-label>
+                  <input matInput formControlName="pixKey" [appMask]="identity.controls.pixKeyType.value" [required]="identity.controls.pixKey.enabled" [errorStateMatcher]="immediate" />
+                  <mat-error>Confira a chave e o tipo selecionado.</mat-error>
+                </mat-form-field>
+              </div>
+            </fieldset>
+          </div>
           @if (p.attendance !== "FALTOU") {
-          <fieldset
-            class="assistant-floor-editor"
-            *ngIf="app.isAssistant(p)"
-          >
-            <legend><mat-icon class="title-icon" aria-hidden="true" fontIcon="layers" />Andares de atuação</legend>
-            <mat-slide-toggle name="edit-participant-all-floors-{{ p.userId }}"
-                [ngModel]="app.editingParticipantAllFloors"
-                (ngModelChange)="app.editingParticipantAllFloors = $event">Todos os andares</mat-slide-toggle>
-            <label *ngFor="let floor of availableFloors">
-              <input
-                type="checkbox"
-                name="edit-participant-floor-{{ p.userId }}-{{ floor.id }}"
-                [checked]="app.editingParticipantFloorIds.includes(floor.id)"
-                [disabled]="app.editingParticipantAllFloors"
-                (change)="toggleEditingParticipantFloor(floor.id, $event)"
-              />
-              {{ floor.name }}
-            </label>
-          </fieldset
-          ><label *ngIf="!app.isAssistant(p)"
-            >Local, andar e espaço<select
-              class="hierarchy-name"
-              name="edit-participant-space-{{ p.userId }}"
-              [(ngModel)]="app.editingParticipantSpaceId"
-              (ngModelChange)="onParticipantSpaceChanged()"
-              required
-            >
-              <option value="" disabled>Selecione o ambiente</option>
-              <option
-                *ngFor="let space of assignableSpaces"
-                [value]="space.id"
+          <fieldset [disabled]="savingParticipant">
+            <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="work" />Atividade</legend>
+            <div class="roster-fields">
+              <fieldset
+                class="assistant-floor-editor"
+                *ngIf="app.isAssistant(p)"
               >
-                {{ space.venue }} · {{ space.building }} ·
-                {{ space.floor }} · {{ space.name }} ({{ app.spaceTypeLabel(space.type) }})
-              </option>
-            </select></label
-          ><label *ngIf="!app.isAssistant(p)"
-            >Função<select
-              name="edit-participant-function-{{ p.userId }}"
-              [(ngModel)]="app.editingParticipantFunctionId"
+                <legend><mat-icon class="title-icon" aria-hidden="true" fontIcon="layers" />Andares de atuação</legend>
+                <mat-slide-toggle name="edit-participant-all-floors-{{ p.userId }}"
+                    [ngModel]="app.editingParticipantAllFloors"
+                    (ngModelChange)="app.editingParticipantAllFloors = $event">Todos os andares</mat-slide-toggle>
+                <label *ngFor="let floor of availableFloors">
+                  <input
+                    type="checkbox"
+                    name="edit-participant-floor-{{ p.userId }}-{{ floor.id }}"
+                    [checked]="app.editingParticipantFloorIds.includes(floor.id)"
+                    [disabled]="app.editingParticipantAllFloors"
+                    (change)="toggleEditingParticipantFloor(floor.id, $event)"
+                  />
+                  {{ floor.name }}
+                </label>
+              </fieldset
+              ><label *ngIf="!app.isAssistant(p)"
+                >Local, andar e espaço<select
+                  class="hierarchy-name"
+                  name="edit-participant-space-{{ p.userId }}"
+                  [(ngModel)]="app.editingParticipantSpaceId"
+                  (ngModelChange)="onParticipantSpaceChanged()"
+                  required
+                >
+                  <option value="" disabled>Selecione o ambiente</option>
+                  <option
+                    *ngFor="let space of assignableSpaces"
+                    [value]="space.id"
+                  >
+                    {{ space.venue }} · {{ space.building }} ·
+                    {{ space.floor }} · {{ space.name }} ({{ app.spaceTypeLabel(space.type) }})
+                  </option>
+                </select></label
+              ><label *ngIf="!app.isAssistant(p)"
+                >Função<select
+                  name="edit-participant-function-{{ p.userId }}"
+                  [(ngModel)]="app.editingParticipantFunctionId"
 
-              required
-            >
-              <option value="" disabled>
-                Selecione uma função compatível
-              </option>
-              <option
-                *ngFor="let fn of functionsForSpace(app.editingParticipantSpaceId)"
-                [value]="fn.id"
+                  required
+                >
+                  <option value="" disabled>
+                    Selecione uma função compatível
+                  </option>
+                  <option
+                    *ngFor="let fn of functionsForSpace(app.editingParticipantSpaceId)"
+                    [value]="fn.id"
+                  >
+                    {{ fn.name }}
+                  </option>
+                  <option
+                    *ngIf="!functionsForSpace(app.editingParticipantSpaceId).length"
+                    disabled
+                  >
+                    Nenhuma função compatível neste evento
+                  </option>
+                </select></label
               >
-                {{ fn.name }}
-              </option>
-              <option
-                *ngIf="!functionsForSpace(app.editingParticipantSpaceId).length"
-                disabled
-              >
-                Nenhuma função compatível neste evento
-              </option>
-            </select></label
-          >
-          @if (!app.isAssistant(p)) {
-            @let eligible = spaceHasAdditionalTime(app.editingParticipantSpaceId);
-            <div class="additional-time-field">
-              <mat-slide-toggle
-                name="edit-participant-additional-time-{{ p.userId }}"
-                [disabled]="!eligible"
-                [(ngModel)]="app.editingParticipantAdditionalTime"
-              >Receber adicional de tempo</mat-slide-toggle>
-              @if (!eligible) {
-                <small class="muted">Selecione uma sala com tempo adicional habilitado em Estrutura.</small>
+              @if (!app.isAssistant(p)) {
+                @let eligible = spaceHasAdditionalTime(app.editingParticipantSpaceId);
+                <div class="additional-time-field">
+                  <mat-slide-toggle
+                    name="edit-participant-additional-time-{{ p.userId }}"
+                    [disabled]="!eligible"
+                    [(ngModel)]="app.editingParticipantAdditionalTime"
+                  >Receber adicional de tempo</mat-slide-toggle>
+                  @if (!eligible) {
+                    <small class="muted">Selecione uma sala com tempo adicional habilitado em Estrutura.</small>
+                  }
+                </div>
+                @if (eligible && app.editingParticipantAdditionalTime) {
+                  <label>Valor adicional para este participante (R$)
+                    <input
+                      type="text" appMask="MONEY"
+                      required
+                      name="edit-participant-additional-pay-{{ p.userId }}"
+                      [(ngModel)]="app.editingParticipantAdditionalPayAmount"
+                    />
+                  </label>
+                }
               }
             </div>
-            @if (eligible && app.editingParticipantAdditionalTime) {
-              <label>Valor adicional para este participante (R$)
-                <input
-                  type="text" appMask="MONEY"
-                  required
-                  name="edit-participant-additional-pay-{{ p.userId }}"
-                  [(ngModel)]="app.editingParticipantAdditionalPayAmount"
-                />
-              </label>
-            }
-          }
+          </fieldset>
           }
           <mat-card-actions class="participant-edit-actions" align="end">
             <button class="quiet cancel-action" type="button" (click)="cancelEditParticipant()">
@@ -579,69 +598,112 @@
           class="participant-body"
           *ngIf="app.editingParticipantId !== p.userId"
         >
-          <div class="participant-info-grid">
-            <div class="participant-info-item" *ngIf="app.user?.role === 'COORDENADOR'">
-              <span><app-whatsapp-icon />WhatsApp</span>
-              <a
-                *ngIf="whatsappUrl(p.user?.phone) as whatsappLink"
-                class="whatsapp-contact-link"
-                [href]="whatsappLink"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <app-phone-number [value]="p.user?.phone" />
-              </a>
-              <strong *ngIf="!whatsappUrl(p.user?.phone)">Não informado</strong>
+          @if (app.user?.role === 'COORDENADOR') {
+            <section>
+              <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="person" />Dados pessoais</h3>
+              <div class="participant-info-grid">
+                <div class="participant-info-item">
+                  <span><mat-icon aria-hidden="true">person</mat-icon>Nome</span>
+                  <strong>{{ p.user?.name }}</strong>
+                </div>
+                <div class="participant-info-item">
+                  <span><mat-icon aria-hidden="true">badge</mat-icon>CPF</span>
+                  <strong>{{ p.user?.cpf ? app.formatBrazilianCpf(p.user?.cpf) : "Não informado" }}</strong>
+                </div>
+              </div>
+            </section>
+            <section>
+              <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Contato</h3>
+              <div class="participant-info-grid">
+                <div class="participant-info-item">
+                  <span><mat-icon aria-hidden="true">mail</mat-icon>E-mail</span>
+                  <strong>{{ p.user?.email || "Não informado" }}</strong>
+                </div>
+                <div class="participant-info-item">
+                  <span><app-whatsapp-icon />WhatsApp</span>
+                  <a
+                    *ngIf="whatsappUrl(p.user?.phone) as whatsappLink"
+                    class="whatsapp-contact-link"
+                    [href]="whatsappLink"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <app-phone-number [value]="p.user?.phone" />
+                  </a>
+                  <strong *ngIf="!whatsappUrl(p.user?.phone)">Não informado</strong>
+                </div>
+              </div>
+            </section>
+            <section>
+              <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="payments" />Dados de pagamento</h3>
+              <div class="participant-info-grid">
+                <div class="participant-info-item">
+                  <span><mat-icon aria-hidden="true">category</mat-icon>Tipo de chave Pix</span>
+                  <strong>{{ pixLabels[p.user?.pixKeyType] || "Não informado" }}</strong>
+                </div>
+                <div class="participant-info-item">
+                  <span><mat-icon aria-hidden="true">vpn_key</mat-icon>Chave Pix</span>
+                  <strong>@if (p.user?.pixKeyType === 'TELEFONE' && p.user?.pixKey) {
+                    <app-phone-number [value]="p.user?.pixKey" />
+                  } @else { {{ p.user?.pixKey ? formatValue(p.user?.pixKey, p.user?.pixKeyType) : "Não informada" }} }</strong>
+                </div>
+              </div>
+            </section>
+          }
+          <section>
+            <div class="activity-heading">
+              <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="work" />Atividade</h3>
+              <div class="participant-allocation-actions" *ngIf="app.canManageSelectedEvent && p.attendance !== 'FALTOU'">
+                <button
+                  mat-icon-button
+                  type="button"
+                  *ngIf="app.isAssistant(p)"
+                  class="action-icon-button edit-icon-action"
+                  aria-label="Alterar unidade e andar do assistente"
+                  matTooltip="Alterar unidade e andar"
+                  matTooltipPosition="above"
+                  (click)="editAssistantFloor(assistantFor(p))"
+                >
+                  <mat-icon>edit_location_alt</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  *ngIf="!app.isAssistant(p)"
+                  class="action-icon-button add-icon-action"
+                  [attr.aria-label]="p.assignments?.length ? 'Editar alocação' : 'Definir alocação'"
+                  [matTooltip]="p.assignments?.length ? 'Editar alocação' : 'Definir alocação'"
+                  matTooltipPosition="above"
+                  (click)="addAssignment(p)"
+                >
+                  <mat-icon>{{ p.assignments?.length ? "edit" : "person_add" }}</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  *ngIf="!app.isAssistant(p) && p.assignments?.length"
+                  class="action-icon-button danger-icon"
+                  aria-label="Desalocar membro da equipe"
+                  matTooltip="Desalocar membro da equipe"
+                  matTooltipPosition="above"
+                  (pointerdown)="unassignParticipantOnPointerDown($event, p)"
+                  (click)="unassignParticipantOnClick($event, p)"
+                >
+                  <mat-icon>person_off</mat-icon>
+                </button>
+              </div>
             </div>
-            <div class="participant-info-item">
-              <span>Assistência</span>
-              <strong>{{ attendanceCategory(p, app.isAssistant(p), app.selected.functions) }}</strong>
-            </div>
-          </div>
-          <section class="participant-allocation">
-            <div class="participant-allocation-copy">
-              <span>Alocação</span>
-              <strong class="hierarchy-name">{{ app.isAssistant(p) ? app.assistantFloorLabel(assistantFor(p)) : participantAssignmentLabel(p) }}</strong>
-              <small *ngIf="!app.isAssistant(p)">Função: {{ p.assignments?.[0]?.function?.name || p.invitedFunction?.name || "Não definida" }}</small>
-            </div>
-            <div class="participant-allocation-actions" *ngIf="app.canManageSelectedEvent && p.attendance !== 'FALTOU'">
-              <button
-                mat-icon-button
-                type="button"
-                *ngIf="app.isAssistant(p)"
-                class="action-icon-button edit-icon-action"
-                aria-label="Alterar unidade e andar do assistente"
-                matTooltip="Alterar unidade e andar"
-                matTooltipPosition="above"
-                (click)="editAssistantFloor(assistantFor(p))"
-              >
-                <mat-icon>edit_location_alt</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                type="button"
-                *ngIf="!app.isAssistant(p)"
-                class="action-icon-button add-icon-action"
-                [attr.aria-label]="p.assignments?.length ? 'Editar alocação' : 'Definir alocação'"
-                [matTooltip]="p.assignments?.length ? 'Editar alocação' : 'Definir alocação'"
-                matTooltipPosition="above"
-                (click)="addAssignment(p)"
-              >
-                <mat-icon>{{ p.assignments?.length ? "edit" : "person_add" }}</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                type="button"
-                *ngIf="!app.isAssistant(p) && p.assignments?.length"
-                class="action-icon-button danger-icon"
-                aria-label="Desalocar membro da equipe"
-                matTooltip="Desalocar membro da equipe"
-                matTooltipPosition="above"
-                (pointerdown)="unassignParticipantOnPointerDown($event, p)"
-                (click)="unassignParticipantOnClick($event, p)"
-              >
-                <mat-icon>person_off</mat-icon>
-              </button>
+            @let assistant = assistantFor(p);
+            <div class="participant-info-grid">
+              <div class="participant-info-item">
+                <span><mat-icon aria-hidden="true">badge</mat-icon>Função</span>
+                <strong>{{ assistant ? (assistant.function?.name || "Assistente da coordenação") : (p.assignments?.[0]?.function?.name || p.invitedFunction?.name || "Não definida") }}</strong>
+                <small class="muted">{{ attendanceCategory(p, !!assistant, app.selected.functions) }}</small>
+              </div>
+              <div class="participant-info-item">
+                <span><mat-icon aria-hidden="true">location_on</mat-icon>{{ assistant ? "Local e andares" : "Local, andar e espaço" }}</span>
+                <strong class="hierarchy-name">{{ participantAssignmentLabel(p) }}</strong>
+              </div>
             </div>
           </section>
         </div>
