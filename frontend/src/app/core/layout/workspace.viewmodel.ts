@@ -461,6 +461,7 @@ export abstract class WorkspaceViewModel {
           this.floorSpaces(floor).map((space: any) => ({
             id: space.id,
             name: space.name,
+            hasAdditionalTime: space.hasAdditionalTime === true,
             type: space.type,
             floor: floor.name,
             floorCode: floor.code,

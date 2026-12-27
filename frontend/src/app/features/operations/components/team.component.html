@@ -543,30 +543,30 @@
                 Nenhuma função compatível neste evento
               </option>
             </select></label
-          ><mat-slide-toggle
-            class="additional-time-field"
-            *ngIf="
-              !app.isAssistant(p) &&
-              spaceHasAdditionalTime(app.editingParticipantSpaceId)
-            "
-
-            name="edit-participant-additional-time-{{ p.userId }}"
-              [(ngModel)]="app.editingParticipantAdditionalTime">Receber adicional de tempo</mat-slide-toggle>
-          <label
-            *ngIf="
-              !app.isAssistant(p) &&
-              app.editingParticipantAdditionalTime &&
-              spaceHasAdditionalTime(app.editingParticipantSpaceId)
-            "
           >
-            Valor adicional para este participante (R$)
-            <input
-              type="text" appMask="MONEY"
-              required
-              name="edit-participant-additional-pay-{{ p.userId }}"
-              [(ngModel)]="app.editingParticipantAdditionalPayAmount"
-            />
-          </label>
+          @if (!app.isAssistant(p)) {
+            @let eligible = spaceHasAdditionalTime(app.editingParticipantSpaceId);
+            <div class="additional-time-field">
+              <mat-slide-toggle
+                name="edit-participant-additional-time-{{ p.userId }}"
+                [disabled]="!eligible"
+                [(ngModel)]="app.editingParticipantAdditionalTime"
+              >Receber adicional de tempo</mat-slide-toggle>
+              @if (!eligible) {
+                <small class="muted">Selecione uma sala com tempo adicional habilitado em Estrutura.</small>
+              }
+            </div>
+            @if (eligible && app.editingParticipantAdditionalTime) {
+              <label>Valor adicional para este participante (R$)
+                <input
+                  type="text" appMask="MONEY"
+                  required
+                  name="edit-participant-additional-pay-{{ p.userId }}"
+                  [(ngModel)]="app.editingParticipantAdditionalPayAmount"
+                />
+              </label>
+            }
+          }
           }
           <mat-card-actions class="participant-edit-actions" align="end">
             <button class="quiet cancel-action" type="button" (click)="cancelEditParticipant()">
