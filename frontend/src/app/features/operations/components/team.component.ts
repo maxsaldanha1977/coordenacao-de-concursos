@@ -1,14 +1,12 @@
-import { withPixAutofill } from "../../../shared/pix-autofill";
 import { rpaParts } from "../../payments/models/rpa-split";
-import { MatSelectModule } from "@angular/material/select";
-import { createRosterForm, pixLabels } from "../../participants/models/roster-form";
+import { participantContactControls } from "../../participants/models/roster-form";
 import { ErrorStateMatcher } from "@angular/material/core";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { DashboardService } from "../../dashboard/services/dashboard.service";
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
 import { whatsappDigits } from "../../../shared/phone-country";
-import { formatValue, rawValue } from "../../../shared/input-mask";
+import { rawValue } from "../../../shared/input-mask";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { EMPTY, finalize, concatMap, filter, fromEvent, merge, startWith, switchMap, timer } from "rxjs";
@@ -18,7 +16,7 @@ import { ParticipantsService } from "../../participants/services/participants.se
 import { Component, inject } from "@angular/core";
 import { WorkspaceViewModel } from "../../../core/layout/workspace.viewmodel";
 import { CommonModule } from "@angular/common";
-import { FormsModule, ReactiveFormsModule, FormControl, Validators } from "@angular/forms";
+import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
@@ -38,7 +36,6 @@ import { WhatsappIconComponent } from "../../../shared/components/whatsapp-icon.
     InputMaskDirective,
     CommonModule,
     FormsModule, ReactiveFormsModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatCardModule,
@@ -68,10 +65,8 @@ export class TeamComponent {
     ).subscribe();
   }
 
-  readonly identity = withPixAutofill(createRosterForm());
+  readonly contact = new FormGroup(participantContactControls());
   readonly additionalPay = new FormControl<number | null>(null, [Validators.required, Validators.min(0)]);
-  readonly pixLabels = pixLabels;
-  readonly formatValue = formatValue;
   readonly immediate: ErrorStateMatcher = { isErrorState: control => !!control?.invalid };
   savingParticipant = false;
   readonly app = inject(WorkspaceViewModel);
@@ -186,12 +181,8 @@ export class TeamComponent {
     const assignment = participant.assignments?.[0];
     this.app.participantPanelExpanded[participant.userId] = true;
     this.app.editingParticipantId = participant.userId;
-    this.identity.reset({
-      name: participant.user?.name || "",
-      pixKeyType: participant.user?.pixKeyType || "",
-      pixKey: participant.user?.pixKey || "",
+    this.contact.reset({
       email: participant.user?.email || "",
-      cpf: this.app.cpfDigits(participant.user?.cpf || ""),
       phone: rawValue(participant.user?.phone || "", "PHONE"),
     });
     this.app.editingParticipantSpaceId = this.app.participantSpaceIdFor(participant);
@@ -225,7 +216,7 @@ export class TeamComponent {
 
   cancelEditParticipant() {
     this.app.editingParticipantId = null;
-    this.identity.reset();
+    this.contact.reset();
     this.app.editingParticipantSpaceId = "";
     this.app.editingParticipantFunctionId = "";
     this.app.editingParticipantAdditionalTime = false;
@@ -245,8 +236,8 @@ export class TeamComponent {
   }
 
   saveParticipant(participant: any) {
-    if (!this.identity.valid || this.savingParticipant || this.app.editingParticipantId !== participant.userId) return;
-    const data = this.identity.getRawValue();
+    if (!this.contact.valid || this.savingParticipant || this.app.editingParticipantId !== participant.userId) return;
+    const data = this.contact.getRawValue();
     const absent = participant.attendance === "FALTOU";
     if (!absent &&
       this.app.isAssistant(participant) &&
@@ -260,8 +251,13 @@ export class TeamComponent {
     if (additionalTime && this.additionalPay.invalid) return;
     this.savingParticipant = true;
     this.operationsApi.saveParticipant(this.app.selected.id, participant.userId, {
-          ...data, name: data.name.trim(), email: data.email.trim(),
-          pixKey: rawValue(data.pixKey.trim(), data.pixKeyType),
+          // A API de alocação ainda exige o cadastro completo.
+          name: participant.user.name,
+          cpf: participant.user.cpf,
+          pixKeyType: participant.user.pixKeyType,
+          pixKey: participant.user.pixKey,
+          email: data.email.trim(),
+          phone: data.phone,
           ...(absent ? { spaceId: "", functionId: "" } : {
             spaceId: this.app.editingParticipantSpaceId,
             functionId: this.app.editingParticipantFunctionId,
@@ -280,7 +276,7 @@ export class TeamComponent {
       .pipe(finalize(() => this.savingParticipant = false))
       .subscribe({
         next: (r) => {
-          participant.user = r.user;
+          participant.user = { ...participant.user, ...r.user };
           participant.assignments = r.participation.assignments;
           this.cancelEditParticipant();
           this.app.refreshSelectedEvent();

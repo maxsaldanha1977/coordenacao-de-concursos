@@ -32,6 +32,12 @@ export function participantControls() {
   return {
     name: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.pattern(/.*\S.*\S.*/), Validators.maxLength(120)] }),
     cpf: new FormControl("", { nonNullable: true, validators: [Validators.required, control => validCpf(control.value) ? null : { cpf: true }] }),
+    ...participantContactControls(),
+  };
+}
+
+export function participantContactControls() {
+  return {
     email: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.email, Validators.pattern(patterns["EMAIL"]), Validators.maxLength(254)] }),
     phone: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.pattern(/^(?:55)?[1-9]\d{9,10}$|^\+[1-9]\d{9,14}$/)] }),
   };

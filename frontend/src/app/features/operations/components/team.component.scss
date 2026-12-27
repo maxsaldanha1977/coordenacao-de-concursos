@@ -134,8 +134,7 @@ form.function-edit-form {
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
-.member-identity { display: grid; gap: 14px; }
-.participant-edit-form > fieldset, .member-identity fieldset {
+.participant-edit-form > fieldset {
   min-width: 0;
   margin: 0;
   padding: 0;

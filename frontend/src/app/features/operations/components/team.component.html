@@ -449,74 +449,45 @@
           "
           (ngSubmit)="saveParticipant(p)"
         >
-          <div class="member-identity" [formGroup]="identity">
+          <fieldset [formGroup]="contact" [disabled]="savingParticipant">
+            <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Contato</legend>
+            <div class="roster-fields">
+              <mat-form-field appearance="outline" hideRequiredMarker>
+                <mat-label>E-mail <span class="required" aria-hidden="true">*</span></mat-label>
+                <input matInput formControlName="email" type="email" required [errorStateMatcher]="immediate" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" hideRequiredMarker>
+                <mat-label>WhatsApp <span class="required" aria-hidden="true">*</span></mat-label>
+                <input matInput formControlName="phone" required type="tel" appMask="PHONE" [readonly]="!!p.user?.phone" [errorStateMatcher]="immediate" />
+                @if (p.user?.phone) { <mat-hint>O titular pode alterar o WhatsApp em Meu perfil.</mat-hint> }
+              </mat-form-field>
+            </div>
+          </fieldset>
+          @if (p.attendance !== "FALTOU" && !app.isAssistant(p)) {
             <fieldset [disabled]="savingParticipant">
-              <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="person" />Dados pessoais</legend>
+              <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="schedule" />Adicional de tempo</legend>
               <div class="roster-fields">
-                <mat-form-field appearance="outline" hideRequiredMarker>
-                  <mat-label>Nome <span class="required" aria-hidden="true">*</span></mat-label>
-                  <input matInput formControlName="name" required [errorStateMatcher]="immediate" />
-                </mat-form-field>
-                <mat-form-field appearance="outline" hideRequiredMarker>
-                  <mat-label>CPF <span class="required" aria-hidden="true">*</span></mat-label>
-                  <input matInput formControlName="cpf" required appMask="CPF" [errorStateMatcher]="immediate" />
-                </mat-form-field>
-              </div>
-            </fieldset>
-            <fieldset [disabled]="savingParticipant">
-              <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Contato</legend>
-              <div class="roster-fields">
-                <mat-form-field appearance="outline" hideRequiredMarker>
-                  <mat-label>E-mail <span class="required" aria-hidden="true">*</span></mat-label>
-                  <input matInput formControlName="email" type="email" required [errorStateMatcher]="immediate" />
-                </mat-form-field>
-                <mat-form-field appearance="outline" hideRequiredMarker>
-                  <mat-label>WhatsApp <span class="required" aria-hidden="true">*</span></mat-label>
-                  <input matInput formControlName="phone" required type="tel" appMask="PHONE" [readonly]="!!p.user?.phone" [errorStateMatcher]="immediate" />
-                  @if (p.user?.phone) { <mat-hint>O titular pode alterar o WhatsApp em Meu perfil.</mat-hint> }
-                </mat-form-field>
-              </div>
-            </fieldset>
-            <fieldset [disabled]="savingParticipant">
-              <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="payments" />Dados de pagamento</legend>
-              <div class="roster-fields">
-                <mat-form-field appearance="outline" hideRequiredMarker>
-                  <mat-label>Tipo de chave Pix</mat-label>
-                  <mat-select formControlName="pixKeyType" [errorStateMatcher]="immediate">
-                    <mat-option value="">Sem chave Pix</mat-option>
-                    @for (type of pixLabels | keyvalue; track type.key) {
-                      <mat-option [value]="type.key">{{ type.value }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
-                <mat-form-field appearance="outline" hideRequiredMarker>
-                  <mat-label>Chave Pix @if (identity.controls.pixKey.enabled) { <span class="required" aria-hidden="true">*</span> }</mat-label>
-                  <input matInput formControlName="pixKey" [appMask]="identity.controls.pixKeyType.value" [required]="identity.controls.pixKey.enabled" [errorStateMatcher]="immediate" />
-                  <mat-error>Confira a chave e o tipo selecionado.</mat-error>
-                </mat-form-field>
-                @if (p.attendance !== "FALTOU" && !app.isAssistant(p)) {
-                  @let eligible = spaceHasAdditionalTime(app.editingParticipantSpaceId);
-                  <div class="additional-time-field">
-                    <mat-slide-toggle
-                      [disabled]="!eligible || savingParticipant"
-                      [checked]="eligible && app.editingParticipantAdditionalTime"
-                      (change)="app.editingParticipantAdditionalTime = $event.checked"
-                    >Receber adicional de tempo</mat-slide-toggle>
-                    @if (!eligible) {
-                      <small class="muted">Em Atividade, selecione uma sala com tempo adicional habilitado.</small>
-                    }
-                  </div>
-                  @if (eligible && app.editingParticipantAdditionalTime) {
-                    <mat-form-field appearance="outline" hideRequiredMarker>
-                      <mat-label>Valor adicional (R$) <span class="required" aria-hidden="true">*</span></mat-label>
-                      <input matInput type="text" appMask="MONEY" required [formControl]="additionalPay" [errorStateMatcher]="immediate" />
-                      <mat-error>Informe um valor igual ou maior que zero.</mat-error>
-                    </mat-form-field>
+                @let eligible = spaceHasAdditionalTime(app.editingParticipantSpaceId);
+                <div class="additional-time-field">
+                  <mat-slide-toggle
+                    [disabled]="!eligible || savingParticipant"
+                    [checked]="eligible && app.editingParticipantAdditionalTime"
+                    (change)="app.editingParticipantAdditionalTime = $event.checked"
+                  >Receber adicional de tempo</mat-slide-toggle>
+                  @if (!eligible) {
+                    <small class="muted">Em Atividade, selecione uma sala com tempo adicional habilitado.</small>
                   }
+                </div>
+                @if (eligible && app.editingParticipantAdditionalTime) {
+                  <mat-form-field appearance="outline" hideRequiredMarker>
+                    <mat-label>Valor adicional (R$) <span class="required" aria-hidden="true">*</span></mat-label>
+                    <input matInput type="text" appMask="MONEY" required [formControl]="additionalPay" [errorStateMatcher]="immediate" />
+                    <mat-error>Informe um valor igual ou maior que zero.</mat-error>
+                  </mat-form-field>
                 }
               </div>
             </fieldset>
-          </div>
+          }
           @if (p.attendance !== "FALTOU") {
           <fieldset [disabled]="savingParticipant">
             <legend class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="work" />Atividade</legend>
@@ -588,7 +559,7 @@
             <button class="quiet cancel-action" type="button" (click)="cancelEditParticipant()">
               Cancelar
             </button>
-            <button class="primary save-action" type="submit" [disabled]="!identity.valid || savingParticipant || (receivesAdditionalPay(p) && additionalPay.invalid)">Salvar</button>
+            <button class="primary save-action" type="submit" [disabled]="!contact.valid || savingParticipant || (receivesAdditionalPay(p) && additionalPay.invalid)">Salvar</button>
           </mat-card-actions>
         </form>
         <div
@@ -596,19 +567,6 @@
           *ngIf="app.editingParticipantId !== p.userId"
         >
           @if (app.user?.role === 'COORDENADOR') {
-            <section>
-              <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="person" />Dados pessoais</h3>
-              <div class="participant-info-grid">
-                <div class="participant-info-item">
-                  <span><mat-icon aria-hidden="true">person</mat-icon>Nome</span>
-                  <strong>{{ p.user?.name }}</strong>
-                </div>
-                <div class="participant-info-item">
-                  <span><mat-icon aria-hidden="true">badge</mat-icon>CPF</span>
-                  <strong>{{ p.user?.cpf ? app.formatBrazilianCpf(p.user?.cpf) : "Não informado" }}</strong>
-                </div>
-              </div>
-            </section>
             <section>
               <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Contato</h3>
               <div class="participant-info-grid">
@@ -628,21 +586,6 @@
                     <app-phone-number [value]="p.user?.phone" />
                   </a>
                   <strong *ngIf="!whatsappUrl(p.user?.phone)">Não informado</strong>
-                </div>
-              </div>
-            </section>
-            <section>
-              <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="payments" />Dados de pagamento</h3>
-              <div class="participant-info-grid">
-                <div class="participant-info-item">
-                  <span><mat-icon aria-hidden="true">category</mat-icon>Tipo de chave Pix</span>
-                  <strong>{{ pixLabels[p.user?.pixKeyType] || "Não informado" }}</strong>
-                </div>
-                <div class="participant-info-item">
-                  <span><mat-icon aria-hidden="true">vpn_key</mat-icon>Chave Pix</span>
-                  <strong>@if (p.user?.pixKeyType === 'TELEFONE' && p.user?.pixKey) {
-                    <app-phone-number [value]="p.user?.pixKey" />
-                  } @else { {{ p.user?.pixKey ? formatValue(p.user?.pixKey, p.user?.pixKeyType) : "Não informada" }} }</strong>
                 </div>
               </div>
             </section>
