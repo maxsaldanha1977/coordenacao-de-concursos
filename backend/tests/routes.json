@@ -8,6 +8,8 @@
 ["GET","events/organizers","AuthGuard",false,null],
 ["GET","events","AuthGuard",false,null],
 ["POST","events","AuthGuard",false,null],
+["POST","events/:id/expenses","AuthGuard",false,null],
+["PUT","events/:id/expenses/:expenseId/reverse","AuthGuard",false,null],
 ["PUT","events/:id","AuthGuard",false,null],
 ["PUT","events/:id/coordinator-space","AuthGuard",false,null],
 ["DELETE","events/:id","AuthGuard",false,null],

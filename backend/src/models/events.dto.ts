@@ -1,4 +1,5 @@
 import {
+  IsNumber, MaxLength,
   IsBoolean,
   ValidateIf,
   IsOptional,
@@ -62,10 +63,17 @@ export class EventDto {
   @IsBoolean()
   mailbagsEnabled?: boolean;
   @IsOptional() onlineTraining?: boolean;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999999999.99)
+  managementBudget?: number | null;
   @IsOptional() paymentDate?: string;
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => EventScheduleDetailsDto)
   scheduleDetails?: EventScheduleDetailsDto;
+}
+
+export class EventExpenseDto {
+  @IsString() @Matches(/\S/) @MaxLength(120) description!: string;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(9999999999.99) amount!: number;
 }

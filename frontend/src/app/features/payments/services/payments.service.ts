@@ -8,6 +8,14 @@ import type { RpaTemplateConfig } from "../models/payments.model";
 export class PaymentsService {
   private readonly http = inject(HttpClient);
 
+  addExpense(id: string, description: string, amount: number) {
+    return this.http.post(`${environment.apiUrl}/events/${id}/expenses`, { description, amount }, authenticated());
+  }
+
+  reverseExpense(id: string, expenseId: string) {
+    return this.http.put(`${environment.apiUrl}/events/${id}/expenses/${expenseId}/reverse`, {}, authenticated());
+  }
+
   loadRpaTemplate() {
     return this.http.get<{ rpaTemplate: Partial<RpaTemplateConfig> | null }>(`${environment.apiUrl}/users/me/rpa-template`, authenticated());
   }

@@ -138,7 +138,7 @@
       }
     </section>
     <section class="event-form-section">
-      <h4><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Logística e contato</h4>
+      <h4><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Logística, contato e pagamentos</h4>
       <div class="form-grid event-form-fields">
         <div class="event-form-field">
           <label for="event-venue-contact">Contato do local</label>
@@ -161,6 +161,15 @@
             <mat-error>Informe uma data válida no formato dd/mm/aaaa.</mat-error>
           </mat-form-field>
         </div>
+        <div class="event-form-field">
+          <label for="event-budget">Verba de Gestão</label>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <input matInput id="event-budget" appMask="MONEY" placeholder="R$ 0,00"
+              [formControl]="app.managementBudget" [errorStateMatcher]="immediate" />
+            <mat-hint>Valor recebido para realizar o evento.</mat-hint>
+            <mat-error>Informe um valor entre R$ 0,00 e R$ 9.999.999.999,99.</mat-error>
+          </mat-form-field>
+        </div>
       </div>
       <div class="event-training-options">
         <mat-slide-toggle name="mailbagsEnabled" [(ngModel)]="app.eventMailbagsEnabled">Usar malotes</mat-slide-toggle>
@@ -174,7 +183,7 @@
       </div>
     </section>
     <div class="event-form-actions">
-      <button class="primary save-action" type="submit" [disabled]="app.savingEvent">
+      <button class="primary save-action" type="submit" [disabled]="app.savingEvent || eventForm.invalid || app.managementBudget.invalid">
         {{ app.savingEvent ? "Salvando…" : "Salvar" }}
       </button>
       <button type="button" class="quiet cancel-action" [disabled]="app.savingEvent" (click)="app.cancelEventEdit()">Cancelar</button>

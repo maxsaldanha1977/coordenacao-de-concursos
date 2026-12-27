@@ -1,3 +1,4 @@
+import { ErrorStateMatcher } from "@angular/material/core";
 import { InputMaskDirective, DateMaskDirective } from "../../../shared/input-mask.directive";
 import { BrazilianDateAdapter } from "../../../core/services/brazilian-date-adapter";
 import { finalize, firstValueFrom } from "rxjs";
@@ -9,7 +10,7 @@ import { Component, inject } from "@angular/core";
 import { WorkspaceViewModel } from "../../../core/layout/workspace.viewmodel";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { CommonModule } from "@angular/common";
-import { FormsModule } from "@angular/forms";
+import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTooltipModule } from "@angular/material/tooltip";
@@ -26,7 +27,7 @@ import { MatExpansionModule } from "@angular/material/expansion";
     InputMaskDirective,
     DateMaskDirective,
     CommonModule,
-    FormsModule,
+    FormsModule, ReactiveFormsModule,
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
@@ -41,6 +42,7 @@ import { MatExpansionModule } from "@angular/material/expansion";
   templateUrl: "./events.component.html",
 })
 export class EventsComponent {
+  readonly immediate: ErrorStateMatcher = { isErrorState: control => !!control?.invalid };
   readonly app = inject(WorkspaceViewModel);
   private readonly eventsApi = inject(EventsService);
   private readonly boardReportApi = inject(BoardReportService);
@@ -182,7 +184,7 @@ export class EventsComponent {
   }
 
   saveEvent() {
-    if (this.app.savingEvent) return;
+    if (this.app.savingEvent || this.app.managementBudget.invalid) return;
     const date = BrazilianDateAdapter.toApi(this.app.date);
     const additionalDays = this.app.additionalExamDays.map(({ date, schedule }) => ({
       date: BrazilianDateAdapter.toApi(date), morning: schedule.morning, afternoon: schedule.afternoon,
@@ -211,6 +213,7 @@ export class EventsComponent {
       teamDeparture: this.app.teamDeparture || undefined,
       venueContact: this.app.venueContact || undefined,
       venueWhatsapp: this.app.venueWhatsapp || undefined,
+      managementBudget: this.app.managementBudget.value,
       paymentDate: BrazilianDateAdapter.toApi(this.app.paymentDate),
       mailbagsEnabled: this.app.eventMailbagsEnabled,
       onlineTraining: this.app.onlineTraining,
@@ -253,6 +256,7 @@ export class EventsComponent {
     this.app.teamDeparture = event.teamDeparture || "";
     this.app.venueContact = event.venueContact || "";
     this.app.venueWhatsapp = event.venueWhatsapp || "";
+    this.app.managementBudget.reset(event.managementBudget == null ? null : Number(event.managementBudget));
     this.app.paymentDate = BrazilianDateAdapter.fromApi(event.paymentDate);
     this.app.eventMailbagsEnabled = event.mailbagsEnabled !== false;
     this.app.onlineTraining = !!event.onlineTraining;

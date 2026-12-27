@@ -26,7 +26,7 @@ import {
   CoordinationPhaseDto,
 } from "../models/team.dto";
 import { Db } from "../repositories/database.repository";
-import { EventDto, EventScheduleDetailsDto } from "../models/events.dto";
+import { EventExpenseDto, EventDto, EventScheduleDetailsDto } from "../models/events.dto";
 import {
   Injectable,
   ConflictException,
@@ -151,10 +151,11 @@ export class EventsService {
           })),
         };
       const results = actionResults(e);
-      const { mailbags, lastNoticeResult, ...event } = e;
+      const { funding, expenses, mailbags, lastNoticeResult, ...event } = e;
       const teamIds = new Set(e.participations.map(member => member.userId));
       return {
         ...event,
+        ...(isCoordinator ? { managementBudget: funding?.managementBudget ?? null, expenses } : {}),
         teamArrivalLabel: noticeFields(e).chegadaEquipe,
         coordinationSteps: e.coordinationSteps.map(step => presentStep(step, results)),
         assistants: e.assistants.filter(a => teamIds.has(a.userId)).map((a) => {
@@ -209,6 +210,23 @@ export class EventsService {
       actor.sub,
       coordinatorFunctions,
     );
+  }
+
+  private async requireExpenseOwner(actor: SessionUser, id: string) {
+    if (actor.role !== "COORDENADOR" || !await eventsRepository.findFirstEventForUpdate(this.db, id, actor.sub))
+      throw new ForbiddenException("Acesso negado ao evento");
+  }
+
+  async addExpense(actor: SessionUser, id: string, data: EventExpenseDto) {
+    await this.requireExpenseOwner(actor, id);
+    return eventsRepository.addExpense(this.db, id, data.description.trim(), data.amount);
+  }
+
+  async reverseExpense(actor: SessionUser, id: string, expenseId: string) {
+    await this.requireExpenseOwner(actor, id);
+    const result = await eventsRepository.reverseExpense(this.db, id, expenseId);
+    if (!result.count) throw new BadRequestException("Despesa inexistente ou já estornada.");
+    return result;
   }
 
   async update(actor: SessionUser, id: string, d: EventDto) {

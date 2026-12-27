@@ -26,6 +26,8 @@ export function listVisibleEvents(db: Prisma.TransactionClient, actorId: string)
         select: { participant: { select: { name: true } }, expiresAt: true, acceptedAt: true },
         orderBy: { expiresAt: "desc" },
       },
+      funding: true,
+      expenses: { where: { event: { coordinatorId: actorId } }, orderBy: { createdAt: "desc" } },
       paymentHistory: { where: { event: { coordinatorId: actorId } }, orderBy: { createdAt: "desc" } },
       rsvpDecisions: { where: { event: { coordinatorId: actorId }, confirmed: false }, orderBy: { respondedAt: "desc" } },
       coordinator: { select: { name: true } },
@@ -111,6 +113,14 @@ export function listVisibleEvents(db: Prisma.TransactionClient, actorId: string)
   });
 }
 
+export function addExpense(db: Prisma.TransactionClient, eventId: string, description: string, amount: number) {
+  return db.eventExpense.create({ data: { eventId, description, amount } });
+}
+
+export function reverseExpense(db: Prisma.TransactionClient, eventId: string, id: string) {
+  return db.eventExpense.updateMany({ where: { id, eventId, reversedAt: null }, data: { reversedAt: new Date() } });
+}
+
 export function createEvent(
   db: Prisma.TransactionClient,
   rest: Omit<EventDto, "date" | "paymentDate" | "scheduleDetails" | "rsvpLeadDays">,
@@ -126,9 +136,12 @@ export function createEvent(
     spaceType: $Enums.CoordinatorFunctionSpaceType;
   }[],
 ) {
+  const { managementBudget, ...fields } = rest;
   return db.event.create({
+    include: { funding: true },
     data: {
-      ...rest,
+      ...fields,
+      funding: managementBudget == null ? undefined : { create: { managementBudget } },
       rsvpLeadDays: rsvpLeadDays ?? undefined,
       scheduleDetails: exam.schedule ? JSON.parse(JSON.stringify(exam.schedule)) : undefined,
       date: exam.date ?? undefined,
@@ -143,7 +156,7 @@ export function createEvent(
           })),
       },
     },
-  });
+  }).then(({ funding, ...event }) => ({ ...event, managementBudget: funding?.managementBudget ?? null }));
 }
 
 export function findFirstEventForUpdate(db: Prisma.TransactionClient, id: string, actorId: string) {
@@ -160,16 +173,21 @@ export function updateEvent(
   exam: { date: Date | null; schedule: EventScheduleDetailsDto | undefined },
   paymentDate: string | undefined,
 ) {
+  const { managementBudget, ...fields } = rest;
   return db.event.update({
+    include: { funding: true },
     where: { id },
     data: {
-      ...rest,
+      ...fields,
+      funding: managementBudget === undefined ? undefined : {
+        upsert: { create: { managementBudget }, update: { managementBudget } },
+      },
       rsvpLeadDays: rsvpLeadDays ?? undefined,
       scheduleDetails: exam.schedule ? JSON.parse(JSON.stringify(exam.schedule)) : undefined,
       date: exam.date,
       paymentDate: paymentDate ? new Date(paymentDate) : null,
     },
-  });
+  }).then(({ funding, ...event }) => ({ ...event, managementBudget: funding?.managementBudget ?? null }));
 }
 
 export function findFirstEventForSetCoordinatorSpace(

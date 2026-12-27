@@ -1,3 +1,4 @@
+import { FormControl, Validators } from "@angular/forms";
 import { suggestedPixKey, withPixAutofill } from "../../shared/pix-autofill";
 import { createCredentialsForm, createProfileForm } from "../../features/profile/models/profile-form";
 import { bindPopupMask, formatValue, rawValue } from "../../shared/input-mask";
@@ -142,6 +143,7 @@ export abstract class WorkspaceViewModel {
   teamDeparture = "";
   venueContact = "";
   venueWhatsapp = "";
+  readonly managementBudget = new FormControl<number | null>(null, [Validators.min(0), Validators.max(9999999999.99)]);
   paymentDate: Date | null = null;
   eventMailbagsEnabled = true;
   get mailbagsEnabled(): boolean {
@@ -1264,6 +1266,7 @@ export abstract class WorkspaceViewModel {
     this.teamDeparture = "";
     this.venueContact = "";
     this.venueWhatsapp = "";
+    this.managementBudget.reset();
     this.paymentDate = null;
     this.eventMailbagsEnabled = true;
     this.onlineTraining = false;

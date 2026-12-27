@@ -1,0 +1,61 @@
+@let cash = totals;
+<h3>Resumo financeiro</h3>
+<div class="payment-event-totals">
+  <article class="payment-indicator">
+    <span class="stats-label"><mat-icon>south_west</mat-icon>Entrada</span>
+    <strong>{{ cash.budget === null ? 'Não informada' : (cash.budget | currency:'BRL') }}</strong>
+    <small>Verba de Gestão</small>
+  </article>
+  <article class="payment-indicator">
+    <span class="stats-label"><mat-icon>north_east</mat-icon>Saídas</span>
+    <strong>{{ cash.outflow | currency:'BRL' }}</strong>
+    <small>Equipe {{ paid | currency:'BRL' }} · Produção {{ cash.production | currency:'BRL' }}</small>
+  </article>
+  <article class="payment-indicator" [class.paid]="cash.balance !== null" [class.deficit]="(cash.balance ?? 0) < 0">
+    <span class="stats-label"><mat-icon>account_balance_wallet</mat-icon>Saldo atual</span>
+    <strong>{{ cash.balance === null ? '—' : (cash.balance | currency:'BRL') }}</strong>
+    <small>{{ cash.balance === null ? 'Informe a verba ao editar o evento.' : 'Desconta apenas as saídas já pagas.' }}</small>
+  </article>
+</div>
+<div class="actions">
+  <b>Despesas de produção</b>
+  @if (!adding) {
+    <button type="button" class="quiet" (click)="adding = true">+ Registrar despesa</button>
+  }
+</div>
+@if (adding) {
+  <p>Registre apenas despesas já pagas, como materiais e transporte. Os pagamentos da equipe entram automaticamente.</p>
+  <form [formGroup]="form" (ngSubmit)="add()">
+    <mat-form-field appearance="outline" hideRequiredMarker>
+      <mat-label>Descrição <span class="required" aria-hidden="true">*</span></mat-label>
+      <input matInput required formControlName="description" maxlength="120" [errorStateMatcher]="immediate" />
+      <mat-error>Informe a descrição.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" hideRequiredMarker>
+      <mat-label>Valor pago (R$) <span class="required" aria-hidden="true">*</span></mat-label>
+      <input matInput required formControlName="amount" appMask="MONEY" [errorStateMatcher]="immediate" />
+      <mat-error>Informe um valor positivo válido.</mat-error>
+    </mat-form-field>
+    <div class="actions">
+      <button class="primary" type="submit" [disabled]="saving || form.invalid">Salvar</button>
+      <button class="quiet" type="button" [disabled]="saving" (click)="form.reset(); adding = false">Cancelar</button>
+    </div>
+  </form>
+}
+@if (event.expenses?.length) {
+  <details>
+    <summary>Lançamentos ({{ event.expenses?.length }})</summary>
+    @for (expense of event.expenses; track expense.id) {
+      <div class="entry">
+        <small>{{ expense.createdAt | date:'dd/MM/yyyy' }}</small>
+        <span>{{ expense.description }}</span>
+        <b>{{ expense.amount | currency:'BRL' }}</b>
+        @if (expense.reversedAt) {
+          <small>Estornada em {{ expense.reversedAt | date:'dd/MM/yyyy' }}</small>
+        } @else {
+          <button type="button" class="quiet" [disabled]="saving" (click)="reverse(expense)">Estornar</button>
+        }
+      </div>
+    }
+  </details>
+}

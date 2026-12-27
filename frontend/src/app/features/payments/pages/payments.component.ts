@@ -1,3 +1,4 @@
+import { EventFinanceComponent } from "../components/event-finance.component";
 import { rpaParts } from "../models/rpa-split";
 import { RPA_STYLES } from "../models/rpa-styles";
 import { RpaEditorComponent } from "../components/rpa-editor.component";
@@ -21,7 +22,7 @@ import { MatExpansionModule } from "@angular/material/expansion";
 @Component({
   selector: "app-payments",
   standalone: true,
-  imports: [PhoneNumberComponent, RpaEditorComponent,
+  imports: [EventFinanceComponent, PhoneNumberComponent, RpaEditorComponent,
     CommonModule,
     FormsModule,
     MatButtonModule,
@@ -132,6 +133,8 @@ export class PaymentsComponent {
     return Number.isFinite(amount) && amount >= 0 ? amount : 0;
   }
 
+  eventKey(_: number, event: { id: string }) { return event.id; }
+
   paymentSummary(event: any) {
     const participants = event?.participations || [];
     let due = 0;
@@ -144,8 +147,8 @@ export class PaymentsComponent {
       const amount = this.participantPaymentAmount(event, participant);
       if (amount === null) unknownCount++;
       else {
-        due += amount;
-        if (participant.paymentDone) paid += amount;
+        due += Math.round(amount * 100);
+        if (participant.paymentDone) paid += Math.round(amount * 100);
       }
       if (participant.paymentDone) paidCount++;
       else pendingCount++;
@@ -155,11 +158,11 @@ export class PaymentsComponent {
       paidCount++;
       if (row.snapshot.total == null) unknownCount++;
       else {
-        due += Number(row.snapshot.total);
-        paid += Number(row.snapshot.total);
+        due += Math.round(Number(row.snapshot.total) * 100);
+        paid += Math.round(Number(row.snapshot.total) * 100);
       }
     }
-    return { due, paid, open: Math.max(due - paid, 0), paidCount, pendingCount, unknownCount };
+    return { due: due / 100, paid: paid / 100, open: Math.max(due - paid, 0) / 100, paidCount, pendingCount, unknownCount };
   }
 
   private participantRpaMarkup(event: any, participant: any): string | null {

@@ -1,0 +1,9 @@
+:host { display: block; border-bottom: 1px solid var(--color-divider); padding-bottom: 1rem; }
+.payment-indicator { min-width: 0; overflow-wrap: anywhere; }
+.payment-indicator.deficit strong { color: var(--color-danger); }
+.actions, .entry { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.entry { padding: .6rem 0; border-top: 1px solid var(--color-divider); }
+.entry span { flex: 1 1 12rem; overflow-wrap: anywhere; }
+summary { cursor: pointer; color: var(--color-action); padding: .75rem 0; }
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 1rem; align-items: start; }
+mat-form-field { min-width: 0; }

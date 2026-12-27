@@ -181,6 +181,8 @@ model AuditLog {
 }
 
 model Event {
+  funding EventFunding?
+  expenses EventExpense[]
   paymentHistory PaymentHistory[]
   rsvpDecisions RsvpDecision[]
   id                 String           @id @default(uuid())
@@ -556,4 +558,22 @@ model CoordinatorRegistration {
   phone        String
   passwordHash String
   createdAt    DateTime @default(now())
+}
+
+model EventFunding {
+  eventId          String   @id
+  managementBudget Decimal? @db.Decimal(12, 2)
+  event            Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model EventExpense {
+  id          String    @id @default(uuid())
+  eventId     String
+  description String
+  amount      Decimal   @db.Decimal(12, 2)
+  createdAt   DateTime  @default(now())
+  reversedAt  DateTime?
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([eventId, createdAt])
 }

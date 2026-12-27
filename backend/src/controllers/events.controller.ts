@@ -10,7 +10,7 @@ import {
 } from "../models/team.dto";
 import { AuthGuard } from "../middlewares/auth.guard";
 import { Controller, UseGuards, Req, Body, Param, Query, ParseIntPipe } from "@nestjs/common";
-import { EventDto } from "../models/events.dto";
+import { EventExpenseDto, EventDto } from "../models/events.dto";
 import { EventsService } from "../services/events.service";
 import { InviteEventParticipantDto } from "../models/invitation.dto";
 import { eventsRoutes } from "../routes/events.routes";
@@ -31,6 +31,16 @@ export class EventsController {
 
   @eventsRoutes.create async create(@Req() r: AuthenticatedRequest, @Body() d: EventDto) {
     return this.service.create(r.user, d);
+  }
+
+  @eventsRoutes.addExpense
+  async addExpense(@Req() r: AuthenticatedRequest, @Param("id") id: string, @Body() data: EventExpenseDto) {
+    return this.service.addExpense(r.user, id, data);
+  }
+
+  @eventsRoutes.reverseExpense
+  async reverseExpense(@Req() r: AuthenticatedRequest, @Param("id") id: string, @Param("expenseId") expenseId: string) {
+    return this.service.reverseExpense(r.user, id, expenseId);
   }
 
   @eventsRoutes.update async update(

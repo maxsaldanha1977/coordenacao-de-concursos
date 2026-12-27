@@ -29,7 +29,8 @@
     <h2><mat-icon class="title-icon" aria-hidden="true" fontIcon="event" />Eventos</h2>
   </div>
   <div class="payment-event-list" *ngIf="app.paymentEvents.length; else noPaymentEvents">
-    <mat-expansion-panel class="event-panel payment-event-panel" *ngFor="let paymentEvent of app.paymentEvents">
+    <mat-expansion-panel class="event-panel payment-event-panel" *ngFor="let paymentEvent of app.paymentEvents; trackBy: eventKey">
+      @let summary = paymentSummary(paymentEvent);
       <div ngProjectAs="mat-expansion-panel-header" class="record-header">
         <mat-expansion-panel-header>
           <mat-panel-title class="event-panel-title">
@@ -37,8 +38,8 @@
             {{ paymentEvent.name }}
           </mat-panel-title>
           <mat-panel-description>
-            {{ paymentSummary(paymentEvent).paid | currency: "BRL" }} pagos ·
-            {{ paymentSummary(paymentEvent).pendingCount }} pendentes
+            {{ summary.paid | currency: "BRL" }} pagos ·
+            {{ summary.pendingCount }} pendentes
           </mat-panel-description>
         </mat-expansion-panel-header>
         <div class="record-actions" role="group" aria-label="Ações de pagamento do evento">
@@ -54,6 +55,8 @@
           </button>
         </div>
       </div>
+      <app-event-finance [event]="paymentEvent" [paid]="summary.paid" />
+      <h3>Pagamentos da equipe</h3>
       @if (paymentEvent.paymentHistory?.length) {
         <details class="payment-history">
           <summary><mat-icon class="title-icon" aria-hidden="true" fontIcon="history" />Histórico financeiro ({{ paymentEvent.paymentHistory.length }})</summary>
@@ -73,15 +76,15 @@
       <div class="payment-event-totals">
         <article class="payment-indicator">
           <span>Total a pagar</span>
-          <strong>{{ paymentSummary(paymentEvent).due | currency: "BRL" }}</strong>
+          <strong>{{ summary.due | currency: "BRL" }}</strong>
         </article>
         <article class="payment-indicator paid">
           <span>Total pago</span>
-          <strong>{{ paymentSummary(paymentEvent).paid | currency: "BRL" }}</strong>
+          <strong>{{ summary.paid | currency: "BRL" }}</strong>
         </article>
         <article class="payment-indicator pending">
           <span>Em aberto</span>
-          <strong>{{ paymentSummary(paymentEvent).open | currency: "BRL" }}</strong>
+          <strong>{{ summary.open | currency: "BRL" }}</strong>
         </article>
       </div>
       <div class="payment-event-rpa-actions">

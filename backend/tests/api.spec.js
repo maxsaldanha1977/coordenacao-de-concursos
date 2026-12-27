@@ -256,6 +256,7 @@ test("o coordenador define o uso de malotes separadamente por evento", async () 
     expect(update).not.toHaveBeenCalled();
     expect((await send("/B", "PUT", true)).status).toBe(200);
     expect(update).toHaveBeenCalledWith({
+      include: { funding: true },
       where: { id: "B" }, data: expect.objectContaining({ mailbagsEnabled: true }),
     });
   } finally {
@@ -393,5 +394,29 @@ test("avisos de presença chegam à Visão Geral após a gravação de falta e d
     listen.mockRestore();
     scoped.mockRestore();
     update.mockRestore();
+  }
+});
+
+test("despesas exigem valor em centavos, descrição e titularidade do evento", async () => {
+  const token = app.get(JwtService).sign({ sub: "coord-1", role: "COORDENADOR" });
+  const send = (amount, description = "Material") => fetch(origin + "/api/v1/events/B/expenses", {
+    method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ description, amount }),
+  });
+  const find = jest.spyOn(db.event, "findFirst").mockResolvedValue(null);
+  const create = jest.spyOn(db.eventExpense, "create").mockImplementation(async ({ data }) => data);
+  try {
+    expect((await send(0)).status).toBe(400);
+    expect((await send(1.001)).status).toBe(400);
+    expect((await send(1, "  ")).status).toBe(400);
+    expect((await send(1)).status).toBe(403);
+    expect(find).toHaveBeenCalledWith({ where: { id: "B", coordinatorId: "coord-1" } });
+    expect(create).not.toHaveBeenCalled();
+    find.mockResolvedValue({ id: "B" });
+    expect((await send(12.34)).status).toBe(201);
+    expect(create).toHaveBeenCalledWith({ data: { eventId: "B", description: "Material", amount: 12.34 } });
+  } finally {
+    find.mockRestore();
+    create.mockRestore();
   }
 });

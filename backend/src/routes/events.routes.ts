@@ -5,6 +5,8 @@ export const eventsRoutes = {
   organizers: Get("organizers"),
   list: Get(),
   create: Post(),
+  addExpense: Post(":id/expenses"),
+  reverseExpense: Put(":id/expenses/:expenseId/reverse"),
   update: Put(":id"),
   setCoordinatorSpace: Put(":id/coordinator-space"),
   remove: Delete(":id"),

@@ -31,6 +31,7 @@ export async function removeMembership(tx: Tx, member: { id: string; eventId: st
 export async function hasFinancialHistory(tx: Tx, eventIds: string[]) {
   const eventId = { in: eventIds };
   return Boolean(await tx.paymentHistory.findFirst({ where: { eventId }, select: { id: true } }) ||
+    await tx.eventExpense.findFirst({ where: { eventId }, select: { id: true } }) ||
     await tx.participation.findFirst({
       where: { eventId, paymentDone: true },
       select: { id: true },
