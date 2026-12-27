@@ -24,7 +24,7 @@
         }
       </select></label
     >
-    <label>Categoria na listagem de presença
+    <label>Categoria no Controle de Frequência
       <select name="category" [(ngModel)]="category" required>
         <option value="FISCAL">Fiscal</option>
         <option value="APOIO">Apoio</option>
@@ -42,12 +42,15 @@
     <mat-list-item *ngFor="let fn of sortedCoordinatorFunctions">
       <div class="function-catalog-item">
         <div class="function-catalog-info">
-          <strong class="function-catalog-name">
-            <mat-icon aria-hidden="true">badge</mat-icon>
-            {{ fn.name }}
-          </strong>
+          <div class="function-heading">
+            <strong class="function-catalog-name">
+              <mat-icon aria-hidden="true">badge</mat-icon>
+              {{ fn.name }}
+            </strong>
+            <small>{{ app.spaceTypeLabel(fn.spaceType) }}</small>
+          </div>
           <span>
-            {{ app.spaceTypeLabel(fn.spaceType) }} · {{ fn.category === "APOIO" ? "Apoio" : "Fiscal" }}
+            {{ fn.category === "APOIO" ? "Apoio" : "Fiscal" }}
             <ng-container *ngIf="!fn.active"> · Inativa</ng-container>
           </span>
         </div>

@@ -260,19 +260,26 @@
             }
             <ng-container *ngIf="editingFunctionId !== fn.id"
               ><div class="function-item-copy">
-                <strong>{{ fn.name }}</strong>
-                <small>{{ app.spaceTypeLabel(fn.coordinatorFunction?.spaceType) }}</small>
-                <small *ngIf="!fn.active">· Inativa (mantida no histórico)</small>
-                <small *ngIf="fn.payAmount !== null && fn.payAmount !== undefined">
-                  <mat-icon class="function-money-icon" aria-hidden="true">payments</mat-icon>
-                  Base: {{ fn.payAmount | currency: "BRL" }}
-                </small>
-                @if (fn.rpaFirstAmount != null || fn.rpaFirstPercent != null) {
-                  @if (rpaParts(fn); as parts) {
-                    <small>RPA · 1ª parte: {{ parts.first | currency: "BRL" }} · 2ª parte: {{ parts.second | currency: "BRL" }}</small>
+                <div class="function-heading">
+                  <strong>{{ fn.name }}</strong>
+                  <small>{{ app.spaceTypeLabel(fn.coordinatorFunction?.spaceType) }}</small>
+                </div>
+                <div class="function-details">
+                  <small *ngIf="!fn.active">Inativa (mantida no histórico)</small>
+                  @if (fn.payAmount != null) {
+                    <small>
+                      <mat-icon class="function-money-icon" aria-hidden="true">payments</mat-icon>
+                      Base: {{ fn.payAmount | currency: "BRL" }}
+                    </small>
+                  } @else {
+                    <small>Valor base não informado</small>
                   }
-                }
-                <small *ngIf="fn.payAmount === null || fn.payAmount === undefined">· Valor base não informado</small>
+                  @if (fn.rpaFirstAmount != null || fn.rpaFirstPercent != null) {
+                    @if (rpaParts(fn); as parts) {
+                      <small>RPA · 1ª parte: {{ parts.first | currency: "BRL" }} · 2ª parte: {{ parts.second | currency: "BRL" }}</small>
+                    }
+                  }
+                </div>
               </div>
               <div
                 class="participant-actions"
@@ -305,13 +312,13 @@
       <div ngProjectAs="mat-expansion-panel-header" class="record-header">
         <mat-expansion-panel-header>
           <mat-panel-title class="event-panel-title">
-            <mat-icon aria-hidden="true">groups</mat-icon>Listagem de Presença
+            <mat-icon aria-hidden="true">groups</mat-icon>Controle de Frequência
           </mat-panel-title>
           <mat-panel-description>
             {{ app.selected.participations?.length || 0 }} membros
           </mat-panel-description>
         </mat-expansion-panel-header>
-        <div class="record-actions" role="group" aria-label="Ações da listagem de presença">
+        <div class="record-actions" role="group" aria-label="Ações do Controle de Frequência">
             <button
               mat-icon-button
               type="button"

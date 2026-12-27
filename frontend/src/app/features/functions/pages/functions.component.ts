@@ -83,7 +83,7 @@ export class FunctionsComponent {
       },
       {
         name: "category",
-        label: "Categoria na listagem de presença",
+        label: "Categoria no Controle de Frequência",
         type: "select",
         value: fn.category || "FISCAL",
         required: true,

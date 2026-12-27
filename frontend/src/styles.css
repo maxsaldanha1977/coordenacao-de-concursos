@@ -1100,7 +1100,8 @@ mat-list.function-catalog-list {
   border-radius: 12px;
   background: var(--color-surface);
 }
-.function-catalog-info {
+.function-catalog-info,
+.participant-list.function-list .function-item-copy {
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -1123,6 +1124,7 @@ mat-list.function-catalog-list {
   font-size: 20px;
 }
 .function-catalog-info > span {
+  padding-inline-start: 28px;
   color: var(--color-text-muted);
   font-size: 13px;
 }
@@ -1954,29 +1956,31 @@ mat-list.function-catalog-list {
   flex-wrap: nowrap;
 }
 .participant-list.function-list .function-item-copy {
-  display: flex;
   flex: 1 1 auto;
+  color: var(--color-text);
+}
+.function-heading,
+.function-details {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
-  flex-direction: row;
-  gap: 24px;
+  gap: 4px 12px;
   min-width: 0;
-  overflow-x: auto;
-  white-space: nowrap;
-  visibility: visible;
-  opacity: 1;
-  color: var(--color-text);
 }
-.participant-list.function-list .function-item-copy strong {
-  flex: 0 0 auto;
-  color: var(--color-text);
+.function-heading small,
+.function-details small {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  min-width: 0;
 }
-.participant-list.function-list .function-item-copy small {
+.function-heading small {
+  border-inline-start: 1px solid var(--color-divider);
+  padding-inline-start: 12px;
+}
+.function-details small {
   display: inline-flex;
-  flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  margin-left: 8px;
 }
 .participant-list.function-list .function-item-copy .function-money-icon {
   width: 16px;
