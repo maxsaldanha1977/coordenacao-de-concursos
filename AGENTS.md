@@ -18,4 +18,47 @@ Aplique a [estrutura por camadas da fábrica](../Minha-Fabrica-Software/.agents/
 
 ## Mensagens de commit
 
-A cada alteração solicitada e implementada, inclua na resposta final uma mensagem de commit pronta para copiar, no formato `<emoji> <tipo>: <resumo>`, seguindo o histórico do projeto. Escreva o resumo em português, em uma linha, e escolha o tipo conforme a mudança, por exemplo `feat`, `fix`, `refactor`, `docs` ou `test`. Se houver alterações independentes, sugira uma mensagem para cada uma.
+A cada alteração solicitada e implementada, inclua na resposta final uma mensagem de commit pronta para copiar, com resumo em português em uma linha. Se houver alterações independentes, sugira uma mensagem para cada uma.
+
+Escolha o emoji e a palavra-chave conforme a tabela. Use `<emoji> <palavra-chave>: <resumo>`. Quando a palavra-chave estiver em branco, use apenas `<emoji> <resumo>`.
+
+| Tipo do commit | Emoji | Palavra-chave |
+| --- | --- | --- |
+| Acessibilidade | ♿ `:wheelchair:` |  |
+| Adicionando um teste | ✅ `:white_check_mark:` | `test` |
+| Atualizando a versão de um submódulo | ⬆️ `:arrow_up:` |  |
+| Retrocedendo a versão de um submódulo | ⬇️ `:arrow_down:` |  |
+| Adicionando uma dependência | ➕ `:heavy_plus_sign:` | `build` |
+| Alterações de revisão de código | 👌 `:ok_hand:` | `style` |
+| Animações e transições | 💫 `:dizzy:` |  |
+| Arquivo .gitignore | 🙈 `:see_no_evil:` | `chore` |
+| Bugfix | 🐛 `:bug:` | `fix` |
+| Comentários | 💡 `:bulb:` | `docs` |
+| Commit inicial | 🎉 `:tada:` | `init` |
+| Configuração | 🔧 `:wrench:` | `chore` |
+| Deploy | 🚀 `:rocket:` |  |
+| Documentação | 📚 `:books:` | `docs` |
+| Em progresso | 🚧 `:construction:` |  |
+| Estilização de interface | 💄 `:lipstick:` | `feat` |
+| Infraestrutura | 🧱 `:bricks:` | `ci` |
+| Lista de ideias (tasks) | 🔜 `:soon:` |  |
+| Mocks | 🤡 `:clown_face:` | `test` |
+| Mover/Renomear | 🚚 `:truck:` | `chore` |
+| Novo recurso | ✨ `:sparkles:` | `feat` |
+| Package.json em JS | 📦 `:package:` | `build` |
+| Performance | ⚡ `:zap:` | `perf` |
+| Refatoração | ♻️ `:recycle:` | `refactor` |
+| Limpeza de Código | 🧹 `:broom:` | `cleanup` |
+| Removendo um arquivo | 🗑️ `:wastebasket:` | `remove` |
+| Removendo uma dependência | ➖ `:heavy_minus_sign:` | `build` |
+| Responsividade | 📱 `:iphone:` |  |
+| Revertendo mudanças | 💥 `:boom:` | `fix` |
+| Segurança | 🔒️ `:lock:` | `security` |
+| SEO | 🔍️ `:mag:` |  |
+| Tag de versão | 🔖 `:bookmark:` |  |
+| Teste de aprovação | ✔️ `:heavy_check_mark:` | `test` |
+| Testes | 🧪 `:test_tube:` | `test` |
+| Texto | 📝 `:pencil:` |  |
+| Tipagem | 🏷️ `:label:` |  |
+| Tratamento de erros | 🥅 `:goal_net:` |  |
+| Dados | 🗃️ `:card_file_box:` | `raw` |
