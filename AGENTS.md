@@ -15,3 +15,7 @@ Siga a [estrutura MVVM da fábrica](../Minha-Fabrica-Software/.agents/skills/pad
 ## Backend NestJS
 
 Aplique a [estrutura por camadas da fábrica](../Minha-Fabrica-Software/.agents/skills/padroes-backend-nestjs.md#camadas). Consulte o [guia local do backend](backend/README.md) para execução, responsabilidades e testes. Preserve os contratos HTTP e o escopo das transações Prisma.
+
+## Mensagens de commit
+
+A cada alteração solicitada e implementada, inclua na resposta final uma mensagem de commit pronta para copiar, no formato `<emoji> <tipo>: <resumo>`, seguindo o histórico do projeto. Escreva o resumo em português, em uma linha, e escolha o tipo conforme a mudança, por exemplo `feat`, `fix`, `refactor`, `docs` ou `test`. Se houver alterações independentes, sugira uma mensagem para cada uma.
