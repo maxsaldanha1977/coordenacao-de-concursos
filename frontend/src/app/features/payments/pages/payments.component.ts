@@ -133,8 +133,6 @@ export class PaymentsComponent {
     return Number.isFinite(amount) && amount >= 0 ? amount : 0;
   }
 
-  eventKey(_: number, event: { id: string }) { return event.id; }
-
   paymentSummary(event: any) {
     const participants = event?.participations || [];
     let due = 0;
