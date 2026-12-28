@@ -6,7 +6,7 @@ export function findReminderWindows(db: Prisma.TransactionClient, today: string)
     SELECT DISTINCT date_trunc('day', "date") AS day, "rsvpLeadDays" AS "leadDays"
     FROM "Event"
     WHERE "operationStatus" = 'NAO_INICIADO'
-      AND "date"::date - ${today}::date = "rsvpLeadDays"
+      AND "date"::date - ${today}::date BETWEEN 0 AND "rsvpLeadDays"
   `;
 }
 

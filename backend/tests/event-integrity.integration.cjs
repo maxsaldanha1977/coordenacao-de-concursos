@@ -391,3 +391,33 @@ test("a ausência do assistente libera os andares sem revogar a função", async
   assert.equal(assistant.floorAssignments.length, 0);
   await assert.rejects(service.setAssistantFloor(actor, id, person.id, { allFloors: true }), /Confirme a presença/);
 });
+
+test("recupera lembretes pendentes até o dia da prova antes da abertura", async () => {
+  const rsvp = require("../dist/repositories/event-rsvp.repository");
+  const { actor, person, id, member } = await fixture();
+  await db.user.update({ where: { id: actor.sub }, data: { whatsappSenderPhone: actor.sub } });
+  await db.user.update({ where: { id: person.id }, data: { phone: person.id } });
+
+  async function pending(today) {
+    const windows = await rsvp.findReminderWindows(db, today);
+    if (!windows.length) return false;
+    const candidates = await rsvp.listParticipationForSendDueReminders(db, [{ rsvpAttemptedAt: null }], windows);
+    return candidates.some(candidate => candidate.id === member.id);
+  }
+
+  // Prova em 02/05, com antecedência padrão de dois dias.
+  assert.equal(await pending("2031-04-29"), false);
+  assert.equal(await pending("2031-04-30"), true);
+  assert.equal(await pending("2031-05-01"), true);
+  assert.equal(await pending("2031-05-02"), true);
+  assert.equal(await pending("2031-05-03"), false);
+
+  for (const field of ["rsvpSentFor", "rsvpConfirmedFor", "rsvpDeclinedFor"]) {
+    const where = { id: member.id };
+    await db.participation.update({ where, data: { [field]: new Date("2031-05-02") } });
+    assert.equal(await pending("2031-05-01"), false, field);
+    await db.participation.update({ where, data: { [field]: null } });
+  }
+  await db.event.update({ where: { id }, data: { operationStatus: "EM_ANDAMENTO" } });
+  assert.equal(await pending("2031-05-02"), false);
+});
