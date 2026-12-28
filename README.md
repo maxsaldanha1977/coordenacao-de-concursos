@@ -135,3 +135,7 @@ A navegação interna preserva o endereço atual. Convites e confirmações de p
 ## Backend
 
 Consulte o [guia do backend](backend/README.md) para a estrutura por camadas, execução local e testes Jest.
+
+## Produção
+
+Consulte o [guia de implantação híbrida e recuperação](deploy/README.md) para configurar Firebase Hosting, VPS, GitHub Actions e backups externos.

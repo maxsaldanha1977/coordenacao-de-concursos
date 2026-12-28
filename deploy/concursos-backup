@@ -1,0 +1,2 @@
+PATH=/usr/local/bin:/usr/bin:/bin
+15 3 * * * concursos cd /opt/concursos && flock -w 1800 .deploy.lock /bin/bash deploy/backup.sh

@@ -5,3 +5,10 @@ frontend/.angular/
 backend/node_modules/
 frontend/node_modules/
 .env
+
+# Implantação
+/production.env
+/backup.env
+.firebase/
+firebase-debug*.log
+gha-creds-*.json
