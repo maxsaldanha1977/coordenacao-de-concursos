@@ -1,4 +1,6 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from "@angular/core";
+import { Component, EventEmitter, Input, OnChanges, Output, signal, SimpleChanges } from "@angular/core";
+import { MatMenuModule } from "@angular/material/menu";
+import { changeTable, newTable, selectedCell, TableAction } from "../models/rpa-table";
 import { MatIconModule } from "@angular/material/icon";
 import type { RpaTemplateConfig } from "../models/payments.model";
 import { RPA_FIELDS, rpaContent, templateHtml } from "../models/rpa-document";
@@ -6,7 +8,7 @@ import { RPA_STYLES } from "../models/rpa-styles";
 
 @Component({
   selector: "app-rpa-editor",
-  imports: [MatIconModule],
+  imports: [MatIconModule, MatMenuModule],
   templateUrl: "./rpa-editor.component.html",
   styleUrl: "./rpa-editor.component.scss",
 })
@@ -30,6 +32,8 @@ export class RpaEditorComponent implements OnChanges {
     ["insertHorizontalRule", "horizontal_rule", "Linha horizontal"],
     ["removeFormat", "format_clear", "Limpar formatação"],
   ];
+  readonly inCell = signal(false);
+  readonly sizes = [[2, 2], [3, 2], [3, 3], [4, 3], [4, 4]];
   private doc?: Document;
   private selection?: Range;
 
@@ -38,7 +42,7 @@ export class RpaEditorComponent implements OnChanges {
     if (!doc || doc === this.doc) return;
     this.doc = doc;
     const style = doc.createElement("style");
-    style.textContent = RPA_STYLES + "body { min-height: 90vh; outline: none; color-scheme: light; }";
+    style.textContent = RPA_STYLES + "body { min-height: 90vh; outline: none; color-scheme: light; } td, th { min-width: 1em; }";
     doc.head.append(style);
     const body = doc.body;
     body.lang = "pt-BR";
@@ -48,8 +52,10 @@ export class RpaEditorComponent implements OnChanges {
     body.addEventListener("input", () => this.edited.emit(body.innerHTML));
     doc.addEventListener("selectionchange", () => {
       const current = doc.getSelection();
-      if (current?.rangeCount && body.contains(current.anchorNode))
+      if (current?.rangeCount && body.contains(current.anchorNode)) {
         this.selection = current.getRangeAt(0).cloneRange();
+        this.inCell.set(!!selectedCell(this.selection));
+      }
     });
     body.addEventListener("paste", event => {
       event.preventDefault();
@@ -72,6 +78,7 @@ export class RpaEditorComponent implements OnChanges {
     body.contentEditable = String(!this.disabled);
     if (reset) {
       this.selection = undefined;
+      this.inCell.set(false);
       body.innerHTML = rpaContent(templateHtml(this.model));
     }
   }
@@ -88,6 +95,42 @@ export class RpaEditorComponent implements OnChanges {
     doc.execCommand(command, false, value);
     if (current?.rangeCount) this.selection = current.getRangeAt(0).cloneRange();
     this.edited.emit(doc.body.innerHTML);
+  }
+
+  insertTable(rows: number, columns: number) {
+    const doc = this.doc;
+    if (!doc || this.disabled || selectedCell(this.selection)) return;
+    const range = this.selection ?? doc.createRange();
+    if (!this.selection) range.selectNodeContents(doc.body);
+    range.collapse(false);
+    this.selection = range;
+    const table = newTable(doc, rows, columns);
+    this.writeTable(table, 0, 0, true);
+  }
+
+  editTable(action: TableAction) {
+    const cell = selectedCell(this.selection);
+    if (!cell || !this.doc || this.disabled) return;
+    const result = changeTable(cell, action);
+    const range = this.doc.createRange();
+    range.selectNode(cell.closest("table")!);
+    this.selection = range;
+    if (result) this.writeTable(result.table, result.rowIndex, result.column, false);
+    else this.apply("insertHTML", "<p><br></p>");
+  }
+
+  private writeTable(table: HTMLTableElement, row: number, column: number, inserting: boolean) {
+    const doc = table.ownerDocument;
+    // Localiza a cópia inserida sem gravar identificadores no modelo.
+    const before = new Set(Array.from(doc.querySelectorAll("table")));
+    this.apply("insertHTML", rpaContent(table.outerHTML) + (inserting ? "<p><br></p>" : ""));
+    const added = Array.from(doc.querySelectorAll("table")).find(item => !before.has(item));
+    const cells = added?.rows[row]?.cells;
+    const target = cells?.item(Math.min(column, cells.length - 1));
+    if (!target) return;
+    doc.getSelection()?.collapse(target, 0);
+    this.selection = doc.getSelection()?.getRangeAt(0).cloneRange();
+    this.inCell.set(true);
   }
 
   choose(control: HTMLSelectElement, command: string) {

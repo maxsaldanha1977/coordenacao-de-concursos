@@ -52,3 +52,28 @@ iframe {
   border-radius: 0 0 10px 10px;
 }
 iframe:focus-within { outline: 2px solid var(--color-action); }
+.table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  border-top: 1px solid var(--color-border);
+  padding-top: 6px;
+}
+.table-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.table-tools button:disabled { opacity: .45; cursor: default; }
+.table-tools button:enabled:hover { background: var(--color-selected); color: var(--color-action); }
+.table-tools mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.table-tools small { margin-inline-start: 6px; }

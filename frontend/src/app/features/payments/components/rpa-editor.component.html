@@ -39,6 +39,36 @@
       <input #highlight type="color" aria-label="Realce" value="#fff19e" (change)="apply('hiliteColor', highlight.value)" />
     </label>
   </div>
+  <div class="table-tools" role="group" aria-label="Edição de tabelas">
+    <button type="button" [matMenuTriggerFor]="sizesMenu" [disabled]="inCell()" [matMenuTriggerRestoreFocus]="false">
+      <mat-icon>table_chart</mat-icon> Inserir tabela
+    </button>
+    <mat-menu #sizesMenu="matMenu">
+      @for (size of sizes; track $index) {
+        <button mat-menu-item (click)="insertTable(size[0], size[1])">{{ size[0] }} linhas × {{ size[1] }} colunas</button>
+      }
+    </mat-menu>
+    <button type="button" [matMenuTriggerFor]="rowMenu" [disabled]="!inCell()" [matMenuTriggerRestoreFocus]="false">
+      Linha <mat-icon>arrow_drop_down</mat-icon>
+    </button>
+    <mat-menu #rowMenu="matMenu">
+      <button mat-menu-item (click)="editTable('above')">Inserir linha acima</button>
+      <button mat-menu-item (click)="editTable('below')">Inserir linha abaixo</button>
+      <button mat-menu-item (click)="editTable('removeRow')">Excluir linha</button>
+    </mat-menu>
+    <button type="button" [matMenuTriggerFor]="columnMenu" [disabled]="!inCell()" [matMenuTriggerRestoreFocus]="false">
+      Coluna <mat-icon>arrow_drop_down</mat-icon>
+    </button>
+    <mat-menu #columnMenu="matMenu">
+      <button mat-menu-item (click)="editTable('left')">Inserir coluna à esquerda</button>
+      <button mat-menu-item (click)="editTable('right')">Inserir coluna à direita</button>
+      <button mat-menu-item (click)="editTable('removeColumn')">Excluir coluna</button>
+    </mat-menu>
+    <button type="button" [disabled]="!inCell()" (mousedown)="$event.preventDefault()" (click)="editTable('removeTable')">
+      <mat-icon>delete_outline</mat-icon> Excluir tabela
+    </button>
+    <small>{{ inCell() ? 'Para inserir outra tabela, clique fora da atual.' : 'Clique em uma célula para editar a tabela.' }}</small>
+  </div>
 </fieldset>
 <iframe #page sandbox="allow-same-origin" srcdoc="<!doctype html><html lang='pt-BR'><body></body></html>"
   title="Editor do modelo de RPA" (load)="initialize(page)"></iframe>
