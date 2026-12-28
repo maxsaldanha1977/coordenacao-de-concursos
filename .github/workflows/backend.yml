@@ -1,0 +1,74 @@
+name: Backend VPS
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'compose.production.yml'
+      - 'deploy/**'
+      - '!deploy/**/*.md'
+      - '.github/workflows/backend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: concursos-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    env:
+      API_HOST: ${{ vars.API_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testar backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run prisma:generate
+          npm test
+      - name: Aguardar configuração da VPS
+        if: vars.VPS_TARGET == ''
+        run: echo "::notice::VPS_TARGET ausente. Apenas os testes foram executados."
+      - name: Atualizar VPS
+        if: vars.VPS_TARGET != ''
+        env:
+          VPS_TARGET: ${{ vars.VPS_TARGET }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$VPS_TARGET" =~ ^[a-zA-Z0-9_]+@[a-zA-Z0-9.-]+$ ]]
+          [[ "$API_HOST" =~ ^[a-zA-Z0-9.-]+$ && -n "$SSH_KEY" && -n "$KNOWN_HOSTS" ]]
+          umask 077
+          key=$(mktemp)
+          hosts=$(mktemp)
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$hosts"
+          git archive HEAD backend compose.production.yml deploy |
+            ssh -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" "$VPS_TARGET" '
+              set -eu
+              cd /opt/concursos
+              exec 9>.deploy.lock
+              flock -w 900 9
+              staging=$(mktemp -d)
+              tar -xf - -C "$staging"
+              rsync -a --delete "$staging/backend/" backend/
+              rsync -a --delete "$staging/deploy/" deploy/
+              cp "$staging/compose.production.yml" .
+              rm -rf "$staging"
+              bash deploy/release.sh
+            '
+          curl --fail --silent --show-error --retry 6 --retry-all-errors "https://$API_HOST/" >/dev/null

@@ -233,10 +233,19 @@ As senhas dos bancos, do SMTP e do Restic permanecem na VPS e no cofre. O workfl
 <a id="publicacao"></a>
 ## 5. Primeira publicação e atualizações
 
-1. Verifique se [production.yml](../.github/workflows/production.yml) está em main. Em **Actions → Produção → Run workflow**, escolha main. Um push em main também inicia o fluxo. Evite disparar os dois para a mesma versão.
-2. Abra o job **deploy** e anote o commit. O executor usa Node 22, testa o backend, compila o Angular com `https://API_HOST/api/v1` e autentica no Google. O build local padrão usa uma URL relativa. Para publicar a versão híbrida, use o workflow.
-3. **Atualizar VPS** adquire um bloqueio compartilhado com o backup e executa [release.sh](release.sh). A sequência é validar Compose, construir a imagem, subir bancos e Redis, salvar os dois bancos externamente, aplicar o esquema Prisma e aguardar os serviços. Se o backup falhar, a atualização do esquema é interrompida.
-4. O fluxo consulta a raiz HTTPS da API e publica o Hosting por último. Se a publicação do Angular falhar, a API já pode estar atualizada. Não há reversão automática.
+### Frontend Firebase
+
+Para publicar antes de contratar a VPS, configure apenas FIREBASE_PROJECT, GCP_PROVIDER e GCP_SERVICE_ACCOUNT no ambiente production. Em **Actions → Frontend Firebase → Run workflow**, escolha main. Mudanças em frontend/, firebase.json ou [production.yml](../.github/workflows/production.yml) na main também iniciam a publicação. Preserve o nome desse arquivo porque a condição OIDC verifica seu caminho.
+
+Sem API_HOST, a compilação publica uma prévia com aviso e bloqueia as chamadas Angular à API. Confira o aviso em https://SEU-PROJETO.web.app. O acesso às funções do sistema depende da VPS. Quando o backend estiver saudável, defina API_HOST com o domínio sem protocolo e execute **Frontend Firebase** novamente. Alterar variáveis no GitHub não dispara uma compilação. O deploy incorpora a URL HTTPS ao Angular. O build local mantém /api/v1.
+
+### Backend VPS
+
+O [workflow Backend VPS](../.github/workflows/backend.yml) executa testes ao mudar backend/, compose.production.yml, scripts de deploy ou o próprio workflow na main. Sem VPS_TARGET ele encerra após os testes. Para ativar a implantação, configure API_HOST, VPS_TARGET e os dois segredos SSH. Execute **Actions → Backend VPS → Run workflow** em main.
+
+O passo Atualizar VPS adquire o bloqueio compartilhado com o backup e executa [release.sh](release.sh). Ele valida Compose, constrói a imagem, inicia bancos e Redis, salva os dois bancos externamente, aplica o esquema Prisma e aguarda os serviços. Se o backup falhar, a atualização do esquema é interrompida. A verificação final consulta a raiz HTTPS da API.
+
+Os fluxos são independentes e podem rodar simultaneamente. Para mudanças incompatíveis, publique primeiro uma API retrocompatível e depois o frontend. Registre o commit de cada versão. Não há reversão automática.
 
 **Atenção ao banco.** O histórico SQL começa com alterações em tabelas existentes. O script usa prisma db push sem aceitar perda de dados explicitamente. Isso não executa os scripts históricos de transformação nem importa a base local. Teste alterações em uma cópia restaurada. Para mudanças incompatíveis, interrompa os escritores e planeje uma migração antes do push. O primeiro backup pode conter apenas bancos vazios.
 
@@ -390,7 +399,7 @@ unset app_dump evo_dump dest
 
 ### 8.2 Conter o incidente
 
-1. Anote o horário, a versão em execução e o último snapshot íntegro. Pause o workflow em Actions e confira se não há deploy em andamento. Evite pushes de produção até o fim da recuperação.
+1. Anote o horário, a versão em execução e o último snapshot íntegro. Pause os dois workflows em Actions e confira se não há deploy em andamento. Evite pushes de produção até o fim da recuperação.
 2. Se a VPS antiga responder, retire temporariamente a tarefa do cron com `sudo mv /etc/cron.d/concursos-backup /root/concursos-backup.pausado`. Confirme que o destino não existe. A mudança não encerra tarefas já iniciadas.
 3. Como concursos, defina a função da seção 5. Confira `flock -n .deploy.lock true` em /opt/concursos. Se falhar, aguarde a rotina em curso. Pare os escritores com `concursos_compose stop proxy backend evolution-api`. Quando possível, preserve uma cópia separada do estado atual para reconciliação. Evite executar a limpeza de retenção antes de proteger a cópia escolhida.
 4. Se a máquina antiga estiver inacessível, isole-a no provedor para que não volte a enviar mensagens ao reiniciar. A troca de DNS por si só não interrompe as rotinas de lembrete.
@@ -442,7 +451,7 @@ Compare com o ensaio. Valide alterações ocorridas entre o snapshot e a parada.
 1. Confirme que a versão restaurada corresponde ao esquema e que a VPS antiga está isolada. Execute `concursos_compose build backend`. Se o esquema exigir migração, teste-a primeiro em cópia isolada.
 2. Aponte o DNS da API para a nova VPS e confira a resolução. Execute `concursos_compose up -d --wait --wait-timeout 240`. O Caddy precisa receber as conexões para emitir o certificado.
 3. Repita o aceite da seção 5. Verifique a instância da Evolution e refaça o pareamento se necessário. Confira o domínio dos convites e os lembretes recuperados.
-4. Atualize VPS_KNOWN_HOSTS após conferir a nova impressão digital. Reinstale o cron na nova VPS, valide um backup e reative o workflow após confirmar que main é compatível com a versão restaurada.
+4. Atualize VPS_KNOWN_HOSTS após conferir a nova impressão digital. Reinstale o cron na nova VPS, valide um backup e reative os workflows após confirmar que main é compatível com a versão restaurada.
 5. Remova os dumps temporários conforme a seção 7. Registre as alterações que precisaram ser refeitas. Mantenha o servidor anterior isolado até o aceite da recuperação.
 
 <a id="diagnostico"></a>
