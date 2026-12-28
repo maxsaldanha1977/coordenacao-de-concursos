@@ -218,12 +218,12 @@ export class PaymentsComponent {
       valor_base: currency(baseAmount),
       valor_parte_1: currency(parts?.first ?? baseAmount),
       valor_parte_2: currency(parts?.second ?? 0),
-      adicional: currency(additionalAmount),
+      adicional: additionalAmount > 0 ? currency(additionalAmount) : "Sem valor",
       valor_total: currency(total),
       status: paymentStatus,
     };
     const template = this.app.normalizeRpaTemplate(this.app.rpaTemplate);
-    const content = rpaContent(templateHtml(template), templateValues, additionalAmount <= 0);
+    const content = rpaContent(templateHtml(template), templateValues);
     return `<article class="rpa-document">${content}</article>`;
   }
 

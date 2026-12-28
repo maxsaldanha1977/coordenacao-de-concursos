@@ -46,7 +46,7 @@ const styles = ["font-family", "font-size", "font-weight", "font-style", "color"
   "text-align", "text-decoration-line", "line-height", "margin-left", "vertical-align"];
 
 // Reconstrói somente elementos de texto e formatação. Os valores nunca são interpretados como HTML.
-export function rpaContent(html: string, values?: Record<string, string>, hideAdditional = false) {
+export function rpaContent(html: string, values?: Record<string, string>) {
   const source = document.createElement("template");
   source.innerHTML = html;
   const result = document.createElement("div");
@@ -60,7 +60,6 @@ export function rpaContent(html: string, values?: Record<string, string>, hideAd
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const el = node as HTMLElement;
     if (!tags.has(el.localName) || el.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
-    if (hideAdditional && el.matches("tr.additional") && el.textContent?.includes("{{adicional}}")) return;
     const out = document.createElement(el.localName);
     if (classes.has(el.className)) out.className = el.className;
     if (el.localName === "font") {
