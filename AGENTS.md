@@ -16,13 +16,17 @@ Siga a [estrutura MVVM da fábrica](../Minha-Fabrica-Software/.agents/skills/pad
 
 Aplique a [estrutura por camadas da fábrica](../Minha-Fabrica-Software/.agents/skills/padroes-backend-nestjs.md#camadas). Consulte o [guia local do backend](backend/README.md) para execução, responsabilidades e testes. Preserve os contratos HTTP e o escopo das transações Prisma.
 
-## Mensagens de commit
+## Sincronização e mensagens de commit
+
+Antes de iniciar uma alteração, confira a branch atual, o remoto e o estado do trabalho local. Execute automaticamente `git pull --ff-only` da branch rastreada, preservando as mudanças locais.
 
 Ao concluir cada alteração solicitada, revise e valide o trabalho e faça o commit local automaticamente antes da resposta final, sem pedir confirmação. Separe alterações independentes em commits distintos. Inclua somente as mudanças da tarefa e preserve o trabalho alheio, inclusive o que já estiver preparado para commit.
 
 Na resposta final, informe o hash curto e a mensagem exata de cada commit realizado. Escreva a mensagem em português, em uma linha curta, destacando as regras, condições ou particularidades relevantes da alteração. Se o commit falhar, explique o motivo e o que ficou pendente.
 
-Não crie commits vazios nem faça commits por atualizações de progresso. A autorização automática se limita ao commit local. Faça push somente quando autorizado pelo usuário.
+Após os commits da tarefa, faça o push automaticamente para a mesma branch rastreada, sem pedir confirmação. Confira se o remoto recebeu os commits e informe o resultado da sincronização na resposta final. Não publique commits alheios pendentes sem autorização. Em caso de divergência ou conflito, preserve o trabalho local e remoto, não force o push e informe o que ficou pendente.
+
+Não crie commits vazios nem faça commits por atualizações de progresso.
 
 Escolha o emoji e a palavra-chave conforme a tabela. Use `<emoji> <palavra-chave>: <resumo>`. Quando a palavra-chave estiver em branco, use apenas `<emoji> <resumo>`.
 
