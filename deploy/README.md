@@ -177,7 +177,7 @@ Substitua o ID do projeto e confirme o proprietário do repositório. Mantenha a
 
 ```bash
 PROJECT_ID='meu-projeto'
-REPO='maxsaldanha1977/gestao-de-concursos'
+REPO='maxsaldanha1977/coordenacao-de-concursos'
 POOL='concursos-github'
 PROVIDER='github-main'
 SA="concursos-hosting@${PROJECT_ID}.iam.gserviceaccount.com"
@@ -212,16 +212,33 @@ echo "$SA"
 
 Copie os dois últimos resultados para GCP_PROVIDER e GCP_SERVICE_ACCOUNT. Para diagnosticar rejeições, confira as [declarações do GitHub](https://docs.github.com/en/actions/reference/security/oidc) e ajuste a condição preservando as restrições de origem.
 
-Se o provedor github-main já existe e usa o formato antigo de assertion.sub, atualize apenas a condição no Cloud Shell. Este comando é específico do projeto coordenacaodeconcursos-bd4be.
+### Migrar o provedor após renomear o repositório
+
+Para o projeto coordenacaodeconcursos-bd4be com o provedor github-main já configurado, execute o bloco abaixo no Cloud Shell. Ele atualiza a condição OIDC e concede o vínculo da conta de serviço ao novo nome. Os IDs do repositório e do proprietário permanecem os mesmos.
 
 ```bash
-gcloud iam workload-identity-pools providers update-oidc github-main \
-  --project=coordenacaodeconcursos-bd4be --location=global \
-  --workload-identity-pool=concursos-github \
-  --attribute-condition="assertion.repository=='maxsaldanha1977/gestao-de-concursos' && assertion.repository_id=='1475639725' && assertion.repository_owner_id=='132025953' && assertion.ref=='refs/heads/main' && assertion.environment=='production' && assertion.workflow_ref=='maxsaldanha1977/gestao-de-concursos/.github/workflows/production.yml@refs/heads/main'"
+(
+  set -e
+  repo='maxsaldanha1977/coordenacao-de-concursos'
+  conta='concursos-hosting@coordenacaodeconcursos-bd4be.iam.gserviceaccount.com'
+  grupo='principalSet://iam.googleapis.com/projects/121230532678/locations/global/workloadIdentityPools/concursos-github/attribute.repository'
+  gcloud iam workload-identity-pools providers update-oidc github-main \
+    --project=coordenacaodeconcursos-bd4be --location=global \
+    --workload-identity-pool=concursos-github \
+    --attribute-condition="assertion.repository=='$repo' && assertion.repository_id=='1475639725' && assertion.repository_owner_id=='132025953' && assertion.ref=='refs/heads/main' && assertion.environment=='production' && assertion.workflow_ref=='$repo/.github/workflows/production.yml@refs/heads/main'"
+  gcloud iam service-accounts add-iam-policy-binding "$conta" \
+    --project=coordenacaodeconcursos-bd4be --role=roles/iam.workloadIdentityUser \
+    --member="$grupo/$repo" --condition=None
+)
 ```
 
-Após a propagação, execute Frontend Firebase novamente em main.
+Após a propagação, abra [Frontend Firebase](https://github.com/maxsaldanha1977/coordenacao-de-concursos/actions/workflows/production.yml), selecione Run workflow em main e confirme o sucesso da autenticação e da publicação. Só então remova o vínculo anterior no Cloud Shell.
+
+```bash
+gcloud iam service-accounts remove-iam-policy-binding concursos-hosting@coordenacaodeconcursos-bd4be.iam.gserviceaccount.com \
+  --project=coordenacaodeconcursos-bd4be --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/121230532678/locations/global/workloadIdentityPools/concursos-github/attribute.repository/maxsaldanha1977/gestao-de-concursos" --condition=None
+```
 
 ### 4.2 No repositório GitHub
 
