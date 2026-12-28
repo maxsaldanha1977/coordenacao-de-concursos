@@ -18,7 +18,11 @@ Aplique a [estrutura por camadas da fábrica](../Minha-Fabrica-Software/.agents/
 
 ## Mensagens de commit
 
-A cada alteração solicitada e implementada, inclua na resposta final uma mensagem de commit pronta para copiar, com resumo em português em uma linha. Se houver alterações independentes, sugira uma mensagem para cada uma.
+Ao concluir cada alteração solicitada, revise e valide o trabalho e faça o commit local automaticamente antes da resposta final, sem pedir confirmação. Separe alterações independentes em commits distintos. Inclua somente as mudanças da tarefa e preserve o trabalho alheio, inclusive o que já estiver preparado para commit.
+
+Na resposta final, informe o hash curto e a mensagem exata de cada commit realizado. Escreva a mensagem em português, em uma linha curta, destacando as regras, condições ou particularidades relevantes da alteração. Se o commit falhar, explique o motivo e o que ficou pendente.
+
+Não crie commits vazios nem faça commits por atualizações de progresso. A autorização automática se limita ao commit local. Faça push somente quando autorizado pelo usuário.
 
 Escolha o emoji e a palavra-chave conforme a tabela. Use `<emoji> <palavra-chave>: <resumo>`. Quando a palavra-chave estiver em branco, use apenas `<emoji> <resumo>`.
 
