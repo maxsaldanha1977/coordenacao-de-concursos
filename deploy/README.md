@@ -193,7 +193,7 @@ for role in roles/firebasehosting.admin roles/serviceusage.serviceUsageConsumer;
 done
 ```
 
-Confirme que NUMBER é numérico. Crie um pool exclusivo e limite a confiança ao repositório, branch, ambiente e arquivo de workflow esperados. A condição usa o formato padrão de identificação do GitHub para um job associado a um ambiente.
+Confirme que NUMBER é numérico. Crie um pool exclusivo e limite a confiança ao repositório, branch, ambiente e arquivo de workflow esperados. A condição verifica o ambiente e os IDs imutáveis deste repositório e do proprietário. Se usar outro repositório, atualize ambos os IDs. O formato do subject pode variar conforme a data de criação do repositório.
 
 ```bash
 gcloud iam workload-identity-pools create "$POOL" --location=global
@@ -201,7 +201,7 @@ gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" \
   --location=global --workload-identity-pool="$POOL" \
   --issuer-uri="https://token.actions.githubusercontent.com" \
   --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
-  --attribute-condition="assertion.repository=='$REPO' && assertion.ref=='refs/heads/main' && assertion.sub=='repo:$REPO:environment:production' && assertion.workflow_ref=='$REPO/.github/workflows/production.yml@refs/heads/main'"
+  --attribute-condition="assertion.repository=='$REPO' && assertion.ref=='refs/heads/main' && assertion.environment=='production' && assertion.repository_id=='1475639725' && assertion.repository_owner_id=='132025953' && assertion.workflow_ref=='$REPO/.github/workflows/production.yml@refs/heads/main'"
 gcloud iam service-accounts add-iam-policy-binding "$SA" \
   --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repository/$REPO"
@@ -210,7 +210,18 @@ gcloud iam workload-identity-pools providers describe "$PROVIDER" \
 echo "$SA"
 ```
 
-Copie os dois últimos resultados para GCP_PROVIDER e GCP_SERVICE_ACCOUNT. Se a organização personaliza o subject OIDC, confira as [declarações do GitHub](https://docs.github.com/en/actions/reference/security/oidc) e ajuste a condição preservando as restrições de origem.
+Copie os dois últimos resultados para GCP_PROVIDER e GCP_SERVICE_ACCOUNT. Para diagnosticar rejeições, confira as [declarações do GitHub](https://docs.github.com/en/actions/reference/security/oidc) e ajuste a condição preservando as restrições de origem.
+
+Se o provedor github-main já existe e usa o formato antigo de assertion.sub, atualize apenas a condição no Cloud Shell. Este comando é específico do projeto coordenacaodeconcursos-bd4be.
+
+```bash
+gcloud iam workload-identity-pools providers update-oidc github-main \
+  --project=coordenacaodeconcursos-bd4be --location=global \
+  --workload-identity-pool=concursos-github \
+  --attribute-condition="assertion.repository=='maxsaldanha1977/gestao-de-concursos' && assertion.repository_id=='1475639725' && assertion.repository_owner_id=='132025953' && assertion.ref=='refs/heads/main' && assertion.environment=='production' && assertion.workflow_ref=='maxsaldanha1977/gestao-de-concursos/.github/workflows/production.yml@refs/heads/main'"
+```
+
+Após a propagação, execute Frontend Firebase novamente em main.
 
 ### 4.2 No repositório GitHub
 
