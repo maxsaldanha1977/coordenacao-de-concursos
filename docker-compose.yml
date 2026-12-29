@@ -127,7 +127,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     working_dir: /app
-    command: sh -c "sh /install-dependencies.sh ng && npm start -- --port 4200"
+    command: sh -c "sh /install-dependencies.sh ng && npm start -- --port 4200 --poll 2000"
     ports: ["4200:4200"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
