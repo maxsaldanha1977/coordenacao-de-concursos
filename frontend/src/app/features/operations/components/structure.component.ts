@@ -1,5 +1,5 @@
 import { countReportAlert } from "../models/room-counts";
-import { roomCountError, roomOccupancy } from "../models/room-counts";
+import { parseRoomCountInput, roomCountError, roomOccupancy } from "../models/room-counts";
 import { firstValueFrom, type Observable } from "rxjs";
 import Swal from "sweetalert2";
 import { OperationsService } from "../services/operations.service";
@@ -734,20 +734,21 @@ export class StructureComponent {
                   type="number"
                   min="0"
                   step="1"
-                  value="${Number(space[key] || 0)}"
+                  required
+                  value="${space.countsRegisteredAt ? Number(space[key]) : ""}"
                   aria-label="${this.app.escapePopupHtml(`${space.name} - ${countFields.find((field) => field.key === key)?.label}`)}"
                 >
               </td>`,
             )
             .join("")}
-          <td class="number"><output aria-live="polite">${roomOccupancy(space)}</output></td>
+          <td class="number"><output aria-live="polite">${space.countsRegisteredAt ? roomOccupancy(space) : "—"}</output></td>
         </tr>`,
       )
       .join("");
     const result = await Swal.fire<any>({
       title: `Registrar Quantitativo - ${this.app.escapePopupHtml(floor.name)}`,
       html: `<p class="room-count-hint">Presentes + ausentes devem somar o total inicial da sala. Total final = total inicial + inclusões − transferências.</p>
-        <p class="room-count-hint">Quando todas as salas estiverem registradas, o coordenador poderá enviar os totais à banca pelo alerta na tela.</p>
+        <p class="room-count-hint">Preencha todos os campos. Informe 0 quando não houver candidatos na categoria. O envio à banca só será liberado após o registro de todas as salas de aplicação do evento.</p>
         <div class="room-count-table-wrap">
           <table class="room-count-table">
             <thead>
@@ -778,6 +779,10 @@ export class StructureComponent {
           const inputs = row.querySelectorAll<HTMLInputElement>(".room-count-input");
           const output = row.querySelector("output");
           row.addEventListener("input", () => {
+            if (Array.from(inputs).some(input => !input.validity.valid)) {
+              if (output) output.value = "—";
+              return;
+            }
             const counts = Object.fromEntries(countFields.map(({ key }, i) => [key, Number(inputs[i].value)]));
             if (output) output.value = String(roomOccupancy(counts));
           });
@@ -792,15 +797,11 @@ export class StructureComponent {
             const input = document.getElementById(
               inputId(space.id, field.key),
             ) as HTMLInputElement | null;
-            const value = Number(input?.value.trim() || 0);
-            if (
-              input?.validity.badInput ||
-              !Number.isSafeInteger(value) ||
-              value < 0 ||
-              value > 2147483647
-            ) {
+            const value = parseRoomCountInput(input?.value);
+            if (value === null || input?.validity.badInput) {
+              input?.focus();
               Swal.showValidationMessage(
-                `${field.label} em ${this.app.escapePopupHtml(space.name)} deve ser um inteiro igual ou maior que zero.`,
+                `Preencha ${field.label} em ${this.app.escapePopupHtml(space.name)} com um inteiro igual ou maior que zero.`,
               );
               return false;
             }

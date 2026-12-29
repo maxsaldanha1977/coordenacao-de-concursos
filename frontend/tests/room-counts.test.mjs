@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countReportAlert, roomCountError, roomOccupancy, roomReport } from "../src/app/features/operations/models/room-counts.ts";
+import { parseRoomCountInput, countReportAlert, roomCountError, roomOccupancy, roomReport } from "../src/app/features/operations/models/room-counts.ts";
 
 test("consolida as salas do mapa uma vez, inclusive salas em setores, e desconta as transferências", () => {
   const a = { type: "SALA", id: "a", name: "Sala 10", studentsPresent: 23, studentsAbsent: 2 };
@@ -38,4 +38,12 @@ test("inclusões e transferências não compensam divergências da lista inicial
   assert.match(roomCountError(31, counts), /somam 30/);
   assert.match(roomCountError(30, { ...counts, studentsTransferred: 34 }), /transferências/);
   assert.equal(roomCountError(0, { studentsIncluded: 1 }), null);
+});
+
+test("campo pendente não equivale a zero confirmado", () => {
+  for (const input of [undefined, "", " ", "-1", "1.5", "2147483648"]) {
+    assert.equal(parseRoomCountInput(input), null);
+  }
+  assert.equal(parseRoomCountInput("0"), 0);
+  assert.equal(parseRoomCountInput("15"), 15);
 });

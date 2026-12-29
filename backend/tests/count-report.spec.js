@@ -93,3 +93,27 @@ test("sem contato ou com falha de envio o alerta permanece", async () => {
   event.boardMembers = [];
   expect((await listCountAlerts(db, "coord"))[0]).toMatchObject({ missingContact: true, recipients: [] });
 });
+
+test("uma sala pendente em outro local bloqueia o alerta e o envio com versão anterior", async () => {
+  const { db } = fixture();
+  const [alert] = await listCountAlerts(db, "coord");
+  const data = await db.event.findUniqueOrThrow();
+  const extra = { ...zero, countsRegisteredAt: null };
+  data.venues.push({ floors: [{ spaces: [extra] }] });
+  expect(await listCountAlerts(db, "coord")).toEqual([]);
+  await expect(deliverCountReport(db, "coord", "e", alert.recipients[0])).rejects.toThrow(/todas as salas/);
+  expect(connectedNoticeSender).not.toHaveBeenCalled();
+  extra.countsRegisteredAt = new Date();
+  expect(await listCountAlerts(db, "coord")).toHaveLength(1);
+});
+
+test.each([undefined, null, "", " ", false, -1, 1.5])("um campo incompleto ou inválido (%p) impede o registro do andar", async value => {
+  const db = {
+    floor: { findFirst: jest.fn().mockResolvedValue({ id: "andar" }) },
+    space: { findMany: jest.fn().mockResolvedValue([{ ...zero, id: "s", name: "Sala 1" }]), update: jest.fn() },
+  };
+  const service = new EventsService(db, { scoped: jest.fn() });
+  const rooms = [{ ...zero, spaceId: "s", studentsIncluded: value }];
+  await expect(service.updateFloorRoomStudentCounts({}, "e", "andar", { rooms })).rejects.toMatchObject({ status: 400 });
+  expect(db.space.update).not.toHaveBeenCalled();
+});

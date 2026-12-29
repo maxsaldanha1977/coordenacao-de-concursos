@@ -47,6 +47,7 @@ import {
 import { normalizeParticipantCpf, participantPixDetails } from "../utils/participant";
 import { organizerCatalog } from "../utils/organizers";
 import {
+  hasAllRoomCounts,
   parseRoomStudentCounts,
   roomStudentOccupancy,
   roomCountError,
@@ -656,10 +657,9 @@ export class EventsService {
       const entry = entriesById.get(space.id);
       if (!entry)
         throw new BadRequestException("Envie os quantitativos de todas as salas deste andar.");
-      const counts = parseRoomStudentCounts(
-        { ...entry, studentCapacity: space.studentCapacity },
-        space,
-      );
+      if (!hasAllRoomCounts(entry))
+        throw new BadRequestException(`Em ${space.name}, preencha os quatro quantitativos. Informe 0 quando não houver candidatos na categoria.`);
+      const counts = parseRoomStudentCounts({ ...entry, studentCapacity: space.studentCapacity });
       const error = roomCountError(counts);
       if (error) throw new BadRequestException(`Em ${space.name}, ${error}`);
       return { spaceId: space.id, counts };

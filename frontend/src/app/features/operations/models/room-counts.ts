@@ -10,6 +10,12 @@ export interface CountVenue {
   floors?: Floor[];
 }
 
+export function parseRoomCountInput(raw: string | undefined): number | null {
+  if (!raw?.trim()) return null;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) && value >= 0 && value <= 2147483647 ? value : null;
+}
+
 export function roomOccupancy(room: Counts) {
   return Number(room.studentsPresent || 0) + Number(room.studentsAbsent || 0)
     + Number(room.studentsIncluded || 0) - Number(room.studentsTransferred || 0);

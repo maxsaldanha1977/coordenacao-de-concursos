@@ -32,7 +32,17 @@ export function roomStudentOccupancy(counts: Omit<RoomStudentCounts, "studentCap
   );
 }
 
+const attendanceFields = ["studentsPresent", "studentsAbsent", "studentsIncluded", "studentsTransferred"] as const;
+
+export function hasAllRoomCounts(entry: Partial<RoomStudentCounts>) {
+  return attendanceFields.every(field => {
+    const value = entry[field];
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 2147483647;
+  });
+}
+
 export function roomCountError(counts: RoomStudentCounts): string | null {
+  if (!hasAllRoomCounts(counts)) return "preencha os quatro quantitativos com números inteiros iguais ou maiores que zero.";
   const classified = counts.studentsPresent + counts.studentsAbsent;
   if (classified !== counts.studentCapacity)
     return `presentes e ausentes somam ${classified}, mas devem somar ${counts.studentCapacity} (total inicial de candidatos).`;

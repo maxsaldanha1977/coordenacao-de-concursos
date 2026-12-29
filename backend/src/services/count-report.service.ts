@@ -37,9 +37,7 @@ function summarize(event: Pick<ReportEvent, "venues">) {
   return { status: "ready" as const, totals, summary: rows.map(([label, value]) => `${label}: ${value}`).join("\n") };
 }
 
-function pendingReport(event: ReportEvent) {
-  const report = summarize(event);
-  if (report.status !== "ready") return null;
+function pendingReport(event: ReportEvent, report: Extract<ReturnType<typeof summarize>, { status: "ready" }>) {
   const delivered = { ...(event.countReportState?.delivered as Record<string, string>) };
   const fingerprint = hash(report.summary);
   const missingContact = !event.boardMembers.length || event.boardMembers.some(({ user }) => !whatsappRecipient(user.phone));
@@ -56,7 +54,9 @@ function pendingReport(event: ReportEvent) {
 export async function listCountAlerts(db: Prisma.TransactionClient, coordinatorId: string) {
   const events = await coordinatorCountReports(db, coordinatorId);
   return events.flatMap(event => {
-    const report = pendingReport(event);
+    const summary = summarize(event);
+    if (summary.status !== "ready") return [];
+    const report = pendingReport(event, summary);
     if (!report) return [];
     return [{
       eventId: event.id, name: event.name, date: event.date, totals: report.totals, missingContact: report.missingContact,
@@ -73,7 +73,10 @@ export async function deliverCountReport(db: Prisma.TransactionClient, coordinat
   let delivered: Record<string, string> | undefined;
   try {
     const [event] = await coordinatorCountReports(db, coordinatorId, eventId);
-    const report = event && pendingReport(event);
+    const summary = event && summarize(event);
+    if (!summary || summary.status !== "ready")
+      throw new ConflictException("Preencha os quantitativos de todas as salas de aplicação do evento antes de enviar à banca.");
+    const report = pendingReport(event, summary);
     const recipient = report?.recipients.find(r => r.userId === body.userId && r.version === body.version);
     if (!report || !recipient)
       throw new ConflictException("Os dados mudaram ou os totais já foram enviados. Confira o alerta atualizado.");
