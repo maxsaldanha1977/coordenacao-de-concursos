@@ -62,6 +62,10 @@ export function roomReport(venues: CountVenue[]) {
 }
 
 export type CountReport = { pdf?: string | null } & (
+  | { status: "ready"; version: string; summary: string }
+  | { status: "skipped" }
+  | { status: "changed" }
+  | { status: "unavailable" }
   | { status: "pending"; registered: number; rooms: number }
   | { status: "unchanged" }
   | { status: "noRecipient" }
@@ -76,13 +80,23 @@ export function countReportAlert(report: CountReport) {
     text: "Os quantitativos foram salvos e os totais finais foram enviados à banca pelo WhatsApp.",
   };
   const title = "Quantitativos registrados";
+  if (report.status === "skipped") return {
+    icon: "success" as const, title,
+    text: "Os dados foram salvos sem envio à banca. Para enviar depois, salve novamente os quantitativos.",
+  };
+  if (report.status === "changed" || report.status === "unavailable" || report.status === "ready") return {
+    icon: "warning" as const, title,
+    text: report.status === "changed"
+      ? "Os dados do relatório mudaram. Nada foi enviado. Confira os quantitativos e salve novamente."
+      : "Não foi possível preparar o envio. Salve os quantitativos novamente para tentar de novo.",
+  };
   if (report.status === "unchanged") return {
     icon: "info" as const, title,
     text: "Os totais já enviados à banca permanecem iguais. O relatório não foi reenviado.",
   };
   if (report.status === "pending") return {
     icon: "info" as const, title,
-    text: `${report.registered} de ${report.rooms} salas registradas. O relatório será enviado quando todas as salas tiverem registro.`,
+    text: `${report.registered} de ${report.rooms} salas registradas. Ao registrar todas as salas, você poderá escolher se deseja enviar o relatório à banca.`,
   };
   if (report.status === "noRecipient") return {
     icon: "warning" as const, title,

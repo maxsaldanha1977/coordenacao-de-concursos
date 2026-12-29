@@ -6,19 +6,29 @@ import { createHash } from "node:crypto";
 import { connectedNoticeSender } from "./notice-delivery.service";
 import { whatsappRecipient } from "./whatsapp-invitations.service";
 
-export async function sendCountReport(db: Prisma.TransactionClient, eventId: string) {
+export async function previewCountReport(db: Prisma.TransactionClient, eventId: string) {
+  const event = await findCountReportData(db, eventId);
+  return processReport(db, event, { ...event.countReportState?.delivered as Record<string, string> }, null);
+}
+
+export async function sendCountReport(db: Prisma.TransactionClient, eventId: string, confirmation: string) {
   const lockedAt = await claimReport(db, eventId);
   let delivered: Record<string, string> | undefined;
   try {
     const event = await findCountReportData(db, eventId);
     delivered = { ...(event.countReportState?.delivered as Record<string, string>) };
-    return await deliver(db, event, delivered);
+    return await processReport(db, event, delivered, confirmation);
   } finally {
     await releaseReport(db, eventId, lockedAt, delivered);
   }
 }
 
-async function deliver(db: Prisma.TransactionClient, event: Awaited<ReturnType<typeof findCountReportData>>, delivered: Record<string, string>) {
+async function processReport(
+  db: Prisma.TransactionClient,
+  event: Awaited<ReturnType<typeof findCountReportData>>,
+  delivered: Record<string, string>,
+  confirmation: string | null,
+) {
   const rooms = event.venues.flatMap(v => v.floors.flatMap(f => f.spaces));
   const registered = rooms.filter(hasRoomCounts).length;
   if (!rooms.length || registered < rooms.length)
@@ -54,6 +64,9 @@ async function deliver(db: Prisma.TransactionClient, event: Awaited<ReturnType<t
   if (phones.size && !pending.length && !invalid) return { status: "unchanged" };
   const pdf = await countReportPdf(rows).catch(() => null);
   if (!phones.size) return { status: "noRecipient", pdf };
+  const version = hash(JSON.stringify([event.coordinatorId, event.name, event.date, summary, [...phones].sort()]));
+  if (confirmation === null) return { status: "ready", version, summary, pdf };
+  if (confirmation !== version) return { status: "changed" };
   if (pending.length) {
     const date = event.date?.toLocaleDateString("pt-BR", { timeZone: "UTC" }) ?? "A definir";
     const message = [

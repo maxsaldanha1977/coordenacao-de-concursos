@@ -1,4 +1,4 @@
-import { countReportAlert } from "../models/room-counts";
+import { countReportAlert, type CountReport } from "../models/room-counts";
 import { roomCountError, roomOccupancy } from "../models/room-counts";
 import { firstValueFrom, type Observable } from "rxjs";
 import Swal from "sweetalert2";
@@ -708,7 +708,27 @@ export class StructureComponent {
     );
   }
 
+  private async askToSendCounts(eventId: string, report: CountReport): Promise<CountReport> {
+    if (report.status !== "ready") return report;
+    const result = await Swal.fire<CountReport>({
+      icon: "question",
+      title: "Enviar o quantitativo à banca pelo WhatsApp?",
+      text: "Todas as salas foram salvas. " + report.summary.replaceAll("\n", " · "),
+      showCancelButton: true,
+      confirmButtonText: "Sim, enviar",
+      cancelButtonText: "Não enviar",
+      focusCancel: true,
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !Swal.isLoading(),
+      allowEscapeKey: () => !Swal.isLoading(),
+      preConfirm: () => firstValueFrom(this.operationsApi.confirmCountReport(eventId, report.version))
+        .catch(() => ({ status: "failed" as const, pdf: report.pdf })),
+    });
+    return result.isConfirmed && result.value ? result.value : { status: "skipped", pdf: report.pdf };
+  }
+
   async registerFloorRoomStudentCounts(floor: any) {
+    const eventId = this.app.selected.id;
     const rooms = this.floorRoomSpaces(floor);
     if (!rooms.length) return;
     const countFields = [
@@ -746,7 +766,7 @@ export class StructureComponent {
     const result = await Swal.fire<any>({
       title: `Registrar Quantitativo - ${this.app.escapePopupHtml(floor.name)}`,
       html: `<p class="room-count-hint">Presentes + ausentes devem somar o total inicial da sala. Total final = total inicial + inclusões − transferências.</p>
-        <p class="room-count-hint">Após o registro de todas as salas de todos os andares, a banca recebe os totais pelo WhatsApp. Correções só geram novo envio se alterarem os totais.</p>
+        <p class="room-count-hint">Após registrar todas as salas de todos os andares, você decide se deseja enviar os totais à banca pelo WhatsApp. Totais já enviados não serão repetidos.</p>
         <div class="room-count-table-wrap">
           <table class="room-count-table">
             <thead>
@@ -815,10 +835,11 @@ export class StructureComponent {
         return entries;
       },
     });
-    if (!result.isConfirmed || !Array.isArray(result.value)) return;
-    this.operationsApi.registerFloorRoomStudentCounts(this.app.selected.id, floor.id, { rooms: result.value })
+    if (!result.isConfirmed || !Array.isArray(result.value) || this.app.selected?.id !== eventId) return;
+    this.operationsApi.registerFloorRoomStudentCounts(eventId, floor.id, { rooms: result.value })
       .subscribe({
-        next: ({ rooms: updatedRooms, report }) => {
+        next: async ({ rooms: updatedRooms, report: preview }) => {
+          if (this.app.selected?.id !== eventId) return;
           const roomById = new Map(
             updatedRooms.map((space) => [space.id, space]),
           );
@@ -828,6 +849,7 @@ export class StructureComponent {
           }
           this.app.selected.venues = [...this.app.selected.venues];
           this.app.refreshSelectedEvent();
+          const report = await this.askToSendCounts(eventId, preview);
           const alert = countReportAlert(report);
           const pdf = report.pdf;
           if (!pdf) {

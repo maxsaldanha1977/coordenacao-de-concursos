@@ -42,3 +42,9 @@ test("inclusões e transferências não compensam divergências da lista inicial
   assert.match(roomCountError(30, { ...counts, studentsTransferred: 34 }), /transferências/);
   assert.equal(roomCountError(0, { studentsIncluded: 1 }), null);
 });
+
+test("o registro parcial e a recusa não anunciam envio automático", () => {
+  assert.match(countReportAlert({ status: "pending", registered: 1, rooms: 2 }).text, /escolher/);
+  assert.match(countReportAlert({ status: "skipped" }).text, /salvos sem envio/);
+  assert.match(countReportAlert({ status: "changed" }).text, /Nada foi enviado/);
+});

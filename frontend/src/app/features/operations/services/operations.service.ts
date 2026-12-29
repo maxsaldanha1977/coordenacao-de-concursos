@@ -90,6 +90,12 @@ export class OperationsService {
     );
   }
 
+  confirmCountReport(eventId: string, version: string) {
+    return this.http.post<CountReport>(
+      `${environment.apiUrl}/events/${eventId}/count-reports`, { version }, authenticated(),
+    );
+  }
+
   saveSpace(eventId: string, floorId: string, spaceId: string, body: unknown) {
     return this.http.put<any>(`${environment.apiUrl}/events/${eventId}/floors/${floorId}/spaces/${spaceId}`, body, authenticated());
   }

@@ -4,7 +4,7 @@ export const stepActions = {
   none: { label: "Nenhuma", rule: "" },
   participants: { label: "Equipe", rule: "Todas as vagas previstas em cada ambiente estão preenchidas." },
   structure: { label: "Mapa do local", rule: "O evento tem pelo menos uma sala de aplicação." },
-  counts: { label: "Registrar Quantitativo", rule: "Todas as salas têm quantitativos registrados. Após o registro de todas as salas de todos os andares, a banca recebe os totais pelo WhatsApp. Correções só geram novo envio se alterarem os totais." },
+  counts: { label: "Registrar Quantitativo", rule: "Todas as salas têm quantitativos registrados. Após registrar todas as salas de todos os andares, você decide se deseja enviar os totais à banca pelo WhatsApp. Totais já enviados não serão repetidos." },
   mailbags: { label: "Malotes", rule: "A operação foi encerrada, inclusive quando não houve malotes." },
   receipt: { label: "Malotes · Registrar recebimento", rule: "Todas as sacolas previstas no recebimento foram conferidas." },
   dispatch: { label: "Malotes · Registrar envio", rule: "Todas as sacolas previstas para devolução foram conferidas." },
