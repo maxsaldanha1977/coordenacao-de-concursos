@@ -22,13 +22,17 @@ Antes de iniciar uma alteração, confira a branch atual, o remoto e o estado do
 
 Ao concluir cada alteração solicitada, revise e valide o trabalho e faça o commit local automaticamente antes da resposta final, sem pedir confirmação. Separe alterações independentes em commits distintos. Inclua somente as mudanças da tarefa e preserve o trabalho alheio, inclusive o que já estiver preparado para commit.
 
-Na resposta final, informe o hash curto e a mensagem exata de cada commit realizado. Escreva a mensagem em português, em uma linha curta, destacando as regras, condições ou particularidades relevantes da alteração. Se o commit falhar, explique o motivo e o que ficou pendente.
+Escreva a mensagem de commit em português. Use um título curto e específico que indique o que mudou e em qual parte do projeto. Evite resumos genéricos como “ajustes na tela”.
+
+Quando o título não bastar, deixe uma linha em branco e descreva no corpo da mensagem o comportamento alterado e as regras ou condições relevantes. Se houver vários pontos relacionados, organize-os em uma lista com um item por mudança.
+
+Na resposta final, informe o hash curto e a mensagem exata de cada commit realizado, incluindo o corpo quando houver. Se o commit falhar, explique o motivo e o que ficou pendente.
 
 Após os commits da tarefa, faça o push automaticamente para a mesma branch rastreada, sem pedir confirmação. Confira se o remoto recebeu os commits e informe o resultado da sincronização na resposta final. Não publique commits alheios pendentes sem autorização. Em caso de divergência ou conflito, preserve o trabalho local e remoto, não force o push e informe o que ficou pendente.
 
 Não crie commits vazios nem faça commits por atualizações de progresso.
 
-Escolha o emoji e a palavra-chave conforme a tabela. Use `<emoji> <palavra-chave>: <resumo>`. Quando a palavra-chave estiver em branco, use apenas `<emoji> <resumo>`.
+Escolha o emoji e a palavra-chave conforme a tabela. No título, use `<emoji> <palavra-chave>: <resumo>`. Quando a palavra-chave estiver em branco, use apenas `<emoji> <resumo>`.
 
 | Tipo do commit | Emoji | Palavra-chave |
 | --- | --- | --- |
