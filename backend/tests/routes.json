@@ -28,7 +28,6 @@
 ["POST","events/:id/floors/:floorId/spaces","AuthGuard",false,null],
 ["PUT","events/:id/floors/:floorId/spaces/:spaceId","AuthGuard",false,null],
 ["PUT","events/:id/floors/:floorId/student-counts","AuthGuard",false,null],
-["POST","events/:id/count-reports","AuthGuard",false,null],
 ["DELETE","events/:id/floors/:floorId/spaces/:spaceId","AuthGuard",false,null],
 ["GET","events/:id/function-catalog","AuthGuard",false,null],
 ["POST","events/:id/functions","AuthGuard",false,null],

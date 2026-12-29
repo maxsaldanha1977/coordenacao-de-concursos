@@ -6,7 +6,7 @@ import { parseRpaSplit } from "../utils/rpa-split";
 import { paymentSnapshot } from "../utils/payment";
 import { hasFinancialHistory, lockMembership, recordPayment, removeMembership } from "../repositories/event-history.repository";
 import { invitationMessage, noticeFields, noticeMessages } from "../utils/notices";
-import { previewCountReport, sendCountReport } from "./count-report.service";
+import { previewCountReport } from "./count-report.service";
 import { actionResults, presentStep } from "../utils/coordination-actions";
 import * as coordination from "../repositories/coordination.repository";
 import type { SessionUser } from "../models/session.model";
@@ -663,13 +663,6 @@ export class EventsService {
     if (b.includeReport !== true) return saved;
     const report = await previewCountReport(this.db, id).catch(() => ({ status: "unavailable" }));
     return { rooms: saved, report };
-  }
-
-  async confirmCountReport(actor: SessionUser, id: string, body: { version?: string }) {
-    await this.api.scoped(actor, id);
-    if (typeof body?.version !== "string" || !body.version)
-      throw new BadRequestException("Confirme a versão do relatório para enviar.");
-    return sendCountReport(this.db, id, body.version);
   }
 
   async deleteSpace(actor: SessionUser, id: string, floorId: string, spaceId: string) {

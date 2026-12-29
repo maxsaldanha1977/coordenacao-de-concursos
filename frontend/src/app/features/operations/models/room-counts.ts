@@ -61,51 +61,23 @@ export function roomReport(venues: CountVenue[]) {
   return { rows, totals };
 }
 
-export type CountReport = { pdf?: string | null } & (
-  | { status: "ready"; version: string; summary: string }
-  | { status: "skipped" }
-  | { status: "changed" }
-  | { status: "unavailable" }
+export type CountReport =
   | { status: "pending"; registered: number; rooms: number }
-  | { status: "unchanged" }
-  | { status: "noRecipient" }
-  | { status: "sent"; sent: number; total: number }
-  | { status: "failed"; sent?: number; total?: number }
-);
+  | { status: "ready"; pdf: string }
+  | { status: "unavailable" };
 
 export function countReportAlert(report: CountReport) {
-  if (report.status === "sent") return {
-    icon: "success" as const,
-    title: "Relatório enviado com sucesso",
-    text: "Os quantitativos foram salvos e os totais finais foram enviados à banca pelo WhatsApp.",
-  };
   const title = "Quantitativos registrados";
-  if (report.status === "skipped") return {
-    icon: "success" as const, title,
-    text: "Os dados foram salvos sem envio à banca. Para enviar depois, salve novamente os quantitativos.",
-  };
-  if (report.status === "changed" || report.status === "unavailable" || report.status === "ready") return {
-    icon: "warning" as const, title,
-    text: report.status === "changed"
-      ? "Os dados do relatório mudaram. Nada foi enviado. Confira os quantitativos e salve novamente."
-      : "Não foi possível preparar o envio. Salve os quantitativos novamente para tentar de novo.",
-  };
-  if (report.status === "unchanged") return {
-    icon: "info" as const, title,
-    text: "Os totais já enviados à banca permanecem iguais. O relatório não foi reenviado.",
-  };
   if (report.status === "pending") return {
     icon: "info" as const, title,
-    text: `${report.registered} de ${report.rooms} salas registradas. Ao registrar todas as salas, você poderá escolher se deseja enviar o relatório à banca.`,
+    text: `${report.registered} de ${report.rooms} salas registradas. O PDF será gerado quando todas estiverem registradas.`,
   };
-  if (report.status === "noRecipient") return {
+  if (report.status === "unavailable") return {
     icon: "warning" as const, title,
-    text: "Relatório não enviado. Vincule ao evento um responsável ativo da banca com WhatsApp válido e salve os quantitativos novamente.",
+    text: "Os dados foram salvos, mas não foi possível gerar o PDF. Salve novamente para tentar de novo.",
   };
   return {
-    icon: "warning" as const, title,
-    text: report.sent
-      ? `Envio confirmado para ${report.sent} de ${report.total} destinatários. Confira os telefones da banca. Salve novamente para tentar o envio aos destinatários pendentes.`
-      : "O envio do relatório não foi confirmado. Confira a conexão do WhatsApp da coordenação e salve os quantitativos novamente.",
+    icon: "success" as const, title,
+    text: "Todas as salas foram registradas. O relatório de presença está disponível em PDF.",
   };
 }

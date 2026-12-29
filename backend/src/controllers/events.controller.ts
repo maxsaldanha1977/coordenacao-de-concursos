@@ -201,15 +201,6 @@ export class EventsController {
     return this.service.updateFloorRoomStudentCounts(r.user, id, floorId, b);
   }
 
-  @eventsRoutes.confirmCountReport
-  async confirmCountReport(
-    @Req() r: AuthenticatedRequest,
-    @Param("id") id: string,
-    @Body() body: { version?: string },
-  ) {
-    return this.service.confirmCountReport(r.user, id, body);
-  }
-
   @eventsRoutes.deleteSpace async deleteSpace(
     @Req() r: AuthenticatedRequest,
     @Param("id") id: string,

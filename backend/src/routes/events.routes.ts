@@ -25,7 +25,6 @@ export const eventsRoutes = {
   addSpace: Post(":id/floors/:floorId/spaces"),
   updateSpace: Put(":id/floors/:floorId/spaces/:spaceId"),
   updateFloorRoomStudentCounts: Put(":id/floors/:floorId/student-counts"),
-  confirmCountReport: Post(":id/count-reports"),
   deleteSpace: Delete(":id/floors/:floorId/spaces/:spaceId"),
   functionCatalog: Get(":id/function-catalog"),
   addFunction: Post(":id/functions"),
