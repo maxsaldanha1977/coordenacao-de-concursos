@@ -31,6 +31,7 @@ export const eventsRoutes = {
   updateFunction: Put(":id/functions/:functionId"),
   deleteFunction: Delete(":id/functions/:functionId"),
   inviteParticipant: Post(":id/participant-invitations"),
+  teamCandidates: Get(":id/team-candidates"),
   addParticipant: Post(":id/participations"),
   createParticipant: Post(":id/participants"),
   addAssistant: Post(":id/assistants"),

@@ -250,6 +250,10 @@ export class EventsController {
     return this.service.inviteParticipant(r.user, eventId, dto);
   }
 
+  @eventsRoutes.teamCandidates async teamCandidates(@Req() r: AuthenticatedRequest, @Param("id") id: string) {
+    return this.service.teamCandidates(r.user, id);
+  }
+
   @eventsRoutes.addParticipant async addParticipant(
     @Req() r: AuthenticatedRequest,
     @Param("id") id: string,

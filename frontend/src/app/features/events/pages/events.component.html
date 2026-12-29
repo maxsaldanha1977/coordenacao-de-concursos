@@ -206,7 +206,7 @@
           <span>{{ e.name }}</span>
         </mat-panel-title>
       </mat-expansion-panel-header>
-      @if (app.user?.role !== 'PARTICIPANTE') {
+      @if (app.canManageEvent(e)) {
         <div class="event-header-tools">
           <span class="event-list-participant-count">
             <mat-icon aria-hidden="true">groups</mat-icon>

@@ -34,6 +34,7 @@
 ["PUT","events/:id/functions/:functionId","AuthGuard",false,null],
 ["DELETE","events/:id/functions/:functionId","AuthGuard",false,null],
 ["POST","events/:id/participant-invitations","AuthGuard",false,null],
+["GET","events/:id/team-candidates","AuthGuard",false,null],
 ["POST","events/:id/participations","AuthGuard",false,null],
 ["POST","events/:id/participants","AuthGuard",false,null],
 ["POST","events/:id/assistants","AuthGuard",false,null],

@@ -486,9 +486,12 @@ export abstract class WorkspaceViewModel {
     return `${space.venue} · ${space.building} · ${space.floor} · ${space.name}`;
   }
   get canManageSelectedEvent() {
+    return this.canManageEvent(this.selected);
+  }
+  canManageEvent(event: any) {
     return (
       this.user?.role === "COORDENADOR" ||
-      (this.selected?.assistants || []).some(
+      (event?.assistants || []).some(
         (a: any) => a.userId === this.user?.id,
       )
     );

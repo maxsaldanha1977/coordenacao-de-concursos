@@ -9,7 +9,7 @@ import { whatsappDigits } from "../../../shared/phone-country";
 import { bindPopupMask, rawValue } from "../../../shared/input-mask";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { EMPTY, finalize, concatMap, filter, fromEvent, merge, startWith, switchMap, timer } from "rxjs";
+import { firstValueFrom, EMPTY, finalize, concatMap, filter, fromEvent, merge, startWith, switchMap, timer } from "rxjs";
 import Swal from "sweetalert2";
 import { OperationsService } from "../services/operations.service";
 import { ParticipantsService } from "../../participants/services/participants.service";
@@ -315,12 +315,23 @@ export class TeamComponent {
   }
 
   async addParticipant() {
+    const eventId = this.app.selected.id;
+    let candidates = this.app.participantRoster;
+    if (this.app.user?.role === "PARTICIPANTE") {
+      try {
+        candidates = await firstValueFrom(this.operationsApi.teamCandidates(eventId));
+      } catch (error) {
+        this.app.showError(error, "Não foi possível consultar os participantes do evento.");
+        return;
+      }
+      if (this.app.selected?.id !== eventId) return;
+    }
     const unavailable = new Set(
       (this.app.selected.participations || [])
         .filter((entry: any) => entry.attendance === "FALTOU" || entry.assignments?.length)
         .map((entry: any) => entry.userId),
     );
-    const roster = new Map(this.app.participantRoster.map((person) => [person.id, person]));
+    const roster = new Map(candidates.map((person) => [person.id, person]));
     for (const entry of this.app.selected.participations || []) {
       if (entry.user && !roster.has(entry.userId)) {
         roster.set(entry.userId, entry.user);
@@ -333,7 +344,7 @@ export class TeamComponent {
       void Swal.fire({
         icon: "info",
         title: "Nenhum participante disponível",
-        text: this.app.participantRoster.length
+        text: candidates.length
           ? "Não há participantes disponíveis para alocação neste evento."
           : "Cadastre uma pessoa em Participantes ou envie um convite em Avisos.",
         confirmButtonText: "Entendi",
@@ -487,8 +498,8 @@ export class TeamComponent {
         };
       },
     });
-    if (!result.isConfirmed || !result.value) return;
-    this.operationsApi.addParticipant(this.app.selected.id, {
+    if (!result.isConfirmed || !result.value || this.app.selected?.id !== eventId) return;
+    this.operationsApi.addParticipant(eventId, {
           ...result.value,
           functionId: result.value.functionId || undefined,
         })

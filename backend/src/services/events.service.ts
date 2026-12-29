@@ -66,6 +66,12 @@ import {
   prepareWhatsAppInvitation,
 } from "./whatsapp-invitations.service";
 
+function teamContact({ id, name, email, phone, cpf }: {
+  id: string; name: string; email: string; phone: string | null; cpf: string | null;
+}) {
+  return { id, name, email, phone, cpf };
+}
+
 @Injectable()
 export class EventsService {
   constructor(
@@ -188,7 +194,7 @@ export class EventsService {
             ...p,
             attendance: p.attendance === "FALTOU" ? "FALTOU" : "PRESENTE",
             paymentSnapshot: isCoordinator ? p.paymentSnapshot : undefined,
-            user: isCoordinator ? p.user : { id: p.user.id, name: p.user.name },
+            user: isCoordinator ? p.user : teamContact(p.user),
           };
         }),
       };
@@ -257,13 +263,7 @@ export class EventsService {
   }
 
   async setCoordinatorSpace(actor: SessionUser, id: string, b: any) {
-    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
-    const event = await eventsRepository.findFirstEventForSetCoordinatorSpace(
-      this.db,
-      id,
-      actor.sub,
-    );
-    if (!event) throw new ForbiddenException("Acesso negado ao evento");
+    await this.api.scoped(actor, id);
     const space = await venuesRepository.findFirstSpaceForSetCoordinatorSpace(this.db, b, id);
     if (!space) throw new BadRequestException("Selecione uma sala de coordenação deste evento");
     return eventsRepository.updateEventForSetCoordinatorSpace(this.db, id, space);
@@ -847,10 +847,14 @@ export class EventsService {
     return { expiresAt };
   }
 
+  async teamCandidates(actor: SessionUser, id: string) {
+    const event = await this.api.scoped(actor, id);
+    return teamRepository.teamCandidates(this.db, event.coordinatorId);
+  }
+
   async addParticipant(actor: SessionUser, id: string, b: any) {
-    await this.api.scoped(actor, id);
-    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
-    const user = await eventsRepository.findFirstUserForAddParticipant(this.db, b, actor.sub);
+    const event = await this.api.scoped(actor, id);
+    const user = await eventsRepository.findFirstUserForAddParticipant(this.db, b, event.coordinatorId);
     if (!user)
       throw new ForbiddenException("O participante não está na sua lista de participantes");
     return this.db.$transaction(tx => teamRepository.ensureParticipation(tx, id, user.id));
@@ -858,11 +862,10 @@ export class EventsService {
 
   async createParticipant(actor: SessionUser, id: string, d: AssignEventParticipantDto) {
     const event = await this.api.scoped(actor, id);
-    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const user = await eventsRepository.findFirstUserForCreateParticipant(
       this.db,
       d,
-      actor.sub,
+      event.coordinatorId,
       id,
     );
     if (!user)
@@ -909,7 +912,7 @@ export class EventsService {
       return { participation, assignment };
     });
     return {
-      user,
+      user: event.coordinatorId === actor.sub ? user : teamContact(user),
       participation: {
         ...result.participation,
         assignments: [result.assignment],
@@ -918,9 +921,7 @@ export class EventsService {
   }
 
   async addAssistant(actor: SessionUser, id: string, b: any) {
-    const event = await eventsRepository.findFirstEventForAddAssistant(this.db, id, actor.sub);
-    if (!event)
-      throw new ForbiddenException("Somente o coordenador responsável pode designar assistentes");
+    const event = await this.api.scoped(actor, id);
     const participation = await teamRepository.findParticipationForAddAssistant(this.db, id, b);
     if (!participation)
       throw new BadRequestException(
@@ -947,11 +948,7 @@ export class EventsService {
   }
 
   async setAssistantFloor(actor: SessionUser, id: string, userId: string, b: any) {
-    const event = await eventsRepository.findFirstEventForSetAssistantFloor(this.db, id, actor.sub);
-    if (!event)
-      throw new ForbiddenException(
-        "Somente o coordenador responsável pode alterar o andar dos assistentes",
-      );
+    await this.api.scoped(actor, id);
     const participation = await teamRepository.findParticipationForSetAssistantFloor(
       this.db,
       id,
@@ -979,16 +976,13 @@ export class EventsService {
   }
 
   async removeAssistant(actor: SessionUser, id: string, userId: string) {
-    const event = await eventsRepository.findFirstEventForRemoveAssistant(this.db, id, actor.sub);
-    if (!event)
-      throw new ForbiddenException("Somente o coordenador responsável pode remover assistentes");
+    await this.api.scoped(actor, id);
     await teamRepository.deleteManyEventAssistantForRemoveAssistant(this.db, id, userId);
     return { userId };
   }
 
   async retryCredentials(actor: SessionUser, id: string, userId: string) {
     await this.api.scoped(actor, id);
-    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const p = await teamRepository.findParticipationForRetryCredentials(this.db, id, userId);
     if (!p || p.user.role !== "PARTICIPANTE")
       throw new BadRequestException("Participante não está vinculado a este evento");
@@ -1011,7 +1005,6 @@ export class EventsService {
     d: UpdateEventParticipantDto,
   ) {
     const event = await this.api.scoped(actor, id);
-    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const participation = await teamRepository.findParticipationForUpdateParticipant(
       this.db,
       id,
@@ -1052,14 +1045,19 @@ export class EventsService {
         "A função selecionada não é compatível com o tipo do ambiente.",
       );
     if (!assistant && !absent) await this.ensureNoScheduleConflict(event, userId);
-    const pix = participantPixDetails(d.pixKey, d.pixKeyType);
-    await protectSharedParticipant(this.db, actor.sub, userId, {
+    const owner = event.coordinatorId === actor.sub;
+    const pix = owner ? participantPixDetails(d.pixKey, d.pixKeyType) : {
+      pixKey: participation.user.pixKey,
+      pixKeyType: participation.user.pixKeyType,
+    };
+    const membership = { ...participation, user: { cpf: participation.user.cpf } };
+    await protectSharedParticipant(this.db, event.coordinatorId, userId, {
       name: d.name.trim(), email, cpf, phone: requireWhatsApp(d.phone), ...pix,
     });
     if (absent) {
       const user = await eventsRepository.updateParticipantAccount(this.db, userId, d, email, cpf, pix);
       const { id: accountId, name, phone, pixKey, pixKeyType } = user;
-      return { user: { id: accountId, name, email, cpf, phone, pixKey, pixKeyType }, participation };
+      return { user: { id: accountId, name, email, cpf, phone, ...(owner ? { pixKey, pixKeyType } : {}) }, participation: membership };
     }
     if (assistant) {
       const floorSelection = await resolveAssistantFloorSelection(this.db, id, d);
@@ -1083,10 +1081,9 @@ export class EventsService {
           email: user.email,
           cpf: user.cpf,
           phone: user.phone,
-          pixKey: user.pixKey,
-          pixKeyType: user.pixKeyType,
+          ...(owner ? { pixKey: user.pixKey, pixKeyType: user.pixKeyType } : {}),
         },
-        participation: { ...participation, assignments: [] },
+        participation: { ...membership, assignments: [] },
       };
     }
     const additionalPay = parseAssignmentAdditionalPay(space, d);
@@ -1123,16 +1120,14 @@ export class EventsService {
         name: result.user.name,
         email: result.user.email,
         phone: result.user.phone,
-        pixKey: result.user.pixKey,
-        pixKeyType: result.user.pixKeyType,
+        ...(owner ? { pixKey: result.user.pixKey, pixKeyType: result.user.pixKeyType } : {}),
       },
-      participation: { ...participation, assignments },
+      participation: { ...membership, assignments },
     };
   }
 
   async deleteParticipant(actor: SessionUser, id: string, userId: string) {
     await this.api.scoped(actor, id);
-    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const participation = await teamRepository.findParticipationForDeleteParticipant(
       this.db,
       id,
@@ -1148,7 +1143,6 @@ export class EventsService {
 
   async unassign(actor: SessionUser, id: string, userId: string) {
     await this.api.scoped(actor, id);
-    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const participation = await teamRepository.findParticipationForUnassign(this.db, id, userId);
     if (!participation)
       throw new BadRequestException("Participante não está vinculado a este evento");
@@ -1158,7 +1152,6 @@ export class EventsService {
 
   async unassignAssignment(actor: SessionUser, id: string, assignmentId: string) {
     await this.api.scoped(actor, id);
-    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const assignment = await teamRepository.findFirstAssignmentForUnassignAssignment(
       this.db,
       assignmentId,

@@ -190,17 +190,6 @@ export function updateEvent(
   }).then(({ funding, ...event }) => ({ ...event, managementBudget: funding?.managementBudget ?? null }));
 }
 
-export function findFirstEventForSetCoordinatorSpace(
-  db: Prisma.TransactionClient,
-  id: string,
-  actorId: string,
-) {
-  return db.event.findFirst({
-    where: { id, coordinatorId: actorId },
-    select: { id: true },
-  });
-}
-
 export function updateEventForSetCoordinatorSpace(
   db: Prisma.TransactionClient,
   id: string,
@@ -337,36 +326,6 @@ export function findFirstUserForCreateParticipant(
       pixKey: true,
       pixKeyType: true,
     },
-  });
-}
-
-export function findFirstEventForAddAssistant(
-  db: Prisma.TransactionClient,
-  id: string,
-  actorId: string,
-) {
-  return db.event.findFirst({
-    where: { id, coordinatorId: actorId },
-  });
-}
-
-export function findFirstEventForSetAssistantFloor(
-  db: Prisma.TransactionClient,
-  id: string,
-  actorId: string,
-) {
-  return db.event.findFirst({
-    where: { id, coordinatorId: actorId },
-  });
-}
-
-export function findFirstEventForRemoveAssistant(
-  db: Prisma.TransactionClient,
-  id: string,
-  actorId: string,
-) {
-  return db.event.findFirst({
-    where: { id, coordinatorId: actorId },
   });
 }
 

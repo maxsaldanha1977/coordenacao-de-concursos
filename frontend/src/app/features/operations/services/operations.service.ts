@@ -29,6 +29,12 @@ export class OperationsService {
     return this.http.post(`${environment.apiUrl}/events/${eventId}/participant-invitations`, body, authenticated());
   }
 
+  teamCandidates(eventId: string) {
+    return this.http.get<{ id: string; name: string; email: string }[]>(
+      `${environment.apiUrl}/events/${eventId}/team-candidates`, authenticated(),
+    );
+  }
+
   addParticipant(eventId: string, body: unknown) {
     return this.http.post<any>(`${environment.apiUrl}/events/${eventId}/participants`, body, authenticated());
   }

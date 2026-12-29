@@ -11,7 +11,7 @@
               }}
               {{ app.selected.participations?.length === 1 ? 'membro' : 'membros' }}</mat-panel-description>
       </mat-expansion-panel-header>
-      <div class="record-actions" role="group" aria-label="Ações da equipe" *ngIf="app.user?.role === 'COORDENADOR'">
+      <div class="record-actions" role="group" aria-label="Ações da equipe" *ngIf="app.canManageSelectedEvent">
         <button mat-icon-button class="action-icon-button add-icon-action" type="button" aria-label="Adicionar membro à equipe" matTooltip="Adicionar membro à equipe" matTooltipPosition="above" (click)="addParticipant()"><mat-icon>person_add</mat-icon></button>
       </div>
     </div>
@@ -26,8 +26,8 @@
       </aside>
     }
     <div class="team-allocation-section">
-      @let isCoordinator = app.user?.role === 'COORDENADOR';
-      @let representatives = isCoordinator ? (app.selected.boardMembers || []) : [];
+      @let canManageTeam = app.canManageSelectedEvent;
+      @let representatives = canManageTeam ? (app.selected.boardMembers || []) : [];
       @let assistants = app.selected.assistants || [];
       @let coordinationCount = representatives.length + assistants.length + 1;
       <mat-expansion-panel class="event-panel coordination-team">
@@ -39,7 +39,7 @@
             {{ coordinationCount }} {{ coordinationCount === 1 ? 'membro' : 'membros' }}
           </mat-panel-description>
         </mat-expansion-panel-header>
-        @if (isCoordinator) {
+        @if (canManageTeam) {
           <section>
             <h4><mat-icon class="title-icon" aria-hidden="true" fontIcon="business_center" />Representantes da banca</h4>
             @if (representatives.length) {
@@ -65,12 +65,12 @@
               <div class="assistant-card-header">
                 <strong class="assistant-card-name">
                   <mat-icon aria-hidden="true">account_circle</mat-icon>
-                  {{ app.selected.coordinator?.name || (isCoordinator ? app.user?.name : null) || "Não informado" }}
+                  {{ app.selected.coordinator?.name || (app.user?.role === 'COORDENADOR' ? app.user?.name : null) || "Não informado" }}
                 </strong>
                 <button
                   mat-button
                   type="button"
-                  *ngIf="isCoordinator"
+                  *ngIf="canManageTeam"
                   class="secondary-action"
                   (click)="selectCoordinatorRoom()"
                 >
@@ -82,7 +82,7 @@
                 <mat-icon aria-hidden="true">meeting_room</mat-icon>
                 <span>{{ app.coordinatorRoomLabel() }}</span>
               </div>
-              <small *ngIf="isCoordinator && !app.coordinatorRoomSpaces.length">
+              <small *ngIf="canManageTeam && !app.coordinatorRoomSpaces.length">
                 Cadastre uma sala de coordenação para definir o local do coordenador.
               </small>
             </li>
@@ -98,7 +98,7 @@
                     <mat-icon aria-hidden="true">account_circle</mat-icon>
                     {{ assistant.user?.name || "Assistente" }}
                   </strong>
-                  <div *ngIf="isCoordinator" class="record-actions"
+                  <div *ngIf="canManageTeam" class="record-actions"
                     role="group" [attr.aria-label]="'Ações de ' + (assistant.user?.name || 'assistente')">
                     <button *ngIf="!isAbsent(assistant.userId)" mat-button type="button" class="secondary-action" (click)="selectAssistantFloor(assistant)">
                       <mat-icon aria-hidden="true">edit_location_alt</mat-icon>
@@ -172,7 +172,7 @@
                           </div>
                           <span class="space-assignee-row" *ngFor="let p of app.participantsAtSpace(s)">
                             <small class="space-assignees">{{ p.name }} · {{ p.function }}{{ p.arrivalTime ? " · Chegada " + app.formatBrazilianTime(p.arrivalTime) : "" }}<ng-container *ngIf="p.additionalTime && p.additionalPayAmount > 0"> · Tempo adicional (+{{ p.additionalPayAmount | currency: "BRL" }})</ng-container></small>
-                            <button mat-button type="button" *ngIf="app.user?.role === 'COORDENADOR'" class="danger-icon space-unassign-button" [disabled]="app.unassigningAssignmentId === (p.assignmentId || p.userId)" [attr.aria-label]="'Desalocar ' + p.name" (pointerdown)="app.unassignOnPointerDown($event, p)" (click)="app.unassignOnClick($event, p)"><mat-icon>person_off</mat-icon><span>{{ app.unassigningAssignmentId === (p.assignmentId || p.userId) ? "Desalocando…" : "Desalocar" }}</span></button>
+                            <button mat-button type="button" *ngIf="app.canManageSelectedEvent" class="danger-icon space-unassign-button" [disabled]="app.unassigningAssignmentId === (p.assignmentId || p.userId)" [attr.aria-label]="'Desalocar ' + p.name" (pointerdown)="app.unassignOnPointerDown($event, p)" (click)="app.unassignOnClick($event, p)"><mat-icon>person_off</mat-icon><span>{{ app.unassigningAssignmentId === (p.assignmentId || p.userId) ? "Desalocando…" : "Desalocar" }}</span></button>
                           </span>
                         </div>
                       </div>
@@ -322,7 +322,7 @@
             <button
               mat-icon-button
               type="button"
-              *ngIf="app.user?.role === 'COORDENADOR'"
+              *ngIf="app.canManageSelectedEvent"
               class="action-icon-button edit-icon-action"
               aria-label="Exportar lista da equipe para assinatura"
               matTooltip="Exportar lista para assinatura"
@@ -397,7 +397,7 @@
               </button>
             </div>
             <div class="member-actions" role="group" aria-label="Ações do membro da equipe"
-              *ngIf="app.user?.role === 'COORDENADOR'">
+              *ngIf="app.canManageSelectedEvent">
               <button
                 mat-icon-button
                 type="button"
@@ -434,7 +434,7 @@
                 <mat-icon>delete</mat-icon>
               </button>
               <button
-                *ngIf="p.user?.deletionRequestedAt"
+                *ngIf="app.user?.role === 'COORDENADOR' && p.user?.deletionRequestedAt"
                 mat-icon-button
                 type="button"
                 class="action-icon-button danger-icon"
@@ -452,7 +452,7 @@
           class="participant-edit-form"
           *ngIf="
             app.editingParticipantId === p.userId &&
-            app.user?.role === 'COORDENADOR'
+            app.canManageSelectedEvent
           "
           (ngSubmit)="saveParticipant(p)"
         >
@@ -556,7 +556,7 @@
           class="participant-body"
           *ngIf="app.editingParticipantId !== p.userId"
         >
-          @if (app.user?.role === 'COORDENADOR') {
+          @if (app.canManageSelectedEvent) {
             <section>
               <h3 class="roster-section-title"><mat-icon class="title-icon" aria-hidden="true" fontIcon="contact_phone" />Contato</h3>
               <div class="participant-info-grid">

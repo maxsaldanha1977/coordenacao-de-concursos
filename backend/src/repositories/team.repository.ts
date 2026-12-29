@@ -414,6 +414,14 @@ export function findEventAssistantForRetryCredentials(
   });
 }
 
+export function teamCandidates(db: Prisma.TransactionClient, coordinatorId: string) {
+  return db.user.findMany({
+    where: { role: "PARTICIPANTE", participantRosters: { some: { coordinatorId } } },
+    select: { id: true, name: true, email: true },
+    orderBy: { name: "asc" },
+  });
+}
+
 export function findParticipationForUpdateParticipant(
   db: Prisma.TransactionClient,
   id: string,
@@ -421,7 +429,7 @@ export function findParticipationForUpdateParticipant(
 ) {
   return db.participation.findUnique({
     where: { eventId_userId: { eventId: id, userId } },
-    include: { assignments: true, user: { select: { cpf: true } } },
+    include: { assignments: true, user: { select: { cpf: true, pixKey: true, pixKeyType: true } } },
   });
 }
 
