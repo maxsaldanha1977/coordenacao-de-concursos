@@ -1,9 +1,10 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, inject, input, signal } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatIconModule } from "@angular/material/icon";
 import { catchError, EMPTY, firstValueFrom, fromEvent, merge, startWith, Subject, switchMap, timer } from "rxjs";
 import Swal from "sweetalert2";
+import { alertStorageKey, clearReadRooms, roomKey, visibleCountAlerts, type ReadState } from "../models/count-alert-read";
 import { OperationsService } from "../services/operations.service";
 import type { CountAlert, CountRecipient } from "../models/room-counts";
 
@@ -17,7 +18,11 @@ import type { CountAlert, CountRecipient } from "../models/room-counts";
 export class CountAlertsComponent {
   private readonly api = inject(OperationsService);
   private readonly reload = new Subject<void>();
-  readonly alerts = signal<CountAlert[]>([]);
+  readonly coordinatorId = input.required<string>();
+  private readonly alerts = signal<CountAlert[]>([]);
+  private readonly readState = signal<ReadState>({});
+  readonly visibleAlerts = computed(() => visibleCountAlerts(this.alerts(), this.readState()));
+  readonly storageError = signal(false);
   readonly sending = signal<string | null>(null);
   readonly unavailable = signal(false);
 
@@ -34,6 +39,37 @@ export class CountAlertsComponent {
       this.unavailable.set(false);
       this.alerts.set(alerts);
     });
+  }
+
+  ngOnInit() {
+    try {
+      const stored = localStorage.getItem(alertStorageKey(this.coordinatorId()));
+      if (stored) this.readState.set(JSON.parse(stored) ?? {});
+    } catch {
+      this.storageError.set(true);
+    }
+  }
+
+  private saveState(state: ReadState) {
+    this.readState.set(state);
+    try {
+      localStorage.setItem(alertStorageKey(this.coordinatorId()), JSON.stringify(state));
+      this.storageError.set(false);
+    } catch {
+      this.storageError.set(true);
+    }
+  }
+
+  toggleRead(eventId: string, room: CountAlert["roomAlerts"][number] & { read: boolean }) {
+    const state = { ...this.readState() };
+    const key = roomKey(eventId, room);
+    if (room.read) delete state[key];
+    else state[key] = { version: room.countsRegisteredAt, cleared: false };
+    this.saveState(state);
+  }
+
+  clearRead(alert: CountAlert) {
+    this.saveState(clearReadRooms(alert, this.readState()));
   }
 
   async send(alert: CountAlert, recipient: CountRecipient) {

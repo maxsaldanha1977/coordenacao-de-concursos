@@ -29,3 +29,12 @@ article {
   ul { margin: 6px 0 0; }
 }
 time { margin-inline-start: 8px; font-size: .875rem; }
+.room-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+article.read { background: transparent; }
+.secondary-action:disabled { opacity: .6; cursor: default; }
