@@ -1,0 +1,16 @@
+:host { display: contents; }
+.count-alert {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--color-selected);
+  border: 1px solid var(--color-divider);
+  border-inline-start: 4px solid var(--color-action);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+h3, ul, .actions, button { display: flex; align-items: center; gap: 8px; }
+h3 { font-size: 1rem; margin: 0 0 8px; color: var(--color-action); }
+ul, .actions { flex-wrap: wrap; }
+ul { list-style: none; padding: 0; margin: 12px 0; column-gap: 20px; }
+button { max-width: 100%; white-space: normal; height: auto; }
+mat-icon { flex-shrink: 0; }

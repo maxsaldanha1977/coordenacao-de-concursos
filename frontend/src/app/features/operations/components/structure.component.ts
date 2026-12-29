@@ -747,7 +747,7 @@ export class StructureComponent {
     const result = await Swal.fire<any>({
       title: `Registrar Quantitativo - ${this.app.escapePopupHtml(floor.name)}`,
       html: `<p class="room-count-hint">Presentes + ausentes devem somar o total inicial da sala. Total final = total inicial + inclusões − transferências.</p>
-        <p class="room-count-hint">Ao registrar todas as salas do evento, o sistema gera um PDF com os totais.</p>
+        <p class="room-count-hint">Quando todas as salas estiverem registradas, o coordenador poderá enviar os totais à banca pelo alerta na tela.</p>
         <div class="room-count-table-wrap">
           <table class="room-count-table">
             <thead>
@@ -830,24 +830,7 @@ export class StructureComponent {
           }
           this.app.selected.venues = [...this.app.selected.venues];
           this.app.refreshSelectedEvent();
-          const alert = countReportAlert(report);
-          const pdf = report.status === "ready" ? report.pdf : undefined;
-          if (!pdf) {
-            void Swal.fire({ ...alert, confirmButtonText: "OK" });
-            return;
-          }
-          const link = document.createElement("a");
-          link.href = `data:application/pdf;base64,${pdf}`;
-          link.download = `relatorio-presenca-${Date.now()}.pdf`;
-          link.click();
-          void Swal.fire({
-            ...alert,
-            confirmButtonText: "OK",
-            showDenyButton: true,
-            denyButtonText: "Baixar PDF",
-            denyButtonColor: "#006e69",
-            preDeny: () => { link.click(); return false; },
-          });
+          void Swal.fire({ ...countReportAlert(report), confirmButtonText: "OK" });
         },
         error: (error) =>
           this.app.showError(

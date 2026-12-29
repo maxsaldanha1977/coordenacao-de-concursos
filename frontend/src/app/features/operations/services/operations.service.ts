@@ -1,4 +1,5 @@
-import type { CountReport } from "../models/room-counts";
+import { Subject, tap } from "rxjs";
+import type { CountReport, CountAlert, CountRecipient } from "../models/room-counts";
 import type { CoordinationPhase, StepSettings } from "../models/coordination";
 import { Injectable, inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
@@ -83,11 +84,22 @@ export class OperationsService {
     return this.http.put<any>(`${environment.apiUrl}/events/${eventId}/coordinator-space`, body, authenticated());
   }
 
+  private readonly refreshCounts = new Subject<void>();
+  readonly countChanges = this.refreshCounts.asObservable();
+
+  countAlerts() {
+    return this.http.get<CountAlert[]>(`${environment.apiUrl}/events/count-alerts`, authenticated({ background: true }));
+  }
+
+  sendCountReport(eventId: string, { userId, version }: CountRecipient) {
+    return this.http.post(`${environment.apiUrl}/events/${eventId}/count-reports`, { userId, version }, authenticated());
+  }
+
   registerFloorRoomStudentCounts(eventId: string, floorId: string, body: { rooms: unknown[] }) {
     return this.http.put<{ rooms: any[]; report: CountReport }>(
       `${environment.apiUrl}/events/${eventId}/floors/${floorId}/student-counts`,
       { ...body, includeReport: true }, authenticated(),
-    );
+    ).pipe(tap(() => this.refreshCounts.next()));
   }
 
   saveSpace(eventId: string, floorId: string, spaceId: string, body: unknown) {

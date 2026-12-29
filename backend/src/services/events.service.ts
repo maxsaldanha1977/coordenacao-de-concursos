@@ -6,7 +6,8 @@ import { parseRpaSplit } from "../utils/rpa-split";
 import { paymentSnapshot } from "../utils/payment";
 import { hasFinancialHistory, lockMembership, recordPayment, removeMembership } from "../repositories/event-history.repository";
 import { invitationMessage, noticeFields, noticeMessages } from "../utils/notices";
-import { previewCountReport } from "./count-report.service";
+import type { SendCountReportDto } from "../models/team.dto";
+import { listCountAlerts, deliverCountReport, previewCountReport } from "./count-report.service";
 import { actionResults, presentStep } from "../utils/coordination-actions";
 import * as coordination from "../repositories/coordination.repository";
 import type { SessionUser } from "../models/session.model";
@@ -618,6 +619,16 @@ export class EventsService {
       }
       return updated;
     });
+  }
+
+  async countAlerts(actor: SessionUser) {
+    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
+    return listCountAlerts(this.db, actor.sub);
+  }
+
+  async sendCountReport(actor: SessionUser, id: string, body: SendCountReportDto) {
+    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
+    return deliverCountReport(this.db, actor.sub, id, body);
   }
 
   async updateFloorRoomStudentCounts(actor: SessionUser, id: string, floorId: string, b: any) {

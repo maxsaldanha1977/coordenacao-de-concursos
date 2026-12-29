@@ -13,6 +13,11 @@ import {
   IsInt, IsIn, Max,
 } from "class-validator";
 
+export class SendCountReportDto {
+  @IsString() @Matches(/^\S+$/) @MaxLength(100) userId!: string;
+  @IsString() @Matches(/^[a-f0-9]{64}$/) version!: string;
+}
+
 export class ConfirmEventInvitationDto {
   @IsString()
   @Matches(/^[A-Za-z0-9_-]{43}$/)

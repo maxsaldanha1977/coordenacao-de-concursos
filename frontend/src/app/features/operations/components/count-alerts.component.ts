@@ -1,0 +1,60 @@
+import { Component, inject, signal } from "@angular/core";
+import { DatePipe } from "@angular/common";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { MatIconModule } from "@angular/material/icon";
+import { catchError, EMPTY, firstValueFrom, fromEvent, merge, startWith, Subject, switchMap, timer } from "rxjs";
+import Swal from "sweetalert2";
+import { OperationsService } from "../services/operations.service";
+import type { CountAlert, CountRecipient } from "../models/room-counts";
+
+@Component({
+  selector: "app-count-alerts",
+  standalone: true,
+  imports: [DatePipe, MatIconModule],
+  templateUrl: "./count-alerts.component.html",
+  styleUrl: "./count-alerts.component.scss",
+})
+export class CountAlertsComponent {
+  private readonly api = inject(OperationsService);
+  private readonly reload = new Subject<void>();
+  readonly alerts = signal<CountAlert[]>([]);
+  readonly sending = signal<string | null>(null);
+  readonly unavailable = signal(false);
+
+  constructor() {
+    fromEvent(document, "visibilitychange").pipe(
+      startWith(null),
+      switchMap(() => document.hidden ? EMPTY : merge(timer(0, 15000), this.api.countChanges, this.reload)),
+      switchMap(() => this.api.countAlerts().pipe(catchError(() => {
+        this.unavailable.set(true);
+        return EMPTY;
+      }))),
+      takeUntilDestroyed(),
+    ).subscribe(alerts => {
+      this.unavailable.set(false);
+      this.alerts.set(alerts);
+    });
+  }
+
+  async send(alert: CountAlert, recipient: CountRecipient) {
+    if (this.sending()) return;
+    const { isConfirmed } = await Swal.fire({
+      title: "Enviar quantitativo pelo WhatsApp?",
+      text: `Enviar os totais de ${alert.name} para ${recipient.name}?`,
+      icon: "question", showCancelButton: true, focusCancel: true,
+      confirmButtonText: "Enviar", cancelButtonText: "Cancelar",
+    });
+    if (!isConfirmed) return;
+    this.sending.set(recipient.version);
+    try {
+      await firstValueFrom(this.api.sendCountReport(alert.eventId, recipient));
+      void Swal.fire({ icon: "success", title: "Quantitativo enviado", text: `Destinatário: ${recipient.name}` });
+    } catch (error: any) {
+      void Swal.fire({ icon: "error", title: "Envio não confirmado",
+        text: error?.error?.message || "Confira a conexão do WhatsApp e tente novamente." });
+    } finally {
+      this.sending.set(null);
+      this.reload.next();
+    }
+  }
+}

@@ -3,6 +3,8 @@ import { Get, Post, Put, Delete } from "@nestjs/common";
 export const eventsRoutes = {
   base: "events",
   organizers: Get("organizers"),
+  countAlerts: Get("count-alerts"),
+  sendCountReport: Post(":id/count-reports"),
   list: Get(),
   create: Post(),
   addExpense: Post(":id/expenses"),

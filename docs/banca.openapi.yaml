@@ -123,6 +123,70 @@ paths:
           description: Acesso exclusivo do coordenador
         '404':
           description: Conta não encontrada, compartilhada ou de outra coordenação
+  /events/count-alerts:
+    get:
+      summary: Consultar quantitativos concluídos com envio pendente
+      description: Restrito ao coordenador dos eventos. Retorna os totais e as versões por destinatário. A consulta não envia mensagens.
+      responses:
+        '200':
+          description: Alertas disponíveis para a coordenação
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    eventId: { type: string }
+                    name: { type: string }
+                    date: { type: string, format: date-time, nullable: true }
+                    missingContact: { type: boolean }
+                    totals:
+                      type: object
+                      properties:
+                        studentsPresent: { type: integer }
+                        studentsAbsent: { type: integer }
+                        studentsTransferred: { type: integer }
+                        studentsIncluded: { type: integer }
+                    recipients:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          userId: { type: string }
+                          name: { type: string }
+                          version: { type: string }
+        '403':
+          description: Acesso exclusivo do coordenador
+  /events/{id}/count-reports:
+    post:
+      summary: Enviar totais pelo WhatsApp ao representante selecionado pelo coordenador
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, version]
+              properties:
+                userId: { type: string }
+                version: { type: string, pattern: '^[a-f0-9]{64}$' }
+      responses:
+        '201':
+          description: Envio confirmado
+        '400':
+          description: Dados inválidos ou número de envio não configurado
+        '403':
+          description: Somente o coordenador responsável pode enviar
+        '409':
+          description: Envio em andamento, destinatário indisponível ou versão desatualizada
+        '503':
+          description: WhatsApp indisponível ou envio não confirmado
   /banca/events:
     get:
       summary: Consultar relatórios dos eventos vinculados

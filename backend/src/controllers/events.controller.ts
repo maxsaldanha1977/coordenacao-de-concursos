@@ -1,5 +1,6 @@
 import type { AuthenticatedRequest } from "../models/session.model";
 import {
+  SendCountReportDto,
   AssignEventParticipantDto,
   UpdateEventParticipantDto,
   ChecklistItemDto,
@@ -23,6 +24,16 @@ export class EventsController {
   @eventsRoutes.organizers
   async organizers(@Req() r: AuthenticatedRequest) {
     return this.service.organizers(r.user);
+  }
+
+  @eventsRoutes.countAlerts
+  countAlerts(@Req() r: AuthenticatedRequest) {
+    return this.service.countAlerts(r.user);
+  }
+
+  @eventsRoutes.sendCountReport
+  sendCountReport(@Req() r: AuthenticatedRequest, @Param("id") id: string, @Body() body: SendCountReportDto) {
+    return this.service.sendCountReport(r.user, id, body);
   }
 
   @eventsRoutes.list async list(@Req() r: AuthenticatedRequest) {

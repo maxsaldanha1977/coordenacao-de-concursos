@@ -125,17 +125,50 @@ export function deleteManyEventBoardMemberForRemove(
   return db.eventBoardMember.deleteMany({ where: { eventId, userId } });
 }
 
-export function findCountReportData(db: Prisma.TransactionClient, eventId: string) {
-  return db.event.findUniqueOrThrow({
-    where: { id: eventId },
+const countSpaces = {
+  venues: { select: { floors: { select: { spaces: {
+    where: { type: "SALA" },
     select: {
-      venues: { select: { floors: { select: { spaces: {
-        where: { type: "SALA" },
-        select: {
-          countsRegisteredAt: true, studentCapacity: true, studentsPresent: true, studentsAbsent: true,
-          studentsIncluded: true, studentsTransferred: true,
-        },
-      } } } } },
+      countsRegisteredAt: true, studentCapacity: true, studentsPresent: true, studentsAbsent: true,
+      studentsIncluded: true, studentsTransferred: true,
+    },
+  } } } } },
+} satisfies Prisma.EventSelect;
+
+export function findCountReportData(db: Prisma.TransactionClient, eventId: string) {
+  return db.event.findUniqueOrThrow({ where: { id: eventId }, select: countSpaces });
+}
+
+export function coordinatorCountReports(db: Prisma.TransactionClient, coordinatorId: string, eventId?: string) {
+  return db.event.findMany({
+    where: {
+      coordinatorId, id: eventId,
+      venues: { some: { floors: { some: { spaces: { some: { type: "SALA", countsRegisteredAt: { not: null } } } } } } },
+    },
+    orderBy: { date: "desc" },
+    select: {
+      ...countSpaces,
+      id: true, name: true, date: true,
+      coordinator: { select: { name: true, whatsappSenderPhone: true } },
+      countReportState: { select: { delivered: true } },
+      boardMembers: {
+        where: { user: { active: true, role: "RESPONSAVEL_BANCA" } },
+        select: { user: { select: { id: true, name: true, phone: true } } },
+      },
     },
   });
+}
+
+export async function claimReport(db: Prisma.TransactionClient, eventId: string) {
+  await db.countReportState.createMany({ data: [{ eventId }], skipDuplicates: true });
+  const lockedAt = new Date();
+  const lock = await db.countReportState.updateMany({
+    where: { eventId, OR: [{ lockedAt: null }, { lockedAt: { lt: new Date(Date.now() - 60000) } }] },
+    data: { lockedAt },
+  });
+  return lock.count ? lockedAt : null;
+}
+
+export function releaseReport(db: Prisma.TransactionClient, eventId: string, lockedAt: Date, delivered?: Record<string, string>) {
+  return db.countReportState.updateMany({ where: { eventId, lockedAt }, data: { lockedAt: null, delivered } });
 }

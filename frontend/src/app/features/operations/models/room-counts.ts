@@ -61,23 +61,38 @@ export function roomReport(venues: CountVenue[]) {
   return { rows, totals };
 }
 
+export interface CountRecipient {
+  userId: string;
+  name: string;
+  version: string;
+}
+
+export interface CountAlert {
+  eventId: string;
+  name: string;
+  date: string | null;
+  totals: Required<Counts>;
+  recipients: CountRecipient[];
+  missingContact: boolean;
+}
+
 export type CountReport =
   | { status: "pending"; registered: number; rooms: number }
-  | { status: "ready"; pdf: string }
+  | { status: "ready"; totals: Required<Counts> }
   | { status: "unavailable" };
 
 export function countReportAlert(report: CountReport) {
   const title = "Quantitativos registrados";
   if (report.status === "pending") return {
     icon: "info" as const, title,
-    text: `${report.registered} de ${report.rooms} salas registradas. O PDF será gerado quando todas estiverem registradas.`,
+    text: `${report.registered} de ${report.rooms} salas registradas. O alerta da coordenação ficará disponível ao concluir todas as salas.`,
   };
   if (report.status === "unavailable") return {
     icon: "warning" as const, title,
-    text: "Os dados foram salvos, mas não foi possível gerar o PDF. Salve novamente para tentar de novo.",
+    text: "Os dados foram salvos, mas não foi possível conferir os totais. Verifique o registro das salas.",
   };
   return {
     icon: "success" as const, title,
-    text: "Todas as salas foram registradas. O relatório de presença está disponível em PDF.",
+    text: "Todas as salas foram registradas. O coordenador pode revisar os totais e enviá-los à banca pelo alerta na tela.",
   };
 }

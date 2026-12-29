@@ -309,6 +309,9 @@
         </button>
       </div>
 
+      @if (user?.role === 'COORDENADOR' && !coordinatorAccessRestricted && !forcePasswordChange) {
+        <app-count-alerts />
+      }
       <div *ngIf="loadingEvents" class="empty loading-status" role="status">
           <mat-spinner diameter="20" aria-hidden="true"></mat-spinner>
           Carregando eventos…

@@ -86,7 +86,7 @@ A US-011, item 9, exige preservar registros anteriores. A edição atual atualiz
 - **Convite, confirmação antecipada e presença no dia** respondem a perguntas diferentes. Aceitar a oferta não comprova comparecimento.
 - **Pré-cadastro e convite ao evento** podem compartilhar a tela. O primeiro coleta dados e o segundo cria um vínculo após aceite.
 - **Mensalidade e pagamento de equipe** têm pagadores, beneficiários e regras diferentes.
-- **Quantitativo da banca e presença da equipe** medem candidatos e trabalhadores, respectivamente. O registro de todas as salas gera um PDF com os totais do evento.
+- **Quantitativo da banca e presença da equipe** medem candidatos e trabalhadores, respectivamente. Ao concluir todas as salas, o coordenador vê os totais e escolhe o representante da banca para envio manual pelo WhatsApp. O sistema mantém o alerta para destinatários pendentes e volta a exibi-lo quando os totais mudam.
 
 ## Sequência sugerida
 
