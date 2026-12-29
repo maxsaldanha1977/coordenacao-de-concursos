@@ -748,7 +748,7 @@ export class StructureComponent {
     const result = await Swal.fire<any>({
       title: `Registrar Quantitativo - ${this.app.escapePopupHtml(floor.name)}`,
       html: `<p class="room-count-hint">Presentes + ausentes devem somar o total inicial da sala. Total final = total inicial + inclusões − transferências.</p>
-        <p class="room-count-hint">Preencha todos os campos. Informe 0 quando não houver candidatos na categoria. O envio à banca só será liberado após o registro de todas as salas de aplicação do evento.</p>
+        <p class="room-count-hint">Preencha os quatro campos de cada sala que deseja registrar. Use 0 quando necessário e deixe as demais salas em branco. O coordenador recebe um alerta por sala.</p>
         <div class="room-count-table-wrap">
           <table class="room-count-table">
             <thead>
@@ -792,11 +792,14 @@ export class StructureComponent {
       preConfirm: () => {
         const entries: any[] = [];
         for (const space of rooms) {
+          const fields = countFields.map(field => ({
+            field,
+            input: document.getElementById(inputId(space.id, field.key)) as HTMLInputElement | null,
+          }));
+          if (!space.countsRegisteredAt && fields.every(({ input }) => input && !input.value && !input.validity.badInput))
+            continue;
           const counts: Record<string, number> = {};
-          for (const field of countFields) {
-            const input = document.getElementById(
-              inputId(space.id, field.key),
-            ) as HTMLInputElement | null;
+          for (const { field, input } of fields) {
             const value = parseRoomCountInput(input?.value);
             if (value === null || input?.validity.badInput) {
               input?.focus();
@@ -812,7 +815,12 @@ export class StructureComponent {
             Swal.showValidationMessage(`Em ${this.app.escapePopupHtml(space.name)}, ${error}`);
             return false;
           }
-          entries.push({ spaceId: space.id, ...counts });
+          if (!space.countsRegisteredAt || countFields.some(({ key }) => counts[key] !== space[key]))
+            entries.push({ spaceId: space.id, ...counts });
+        }
+        if (!entries.length) {
+          Swal.showValidationMessage("Preencha ou altere os quantitativos de pelo menos uma sala.");
+          return false;
         }
         return entries;
       },

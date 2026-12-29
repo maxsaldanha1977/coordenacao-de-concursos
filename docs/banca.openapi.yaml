@@ -125,8 +125,8 @@ paths:
           description: Conta não encontrada, compartilhada ou de outra coordenação
   /events/count-alerts:
     get:
-      summary: Consultar quantitativos concluídos com envio pendente
-      description: Restrito ao coordenador dos eventos. Retorna os totais e as versões por destinatário. A consulta não envia mensagens.
+      summary: Consultar alertas de quantitativo por sala
+      description: Restrito ao coordenador dos eventos. Cada sala registrada aparece com sua localização e seus quantitativos. Enquanto houver salas pendentes, totals é nulo e recipients é vazio. A consulta não envia mensagens.
       responses:
         '200':
           description: Alertas disponíveis para a coordenação
@@ -141,8 +141,24 @@ paths:
                     name: { type: string }
                     date: { type: string, format: date-time, nullable: true }
                     missingContact: { type: boolean }
+                    roomCount: { type: integer }
+                    roomAlerts:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id: { type: string }
+                          name: { type: string }
+                          location: { type: string }
+                          countsRegisteredAt: { type: string, format: date-time }
+                          studentCapacity: { type: integer }
+                          studentsPresent: { type: integer }
+                          studentsAbsent: { type: integer }
+                          studentsTransferred: { type: integer }
+                          studentsIncluded: { type: integer }
                     totals:
                       type: object
+                      nullable: true
                       properties:
                         studentsPresent: { type: integer }
                         studentsAbsent: { type: integer }

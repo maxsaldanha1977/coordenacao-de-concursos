@@ -55,12 +55,20 @@ export async function listCountAlerts(db: Prisma.TransactionClient, coordinatorI
   const events = await coordinatorCountReports(db, coordinatorId);
   return events.flatMap(event => {
     const summary = summarize(event);
-    if (summary.status !== "ready") return [];
-    const report = pendingReport(event, summary);
-    if (!report) return [];
+    const report = summary.status === "ready" ? pendingReport(event, summary) : null;
+    if (summary.status === "ready" && !report) return [];
+    const roomAlerts = event.venues.flatMap(venue => venue.floors.flatMap(floor =>
+      floor.spaces.filter(hasRoomCounts).map(room => ({
+        ...room,
+        location: [venue.name, floor.building?.name, floor.name].filter(Boolean).join(" · "),
+      })),
+    )).sort((a, b) => Number(b.countsRegisteredAt) - Number(a.countsRegisteredAt));
+    if (!roomAlerts.length) return [];
     return [{
-      eventId: event.id, name: event.name, date: event.date, totals: report.totals, missingContact: report.missingContact,
-      recipients: report.recipients.map(({ userId, name, version }) => ({ userId, name, version })),
+      eventId: event.id, name: event.name, date: event.date,
+      roomAlerts, roomCount: summary.status === "pending" ? summary.rooms : roomAlerts.length,
+      totals: report?.totals ?? null, missingContact: report?.missingContact ?? false,
+      recipients: report?.recipients.map(({ userId, name, version }) => ({ userId, name, version })) ?? [],
     }];
   });
 }

@@ -77,7 +77,11 @@ export interface CountAlert {
   eventId: string;
   name: string;
   date: string | null;
-  totals: Required<Counts>;
+  roomCount: number;
+  roomAlerts: (Required<Counts> & {
+    id: string; name: string; location: string; countsRegisteredAt: string;
+  })[];
+  totals: Required<Counts> | null;
   recipients: CountRecipient[];
   missingContact: boolean;
 }
@@ -91,7 +95,7 @@ export function countReportAlert(report: CountReport) {
   const title = "Quantitativos registrados";
   if (report.status === "pending") return {
     icon: "info" as const, title,
-    text: `${report.registered} de ${report.rooms} salas registradas. O alerta da coordenação ficará disponível ao concluir todas as salas.`,
+    text: `${report.registered} de ${report.rooms} salas registradas. O coordenador recebe um alerta por sala. O envio à banca aguarda as demais salas.`,
   };
   if (report.status === "unavailable") return {
     icon: "warning" as const, title,

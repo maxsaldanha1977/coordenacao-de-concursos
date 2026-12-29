@@ -6,9 +6,9 @@ const { EventsService } = require("../dist/services/events.service");
 const zero = { studentCapacity: 0, studentsPresent: 0, studentsAbsent: 0, studentsIncluded: 0, studentsTransferred: 0 };
 function database(lastRoom) {
   return { event: { findUniqueOrThrow: jest.fn().mockResolvedValue({
-    venues: [{ floors: [
-      { spaces: [{ ...zero, countsRegisteredAt: new Date(), studentCapacity: 23, studentsPresent: 20, studentsAbsent: 3 }] },
-      { spaces: [lastRoom] },
+    venues: [{ name: "Escola", floors: [
+      { name: "Térreo", spaces: [{ ...zero, id: "s1", name: "Sala 1", countsRegisteredAt: new Date(), studentCapacity: 23, studentsPresent: 20, studentsAbsent: 3 }] },
+      { name: "Andar 1", spaces: [lastRoom] },
     ] }],
   }) } };
 }
@@ -17,12 +17,12 @@ test.each([
   zero,
   { ...zero, studentCapacity: 5, studentsPresent: 5 },
   { ...zero, countsRegisteredAt: new Date(), studentCapacity: 10, studentsPresent: 11 },
-])("aguarda o registro válido da última sala para liberar o alerta", async room => {
+])("aguarda o registro válido da última sala para liberar os totais", async room => {
   expect(await previewCountReport(database(room), "event")).toEqual({ status: "pending", registered: 1, rooms: 2 });
 });
 
 function fixture() {
-  const room = { ...zero, countsRegisteredAt: new Date() };
+  const room = { ...zero, id: "s2", name: "Sala 2", countsRegisteredAt: new Date() };
   const db = database(room);
   const state = { delivered: {} };
   const event = {
@@ -94,13 +94,15 @@ test("sem contato ou com falha de envio o alerta permanece", async () => {
   expect((await listCountAlerts(db, "coord"))[0]).toMatchObject({ missingContact: true, recipients: [] });
 });
 
-test("uma sala pendente em outro local bloqueia o alerta e o envio com versão anterior", async () => {
+test("uma sala pendente em outro local mantém os alertas por sala e bloqueia o envio com versão anterior", async () => {
   const { db } = fixture();
   const [alert] = await listCountAlerts(db, "coord");
   const data = await db.event.findUniqueOrThrow();
   const extra = { ...zero, countsRegisteredAt: null };
   data.venues.push({ floors: [{ spaces: [extra] }] });
-  expect(await listCountAlerts(db, "coord")).toEqual([]);
+  const [partial] = await listCountAlerts(db, "coord");
+  expect(partial).toMatchObject({ roomCount: 3, totals: null, recipients: [] });
+  expect(partial.roomAlerts).toHaveLength(2);
   await expect(deliverCountReport(db, "coord", "e", alert.recipients[0])).rejects.toThrow(/todas as salas/);
   expect(connectedNoticeSender).not.toHaveBeenCalled();
   extra.countsRegisteredAt = new Date();
@@ -116,4 +118,31 @@ test.each([undefined, null, "", " ", false, -1, 1.5])("um campo incompleto ou in
   const rooms = [{ ...zero, spaceId: "s", studentsIncluded: value }];
   await expect(service.updateFloorRoomStudentCounts({}, "e", "andar", { rooms })).rejects.toMatchObject({ status: 400 });
   expect(db.space.update).not.toHaveBeenCalled();
+});
+
+test("cada sala registrada gera um alerta antes de concluir o andar, sem envio à banca", async () => {
+  const { db } = fixture();
+  const data = await db.event.findUniqueOrThrow();
+  const [first, second] = data.venues[0].floors;
+  const room = second.spaces.pop();
+  first.spaces.push(room);
+  room.countsRegisteredAt = null;
+  const [partial] = await listCountAlerts(db, "coord");
+  expect(partial).toMatchObject({
+    roomCount: 2, totals: null, recipients: [],
+    roomAlerts: [{ id: "s1", name: "Sala 1", location: "Escola · Térreo", studentsPresent: 20, studentsAbsent: 3 }],
+  });
+  db.floor = { findFirst: jest.fn().mockResolvedValue({ id: "andar" }) };
+  db.space = {
+    findMany: jest.fn().mockResolvedValue(first.spaces),
+    update: jest.fn(({ data }) => Object.assign(room, data)),
+  };
+  db.$transaction = updates => Promise.all(updates);
+  const service = new EventsService(db, { scoped: jest.fn() });
+  await service.updateFloorRoomStudentCounts({}, "e", "andar", { rooms: [{ ...zero, spaceId: "s2" }] });
+  expect(db.space.update).toHaveBeenCalledTimes(1);
+  const [complete] = await listCountAlerts(db, "coord");
+  expect(complete.roomAlerts).toHaveLength(2);
+  expect(complete.recipients).toHaveLength(1);
+  expect(connectedNoticeSender).not.toHaveBeenCalled();
 });

@@ -86,7 +86,7 @@ A US-011, item 9, exige preservar registros anteriores. A edição atual atualiz
 - **Convite, confirmação antecipada e presença no dia** respondem a perguntas diferentes. Aceitar a oferta não comprova comparecimento.
 - **Pré-cadastro e convite ao evento** podem compartilhar a tela. O primeiro coleta dados e o segundo cria um vínculo após aceite.
 - **Mensalidade e pagamento de equipe** têm pagadores, beneficiários e regras diferentes.
-- **Quantitativo da banca e presença da equipe** medem candidatos e trabalhadores, respectivamente. Todas as salas de aplicação de todos os locais e andares exigem o registro de presentes, ausentes, inclusões e transferências, inclusive valores zero. A API confere a conclusão ao listar os alertas e novamente ao enviar. Ao concluir todas as salas, o coordenador vê os totais e escolhe o representante da banca para envio manual pelo WhatsApp. O sistema mantém o alerta para destinatários pendentes e volta a exibi-lo quando os totais mudam.
+- **Quantitativo da banca e presença da equipe** medem candidatos e trabalhadores, respectivamente. Todas as salas de aplicação de todos os locais e andares exigem o registro de presentes, ausentes, inclusões e transferências, inclusive valores zero. Cada sala registrada gera um alerta próprio para o coordenador, mesmo com outras salas pendentes no mesmo andar. Uma correção atualiza o alerta da sala. A API confere a conclusão para liberar o envio e novamente ao enviar. Ao concluir todas as salas, o coordenador vê os totais e escolhe o representante da banca para envio manual pelo WhatsApp. O sistema mantém o alerta para destinatários pendentes e volta a exibi-lo quando os totais mudam.
 
 ## Sequência sugerida
 

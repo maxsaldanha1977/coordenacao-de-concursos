@@ -643,8 +643,8 @@ export class EventsService {
     if (!Array.isArray(b?.rooms))
       throw new BadRequestException("Informe os quantitativos de cada sala.");
     const rooms = await venuesRepository.listSpaceForUpdateFloorRoomStudentCounts(this.db, floorId);
-    if (b.rooms.length !== rooms.length)
-      throw new BadRequestException("Envie os quantitativos de todas as salas deste andar.");
+    if (!b.rooms.length && rooms.length)
+      throw new BadRequestException("Preencha pelo menos uma sala deste andar.");
     const roomsById = new Map(rooms.map((space) => [space.id, space]));
     const entriesById = new Map<string, any>();
     for (const entry of b.rooms) {
@@ -653,10 +653,8 @@ export class EventsService {
         throw new BadRequestException("A lista contém uma sala inválida ou duplicada.");
       entriesById.set(spaceId, entry);
     }
-    const updates = rooms.map((space) => {
+    const updates = rooms.filter(space => entriesById.has(space.id)).map((space) => {
       const entry = entriesById.get(space.id);
-      if (!entry)
-        throw new BadRequestException("Envie os quantitativos de todas as salas deste andar.");
       if (!hasAllRoomCounts(entry))
         throw new BadRequestException(`Em ${space.name}, preencha os quatro quantitativos. Informe 0 quando não houver candidatos na categoria.`);
       const counts = parseRoomStudentCounts({ ...entry, studentCapacity: space.studentCapacity });

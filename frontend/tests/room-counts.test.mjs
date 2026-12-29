@@ -26,6 +26,7 @@ test("não confunde a ausência de salas com uma sala zerada", () => {
 
 test("informa o progresso e o alerta da coordenação", () => {
   assert.match(countReportAlert({ status: "pending", registered: 1, rooms: 2 }).text, /1 de 2/);
+  assert.match(countReportAlert({ status: "pending", registered: 1, rooms: 2 }).text, /alerta por sala/);
   assert.match(countReportAlert({ status: "ready" }).text, /coordenador.*alerta/);
   assert.match(countReportAlert({ status: "unavailable" }).text, /dados foram salvos/);
 });

@@ -126,10 +126,10 @@ export function deleteManyEventBoardMemberForRemove(
 }
 
 const countSpaces = {
-  venues: { select: { floors: { select: { spaces: {
+  venues: { select: { name: true, floors: { select: { name: true, building: { select: { name: true } }, spaces: {
     where: { type: "SALA" },
     select: {
-      countsRegisteredAt: true, studentCapacity: true, studentsPresent: true, studentsAbsent: true,
+      id: true, name: true, countsRegisteredAt: true, studentCapacity: true, studentsPresent: true, studentsAbsent: true,
       studentsIncluded: true, studentsTransferred: true,
     },
   } } } } },
