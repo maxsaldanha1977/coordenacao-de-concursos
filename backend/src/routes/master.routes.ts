@@ -11,5 +11,11 @@ export const masterRoutes = {
   markInvoicePaid: Post("coordinators/:id/invoices/:invoiceId/paid"),
   createInvoice: Post("coordinators/:id/invoices"),
   deleteCoordinator: Delete("coordinators/:id"),
+  finance: Get("finance"),
+  addExpense: Post("expenses"),
+  editExpense: Patch("expenses/:id"),
+  payExpense: Post("expenses/:id/paid"),
+  reopenExpense: Delete("expenses/:id/paid"),
+  deleteExpense: Delete("expenses/:id"),
   logs: Get("logs"),
 } as const;

@@ -578,3 +578,15 @@ model EventExpense {
 
   @@index([eventId, createdAt])
 }
+
+model OperatingExpense {
+  id          String    @id @default(uuid())
+  category    String
+  description String
+  amount      Decimal   @db.Decimal(10, 2)
+  dueDate     DateTime  @db.Date
+  paidAt      DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([dueDate])
+}

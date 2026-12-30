@@ -1,3 +1,4 @@
+import type { ExpenseInput, Finance } from "../models/finance";
 import type { CoordinatorRegistration } from "../models/coordinator-registration";
 import { Injectable, inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
@@ -10,6 +11,22 @@ export class AdministrationService {
 
   loadMasterCoordinators() {
     return this.http.get<any[]>(`${environment.apiUrl}/master/coordinators`, authenticated());
+  }
+
+  finance(month: string) {
+    return this.http.get<Finance>(`${environment.apiUrl}/master/finance?month=${month}`, authenticated());
+  }
+
+  saveExpense(data: ExpenseInput, id?: string) {
+    const url = `${environment.apiUrl}/master/expenses`;
+    return id ? this.http.patch(url + "/" + id, data, authenticated())
+      : this.http.post(url, data, authenticated());
+  }
+
+  expenseAction(id: string, action: "pay" | "reopen" | "delete") {
+    const url = `${environment.apiUrl}/master/expenses/${id}`;
+    if (action === "pay") return this.http.post(url + "/paid", {}, authenticated());
+    return this.http.delete(action === "delete" ? url : url + "/paid", authenticated());
   }
 
   loadMasterLogs() {

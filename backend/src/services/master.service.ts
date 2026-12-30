@@ -1,3 +1,5 @@
+import { monthlyFinance, changeExpense } from "../repositories/finance.repository";
+import { ExpenseDto } from "../models/finance.dto";
 import { hasFinancialHistory } from "../repositories/event-history.repository";
 import { storedRecipient } from "../utils/phone";
 import type { SessionUser } from "../models/session.model";
@@ -195,6 +197,35 @@ export class MasterService {
       phoneChanged,
     );
     return updated;
+  }
+
+  finance(actor: SessionUser, month: string) {
+    this.ensure(actor);
+    if (typeof month !== "string" || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
+      throw new BadRequestException("Informe a competência no formato AAAA-MM.");
+    const start = new Date(month + "-01T00:00:00Z");
+    const end = new Date(start);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    return this.db.$transaction(tx => monthlyFinance(tx, start, end), { isolationLevel: "RepeatableRead" });
+  }
+
+  saveExpense(actor: SessionUser, dto: ExpenseDto, id?: string) {
+    const data = {
+      category: dto.category, description: dto.description.trim(),
+      dueDate: new Date(dto.dueDate), amount: dto.amount,
+    };
+    return this.writeExpense(actor, id ? { action: "UPDATE", id, data } : { action: "CREATE", data });
+  }
+
+  expenseAction(actor: SessionUser, id: string, action: "PAY" | "REOPEN" | "DELETE") {
+    return this.writeExpense(actor, { id, action });
+  }
+
+  private async writeExpense(actor: SessionUser, change: Parameters<typeof changeExpense>[2]) {
+    this.ensure(actor);
+    const saved = await this.db.$transaction(tx => changeExpense(tx, actor.sub, change));
+    if (!saved) throw new ConflictException("Despesa indisponível ou com situação alterada. Atualize a tela.");
+    return saved;
   }
 
   async markInvoicePaid(actor: SessionUser, id: string, invoiceId: string, b: any) {

@@ -420,3 +420,10 @@ test("despesas exigem valor em centavos, descrição e titularidade do evento", 
     create.mockRestore();
   }
 });
+
+test("o financeiro administrativo recusa consultas anônimas e de coordenadores", async () => {
+  const url = origin + "/api/v1/master/finance?month=2026-12";
+  expect((await fetch(url)).status).toBe(401);
+  const token = app.get(JwtService).sign({ sub: "coord-1", role: "COORDENADOR" });
+  expect((await fetch(url, { headers: { Authorization: "Bearer " + token } })).status).toBe(403);
+});

@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: Financeiro administrativo
+  version: 1.0.0
+  description: Exclusivo do perfil MASTER. Mensalidades usam as cobranças existentes dos coordenadores.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /master/finance:
+    get:
+      summary: Consultar cobranças por competência e despesas por vencimento
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema: { type: string, example: '2026-12' }
+      responses:
+        '200':
+          description: Inclui coordenadores ativos não VIP sem cobrança e todas as cobranças do mês.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  coordinators:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        email: { type: string }
+                        monthlyFee: { type: string, nullable: true }
+                        subscriptionInvoices:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id: { type: string }
+                              amount: { type: string }
+                              paidAt: { type: string, format: date-time, nullable: true }
+                              note: { type: string, nullable: true }
+                  expenses:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        category: { type: string }
+                        description: { type: string }
+                        amount: { type: string }
+                        dueDate: { type: string, format: date-time }
+                        paidAt: { type: string, format: date-time, nullable: true }
+                        updatedAt: { type: string, format: date-time }
+        '400': { description: Competência inválida }
+        '403': { description: Perfil sem permissão }
+  /master/expenses:
+    post:
+      summary: Cadastrar despesa em aberto
+      requestBody: { $ref: '#/components/requestBodies/Expense' }
+      responses:
+        '201': { $ref: '#/components/responses/Saved' }
+        '400': { description: Dados inválidos }
+        '403': { description: Perfil sem permissão }
+  /master/expenses/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    patch:
+      summary: Editar despesa em aberto
+      requestBody: { $ref: '#/components/requestBodies/Expense' }
+      responses:
+        '200': { $ref: '#/components/responses/Saved' }
+        '400': { description: Dados inválidos }
+        '403': { description: Perfil sem permissão }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      summary: Excluir despesa em aberto
+      responses:
+        '200': { $ref: '#/components/responses/Saved' }
+        '403': { description: Perfil sem permissão }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /master/expenses/{id}/paid:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      summary: Registrar pagamento da despesa
+      responses:
+        '201': { $ref: '#/components/responses/Saved' }
+        '403': { description: Perfil sem permissão }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      summary: Estornar baixa da despesa
+      responses:
+        '200': { $ref: '#/components/responses/Saved' }
+        '403': { description: Perfil sem permissão }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    Conflict: { description: Despesa inexistente ou situação incompatível }
+    Saved:
+      description: Alteração registrada
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              id: { type: string }
+  requestBodies:
+    Expense:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [category, description, amount, dueDate]
+            properties:
+              category: { type: string, enum: [VPS, API WhatsApp, Domínio, Armazenamento, Outros] }
+              description: { type: string, maxLength: 120 }
+              amount: { type: number, minimum: 0.01, maximum: 99999999.99, multipleOf: 0.01 }
+              dueDate: { type: string, format: date }

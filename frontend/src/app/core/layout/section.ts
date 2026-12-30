@@ -8,6 +8,7 @@ export type Section =
     | "functions"
     | "admin"
     | "master-coordinators"
+    | "master-finance"
     | "master-logs"
     | "board-members"
     | "board-report";
@@ -22,6 +23,7 @@ export const sectionIcons: Record<Section, string> = {
   functions: "badge",
   admin: "admin_panel_settings",
   "master-coordinators": "supervisor_account",
+  "master-finance": "account_balance_wallet",
   "master-logs": "history",
   "board-members": "business_center",
   "board-report": "assessment",

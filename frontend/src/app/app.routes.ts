@@ -15,5 +15,6 @@ export const routes: Routes = [
   { path: "admin", canMatch: [sessionGuard], loadChildren: () => import("./features/administration/administration.routes").then(m => m.routes) },
   { path: "master-coordinators", canMatch: [sessionGuard], loadChildren: () => import("./features/administration/administration.routes").then(m => m.routes) },
   { path: "board-members", canMatch: [sessionGuard], loadComponent: () => import("./features/board-report/pages/board-members.component").then(m => m.BoardMembersComponent) },
+  { path: "master-finance", canMatch: [sessionGuard], loadComponent: () => import("./features/administration/pages/finance.component").then(m => m.FinanceComponent) },
   { path: "master-logs", canMatch: [sessionGuard], loadChildren: () => import("./features/administration/administration.routes").then(m => m.routes) },
 ];

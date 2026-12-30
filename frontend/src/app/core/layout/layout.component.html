@@ -144,6 +144,9 @@
         <button type="button" [class.active]="activeSection === 'master-coordinators'" [attr.aria-current]="activeSection === 'master-coordinators' ? 'page' : null" (click)="navigate('master-coordinators')">
           <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-coordinators']" /> Coordenadores
         </button>
+        <button type="button" [class.active]="activeSection === 'master-finance'" [attr.aria-current]="activeSection === 'master-finance' ? 'page' : null" (click)="navigate('master-finance')">
+          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-finance']" /> Financeiro
+        </button>
         <button type="button" [class.active]="activeSection === 'master-logs'" [attr.aria-current]="activeSection === 'master-logs' ? 'page' : null" (click)="navigate('master-logs')">
           <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-logs']" /> Logs do sistema
         </button>
@@ -220,7 +223,7 @@
                     ? (user?.role === "MASTER" ? "PERFIL MASTER" : "DADOS DA CONTA")
                 : activeSection === "payments"
                       ? "FINANCEIRO"
-                      : (activeSection === "admin" || activeSection === "master-coordinators" || activeSection === "master-logs")
+                      : (activeSection === "admin" || activeSection === "master-coordinators" || activeSection === "master-finance" || activeSection === "master-logs")
                         ? "ADMINISTRAÇÃO DO SISTEMA"
                         : "EVENTOS"
             }}
@@ -247,6 +250,7 @@
                           ? "Coordenadores"
                           : activeSection === "board-members"
                             ? "Responsáveis da banca"
+                            : activeSection === "master-finance" ? "Financeiro"
                             : activeSection === "master-logs"
                               ? "Logs do sistema"
                             : "Gerenciar evento"
@@ -273,6 +277,7 @@
                           ? "Gerencie os cadastros, acessos e cobranças dos coordenadores."
                           : activeSection === "board-members"
                             ? "Gerencie os responsáveis da banca e vincule as contas aos seus eventos."
+                            : activeSection === "master-finance" ? "Acompanhe mensalidades e custos de infraestrutura por mês."
                             : activeSection === "master-logs"
                               ? "Consulte os registros de auditoria do sistema."
                             : "Acompanhe os espaços, a equipe e o checklist deste evento."

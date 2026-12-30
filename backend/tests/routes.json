@@ -128,4 +128,10 @@
 ["POST","master/coordinators/:id/invoices/:invoiceId/paid","AuthGuard",false,null],
 ["POST","master/coordinators/:id/invoices","AuthGuard",false,null],
 ["DELETE","master/coordinators/:id","AuthGuard",false,null],
+["GET","master/finance","AuthGuard",false,null],
+["POST","master/expenses","AuthGuard",false,null],
+["PATCH","master/expenses/:id","AuthGuard",false,null],
+["POST","master/expenses/:id/paid","AuthGuard",false,null],
+["DELETE","master/expenses/:id/paid","AuthGuard",false,null],
+["DELETE","master/expenses/:id","AuthGuard",false,null],
 ["GET","master/logs","AuthGuard",false,null]]

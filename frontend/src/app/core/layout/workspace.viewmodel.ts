@@ -795,7 +795,7 @@ export abstract class WorkspaceViewModel {
       section = "dashboard";
     if (section === "payments" && this.user?.role !== "COORDENADOR")
       section = "dashboard";
-    if (this.user?.role !== "MASTER" && (section === "admin" || section === "master-coordinators" || section === "master-logs")) section = "dashboard";
+    if (this.user?.role !== "MASTER" && (section === "admin" || section === "master-coordinators" || section === "master-finance" || section === "master-logs")) section = "dashboard";
     this.activeSection = section;
     this.error = "";
     if (section === "profile") {

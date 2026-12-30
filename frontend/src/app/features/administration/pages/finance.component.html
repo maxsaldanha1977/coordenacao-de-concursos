@@ -1,0 +1,99 @@
+@if (app.user?.role === "MASTER") {
+  <header>
+    <div class="month">
+      <button aria-label="Mês anterior" (click)="shift(-1)" [disabled]="busy()"><mat-icon>chevron_left</mat-icon></button>
+      <input type="month" aria-label="Mês de referência" [value]="month" [disabled]="busy()" (change)="load($any($event.target).value)" (blur)="$any($event.target).value = month">
+      <button aria-label="Próximo mês" (click)="shift(1)" [disabled]="busy()"><mat-icon>chevron_right</mat-icon></button>
+    </div>
+    <button (click)="load()" [disabled]="busy()"><mat-icon>refresh</mat-icon>Atualizar</button>
+  </header>
+  @if (busy()) { <p role="status">Atualizando financeiro…</p> }
+  @if (report(); as data) {
+    @let s = data.summary;
+    <div class="metrics" aria-live="polite">
+      <article>
+        <span><mat-icon>south_west</mat-icon>Mensalidades recebidas</span>
+        <strong>{{ money.format(s.received) }}</strong>
+        <small>A receber · {{ money.format(s.pending) }}</small>
+      </article>
+      <article>
+        <span><mat-icon>north_east</mat-icon>Despesas pagas</span>
+        <strong>{{ money.format(s.paid) }}</strong>
+        <small>A pagar · {{ money.format(s.payable) }}</small>
+      </article>
+      <article class="balance">
+        <span><mat-icon>account_balance_wallet</mat-icon>Saldo da competência</span>
+        <strong>{{ money.format(s.balance) }}</strong>
+        <small>Previsto · {{ money.format(s.forecast) }}</small>
+      </article>
+    </div>
+    <p>O saldo considera as mensalidades do mês e as despesas com vencimento no mês. A previsão inclui os lançamentos em aberto.</p>
+    <div class="columns">
+      <section>
+        <h2>Mensalidades</h2>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Buscar coordenador por nome ou e-mail</mat-label>
+          <input matInput type="search" [value]="search" (input)="search = $any($event.target).value">
+        </mat-form-field>
+        @for (person of filtered(data.coordinators); track person.id) {
+          @let bill = person.subscriptionInvoices[0];
+          <div class="row">
+            <div><b>{{ person.name }}</b><small>{{ person.email }}</small></div>
+            <b>{{ money.format(+(bill?.amount ?? person.monthlyFee ?? 0)) }}</b>
+            <span class="badge" [class.done]="bill?.paidAt">
+              {{ !bill ? "Sem cobrança" : bill.paidAt ? "Recebida em " + (bill.paidAt | date:"dd/MM/yyyy":"-0300") : "A receber" }}
+            </span>
+            @if (bill || +(person.monthlyFee ?? 0) > 0) {
+              <button [disabled]="busy()" (click)="invoice(person, bill)">{{ !bill ? "Gerar cobrança" : bill.paidAt ? "Estornar" : "Registrar recebimento" }}</button>
+            } @else { <small>Defina a mensalidade em Coordenadores.</small> }
+          </div>
+        } @empty { <p>Nenhum coordenador encontrado.</p> }
+      </section>
+      <section>
+        <h2>Despesas de infraestrutura</h2>
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <h3>{{ editing ? "Editar despesa" : "Nova despesa" }}</h3>
+          <mat-form-field appearance="outline" hideRequiredMarker subscriptSizing="dynamic">
+            <mat-label>Categoria <em>*</em></mat-label>
+            <mat-select formControlName="category" required [errorStateMatcher]="immediate">
+              @for (category of categories; track category) { <mat-option [value]="category">{{ category }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" hideRequiredMarker subscriptSizing="dynamic">
+            <mat-label>Descrição <em>*</em></mat-label>
+            <input matInput required maxlength="120" formControlName="description" [errorStateMatcher]="immediate">
+          </mat-form-field>
+          <mat-form-field appearance="outline" hideRequiredMarker subscriptSizing="dynamic">
+            <mat-label>Valor (R$) <em>*</em></mat-label>
+            <input matInput required appMask="MONEY" formControlName="amount" [errorStateMatcher]="immediate">
+          </mat-form-field>
+          <mat-form-field appearance="outline" hideRequiredMarker subscriptSizing="dynamic">
+            <mat-label>Vencimento <em>*</em></mat-label>
+            <input matInput type="date" required formControlName="dueDate" [errorStateMatcher]="immediate">
+            <mat-error>Use uma data do mês selecionado.</mat-error>
+          </mat-form-field>
+          <div class="actions">
+            @if (editing) { <button type="button" (click)="reset()" [disabled]="busy()">Cancelar</button> }
+            <button class="primary" type="submit" [disabled]="!form.valid || busy()">Salvar despesa</button>
+          </div>
+        </form>
+        @for (row of data.expenses; track row.id) {
+          <div class="row">
+            <div><b>{{ row.description }}</b><small>{{ row.category }} · Vencimento {{ row.dueDate | date:"dd/MM/yyyy":"UTC" }}</small></div>
+            <b>{{ money.format(+row.amount) }}</b>
+            <span class="badge" [class.done]="row.paidAt" [class.late]="!row.paidAt && row.dueDate.slice(0,10) < today">
+              {{ row.paidAt ? "Paga em " + (row.paidAt | date:"dd/MM/yyyy":"-0300") : row.dueDate.slice(0,10) < today ? "Vencida" : "A pagar" }}
+            </span>
+            <div class="actions">
+              @if (!row.paidAt) {
+                <button [disabled]="busy()" (click)="reset(row)" [attr.aria-label]="'Editar ' + row.description"><mat-icon>edit</mat-icon></button>
+                <button [disabled]="busy()" (click)="expense(row, 'delete')" [attr.aria-label]="'Excluir ' + row.description"><mat-icon>delete_outline</mat-icon></button>
+              }
+              <button [disabled]="busy()" (click)="expense(row, row.paidAt ? 'reopen' : 'pay')">{{ row.paidAt ? "Estornar" : "Registrar pagamento" }}</button>
+            </div>
+          </div>
+        } @empty { <p>Nenhuma despesa com vencimento neste mês.</p> }
+      </section>
+    </div>
+  }
+}
