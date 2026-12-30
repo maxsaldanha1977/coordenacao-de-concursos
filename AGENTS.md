@@ -75,9 +75,9 @@ Escolha o emoji e a palavra-chave conforme a tabela. No título, use `<emoji> <p
 | Tratamento de erros | 🥅 `:goal_net:` |  |
 | Dados | 🗃️ `:card_file_box:` | `raw` |
 
-No corpo, agrupe as mudanças por assunto. Use subtítulos em negrito (`**Assunto**`) e listas com hífens, uma mudança por item. Descreva o comportamento alterado e as condições relevantes. Deixe uma linha em branco entre o título, cada subtítulo, cada lista e o resultado da validação.
+No corpo, agrupe as mudanças por assunto. Use subtítulos em negrito (`**Assunto**`) e listas com hífens, uma mudança por item. Descreva o comportamento alterado e as condições relevantes. Deixe uma linha em branco entre o título, os subtítulos e as listas.
 
-Termine com o resultado real da validação. Se todos os testes passarem, use `✅ N testes aprovados.`, substituindo N pela quantidade executada e ajustando o singular quando necessário. Se houver falhas, informe os resultados e as pendências. Se não houver testes, descreva a verificação realizada ou informe que a alteração não foi validada.
+Omita da mensagem de commit as contagens e os resultados de testes e validações. Informe os resultados relevantes apenas na resposta final.
 
 Exemplo de mensagem
 
@@ -94,6 +94,4 @@ Exemplo de mensagem
 **Envio ao representante da banca**
 
 - Continua manual e disponível somente após o preenchimento de todas as salas do evento.
-
-✅ 207 testes aprovados.
 ```
