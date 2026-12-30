@@ -24,7 +24,12 @@ export async function monthlyFinance(db: Tx, start: Date, end: Date) {
   const expenses = await db.operatingExpense.findMany({
     where: { dueDate: period }, orderBy: [{ dueDate: "asc" }, { description: "asc" }],
   });
-  return { coordinators, expenses };
+  const expirations = await db.operatingExpense.findMany({
+    where: { serviceUntil: period },
+    select: { id: true, category: true, description: true, serviceUntil: true, dueDate: true },
+    orderBy: [{ serviceUntil: "asc" }, { description: "asc" }],
+  });
+  return { coordinators, expenses, expirations };
 }
 
 export async function changeExpense(tx: Tx, actorId: string,

@@ -12,3 +12,9 @@ test("saldo por competência inclui somente baixas e previsão ignora mensalidad
   assert.deepEqual(totals({ coordinators, expenses }),
     { received: 10.1, pending: 20.2, paid: 12.3, payable: 5.15, balance: -2.2, forecast: 12.85 });
 });
+
+test("fim de vigência não repete a despesa no saldo do mês de renovação", () => {
+  const result = totals({ coordinators: [], expenses: [], expirations: [{ id: "dominio", serviceUntil: "2028-02-29" }] });
+  assert.equal(result.balance, 0);
+  assert.equal(result.forecast, 0);
+});

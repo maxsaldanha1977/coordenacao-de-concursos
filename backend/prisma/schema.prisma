@@ -585,8 +585,10 @@ model OperatingExpense {
   description String
   amount      Decimal   @db.Decimal(10, 2)
   dueDate     DateTime  @db.Date
+  serviceUntil DateTime? @db.Date
   paidAt      DateTime?
   updatedAt   DateTime  @updatedAt
 
   @@index([dueDate])
+  @@index([serviceUntil])
 }

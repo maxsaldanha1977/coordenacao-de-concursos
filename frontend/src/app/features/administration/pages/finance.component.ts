@@ -32,7 +32,9 @@ export class FinanceComponent {
   readonly form = new FormGroup({
     category: new FormControl("VPS", { nonNullable: true, validators: Validators.required }),
     description: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)] }),
-    dueDate: new FormControl("", { nonNullable: true, validators: [Validators.required, c => c.value?.startsWith(this.month + "-") ? null : { month: true }] }),
+    dueDate: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[1-9]\d{3}-\d{2}-\d{2}$/)] }),
+    serviceUntil: new FormControl("", { nonNullable: true, validators: Validators.pattern(/^[1-9]\d{3}-\d{2}-\d{2}$/) }),
+    paymentDate: new FormControl("", { nonNullable: true, validators: c => c.value > this.today ? { future: true } : null }),
     amount: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01), Validators.max(99999999.99)]),
   });
   editing?: string;
@@ -74,6 +76,8 @@ export class FinanceComponent {
     this.form.reset({
       category: expense?.category ?? "VPS", description: expense?.description ?? "",
       amount: expense ? Number(expense.amount) : null,
+      serviceUntil: expense?.serviceUntil?.slice(0, 10) ?? "",
+      paymentDate: "",
       dueDate: expense?.dueDate.slice(0, 10) ?? (this.today.startsWith(this.month) ? this.today : this.month + "-01"),
     });
   }
@@ -82,7 +86,9 @@ export class FinanceComponent {
     if (!this.form.valid || this.busy()) return;
     const data = this.form.getRawValue();
     if (!data.amount) return;
-    void this.run(this.api.saveExpense({ ...data, amount: data.amount }, this.editing), true);
+    void this.run(this.api.saveExpense({
+      ...data, amount: data.amount, serviceUntil: data.serviceUntil || null, paymentDate: data.paymentDate || null,
+    }, this.editing), true, data.dueDate.slice(0, 7));
   }
 
   async expense(row: Expense, action: "pay" | "reopen" | "delete") {
@@ -109,7 +115,7 @@ export class FinanceComponent {
     return result.isConfirmed;
   }
 
-  private async run(request: Observable<unknown>, reset = false) {
+  private async run(request: Observable<unknown>, reset = false, month = this.month) {
     if (this.busy()) return;
     this.busy.set(true);
     try {
@@ -121,7 +127,7 @@ export class FinanceComponent {
     } finally {
       this.busy.set(false);
     }
-    await this.load();
+    await this.load(month);
   }
 
   filtered(rows: Coordinator[]) {

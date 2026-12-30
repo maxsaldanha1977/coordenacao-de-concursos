@@ -210,7 +210,14 @@ export class MasterService {
   }
 
   saveExpense(actor: SessionUser, dto: ExpenseDto, id?: string) {
+    this.ensure(actor);
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
+    if (dto.paymentDate && dto.paymentDate > today)
+      throw new BadRequestException("A data do pagamento não pode ser futura.");
     const data = {
+      // Meio-dia mantém a data civil do pagamento ao exibir em Brasília.
+      paidAt: dto.paymentDate ? new Date(dto.paymentDate + "T12:00:00-03:00") : null,
+      serviceUntil: dto.serviceUntil === undefined ? undefined : dto.serviceUntil ? new Date(dto.serviceUntil) : null,
       category: dto.category, description: dto.description.trim(),
       dueDate: new Date(dto.dueDate), amount: dto.amount,
     };

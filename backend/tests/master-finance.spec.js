@@ -18,6 +18,7 @@ test("a competência de dezembro exclui o primeiro dia do ano seguinte", async (
   const range = { gte: new Date("2026-12-01"), lt: new Date("2027-01-01") };
   expect(findMany.mock.calls[0][0].select.subscriptionInvoices.where.periodStart).toEqual(range);
   expect(findMany.mock.calls[1][0].where.dueDate).toEqual(range);
+  expect(findMany.mock.calls[2][0].where.serviceUntil).toEqual(range);
 });
 
 test("rejeita data inexistente, descrição vazia e valor inválido", () => {
@@ -35,4 +36,22 @@ test("despesa paga exige estorno antes da exclusão e gera auditoria", async () 
   expect(tx.operatingExpense.deleteMany).toHaveBeenCalledWith({ where: { id: "id", paidAt: null } });
   await service.expenseAction(master, "id", "REOPEN");
   expect(tx.auditLog.create).toHaveBeenCalledTimes(1);
+});
+
+test("pagamento antecipado, vencimento e fim da vigência são independentes", async () => {
+  const create = jest.fn().mockResolvedValue({ id: "dominio" });
+  const tx = { operatingExpense: { create }, auditLog: { create: jest.fn() } };
+  const service = new MasterService({ $transaction: fn => fn(tx) });
+  const dto = Object.assign(new ExpenseDto(), {
+    category: "Domínio", description: "Site", amount: 72, paymentDate: "2025-12-20",
+    dueDate: "2026-01-05", serviceUntil: "2028-01-05",
+  });
+  expect(validateSync(dto)).toHaveLength(0);
+  await service.saveExpense(master, dto);
+  expect(create.mock.calls[0][0].data).toMatchObject({
+    paidAt: new Date("2025-12-20T15:00:00Z"), dueDate: new Date("2026-01-05"), serviceUntil: new Date("2028-01-05"),
+  });
+  expect(() => service.saveExpense(master, { ...dto, paymentDate: "9999-01-01" })).toThrow(/futura/);
+  dto.serviceUntil = "2027-02-29";
+  expect(validateSync(dto)).toHaveLength(1);
 });

@@ -28,6 +28,18 @@
       </article>
     </div>
     <p>O saldo considera as mensalidades do mês e as despesas com vencimento no mês. A previsão inclui os lançamentos em aberto.</p>
+    @if (data.expirations.length) {
+      <section class="expirations">
+        <h2>Fim da vigência neste mês</h2>
+        <p>Confira as renovações. Estas datas não geram novas cobranças.</p>
+        @for (item of data.expirations; track item.id) {
+          <div class="row">
+            <div><b>{{ item.description }}</b><small>{{ item.category }} · Vigência até {{ item.serviceUntil | date:"dd/MM/yyyy":"UTC" }}</small></div>
+            <button [disabled]="busy()" (click)="load(item.dueDate.slice(0, 7))">Ver cobrança de {{ item.dueDate | date:"MM/yyyy":"UTC" }}</button>
+          </div>
+        }
+      </section>
+    }
     <div class="columns">
       <section>
         <h2>Mensalidades</h2>
@@ -68,10 +80,24 @@
             <input matInput required appMask="MONEY" formControlName="amount" [errorStateMatcher]="immediate">
           </mat-form-field>
           <mat-form-field appearance="outline" hideRequiredMarker subscriptSizing="dynamic">
-            <mat-label>Vencimento <em>*</em></mat-label>
+            <mat-label>Vencimento da cobrança <em>*</em></mat-label>
             <input matInput type="date" required formControlName="dueDate" [errorStateMatcher]="immediate">
-            <mat-error>Use uma data do mês selecionado.</mat-error>
+            <mat-error>Informe o vencimento da cobrança.</mat-error>
           </mat-form-field>
+          <mat-form-field appearance="outline" hideRequiredMarker subscriptSizing="dynamic">
+            <mat-label>Pagamento realizado em</mat-label>
+            <input matInput type="date" formControlName="paymentDate" [max]="today" [errorStateMatcher]="immediate">
+            <mat-hint>Deixe em branco se ainda não pagou.</mat-hint>
+            <mat-error>O pagamento não pode ser futuro.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" hideRequiredMarker subscriptSizing="dynamic">
+            <mat-label>Serviço válido até</mat-label>
+            <input matInput type="date" formControlName="serviceUntil" [errorStateMatcher]="immediate">
+            <mat-hint>Opcional, inclusive para anos futuros.</mat-hint>
+          </mat-form-field>
+          @if (form.controls.dueDate.valid && form.controls.dueDate.value.slice(0, 7) !== month) {
+            <small class="destination">Ao salvar, você verá a despesa em {{ form.controls.dueDate.value | date:"MM/yyyy":"UTC" }}.</small>
+          }
           <div class="actions">
             @if (editing) { <button type="button" (click)="reset()" [disabled]="busy()">Cancelar</button> }
             <button class="primary" type="submit" [disabled]="!form.valid || busy()">Salvar despesa</button>
@@ -79,7 +105,9 @@
         </form>
         @for (row of data.expenses; track row.id) {
           <div class="row">
-            <div><b>{{ row.description }}</b><small>{{ row.category }} · Vencimento {{ row.dueDate | date:"dd/MM/yyyy":"UTC" }}</small></div>
+            <div><b>{{ row.description }}</b><small>{{ row.category }} · Vencimento {{ row.dueDate | date:"dd/MM/yyyy":"UTC" }}</small>
+              @if (row.serviceUntil) { <small>Serviço válido até {{ row.serviceUntil | date:"dd/MM/yyyy":"UTC" }}</small> }
+            </div>
             <b>{{ money.format(+row.amount) }}</b>
             <span class="badge" [class.done]="row.paidAt" [class.late]="!row.paidAt && row.dueDate.slice(0,10) < today">
               {{ row.paidAt ? "Paga em " + (row.paidAt | date:"dd/MM/yyyy":"-0300") : row.dueDate.slice(0,10) < today ? "Vencida" : "A pagar" }}

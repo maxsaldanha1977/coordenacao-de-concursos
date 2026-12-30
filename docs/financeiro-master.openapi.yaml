@@ -42,6 +42,17 @@ paths:
                               amount: { type: string }
                               paidAt: { type: string, format: date-time, nullable: true }
                               note: { type: string, nullable: true }
+                  expirations:
+                    description: Serviços com fim de vigência no mês, sem impacto no saldo.
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        category: { type: string }
+                        description: { type: string }
+                        serviceUntil: { type: string, format: date-time }
+                        dueDate: { type: string, format: date-time }
                   expenses:
                     type: array
                     items:
@@ -53,6 +64,7 @@ paths:
                         amount: { type: string }
                         dueDate: { type: string, format: date-time }
                         paidAt: { type: string, format: date-time, nullable: true }
+                        serviceUntil: { type: string, format: date-time, nullable: true }
                         updatedAt: { type: string, format: date-time }
         '400': { description: Competência inválida }
         '403': { description: Perfil sem permissão }
@@ -124,3 +136,5 @@ components:
               description: { type: string, maxLength: 120 }
               amount: { type: number, minimum: 0.01, maximum: 99999999.99, multipleOf: 0.01 }
               dueDate: { type: string, format: date }
+              serviceUntil: { type: string, format: date, nullable: true, description: Último dia da vigência do serviço. }
+              paymentDate: { type: string, format: date, nullable: true, description: Data de pagamento já realizado. Omitir se a despesa estiver em aberto. }

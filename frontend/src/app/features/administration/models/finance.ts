@@ -2,9 +2,11 @@ export interface ExpenseInput {
   category: string;
   description: string;
   dueDate: string;
+  serviceUntil: string | null;
+  paymentDate: string | null;
   amount: number;
 }
-export interface Expense extends Omit<ExpenseInput, "amount"> {
+export interface Expense extends Omit<ExpenseInput, "amount" | "paymentDate"> {
   id: string;
   amount: string;
   paidAt: string | null;
@@ -25,6 +27,7 @@ export interface Coordinator {
 export interface Finance {
   coordinators: Coordinator[];
   expenses: Expense[];
+  expirations: Pick<Expense, "id" | "category" | "description" | "serviceUntil" | "dueDate">[];
 }
 
 export function totals(data: Finance) {

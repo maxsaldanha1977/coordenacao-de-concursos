@@ -19,3 +19,10 @@ Funcionalidade: Financeiro mensal da administração
     Dado que o usuário é coordenador
     Quando consultar o financeiro administrativo
     Então o acesso será negado
+
+  Cenário: Registrar domínio com vigência de dois anos
+    Dado que o administrador consulta dezembro de 2025
+    Quando registrar uma cobrança de domínio com vencimento em 05/01/2026
+    E informar pagamento em 20/12/2025 e serviço válido até 05/01/2028
+    Então a tela abrirá janeiro de 2026 com a despesa paga
+    E em janeiro de 2028 o fim da vigência será exibido sem nova despesa
