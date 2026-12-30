@@ -766,7 +766,7 @@ export class StructureComponent {
     const result = await Swal.fire<any>({
       title: `Registrar Quantitativo - ${this.app.escapePopupHtml(floor.name)}`,
       html: `<p class="room-count-hint">Presentes + ausentes devem somar o total inicial da sala. Total final = total inicial + inclusões − transferências.</p>
-        <p class="room-count-hint">Preencha os quatro campos de cada sala que deseja registrar. Use 0 quando necessário e deixe as demais salas em branco. O coordenador recebe um alerta por sala.</p>
+        <p class="room-count-hint">Preencha os quatro campos de cada sala que deseja registrar. Use 0 quando necessário e deixe as demais salas em branco.</p>
         <div class="room-count-table-wrap">
           <table class="room-count-table">
             <thead>

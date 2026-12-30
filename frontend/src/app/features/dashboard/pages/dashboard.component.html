@@ -16,7 +16,7 @@
   </article>
 </div>
 @if (app.canShowCountAlerts) {
-  <app-count-alerts [coordinatorId]="app.user.id" />
+  <app-count-alerts />
 }
 <div
   *ngIf="app.user?.role === 'PARTICIPANTE' && personal && !app.loadingEvents && !app.eventLoadError"

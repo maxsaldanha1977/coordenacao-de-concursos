@@ -54,7 +54,7 @@ test("a conclusão alerta apenas a coordenação e o envio manual considera cada
   expect(preview.status).toBe("ready");
   expect(preview).not.toHaveProperty("pdf");
   const [alert] = await listCountAlerts(db, "coord");
-  expect(db.event.findMany.mock.calls[0][0].where.coordinatorId).toBe("coord");
+  expect(db.event.findMany.mock.calls[0][0].where).toMatchObject({ coordinatorId: "coord", operationStatus: "EM_ANDAMENTO" });
   expect(alert.totals).toEqual({ studentsPresent: 20, studentsAbsent: 3, studentsIncluded: 0, studentsTransferred: 0 });
   expect(connectedNoticeSender).not.toHaveBeenCalled();
   const [first, second] = alert.recipients;
@@ -153,7 +153,7 @@ test("o progresso de cada evento inclui salas sem registro e permanece após o e
   const { db } = fixture();
   const [event] = await db.event.findMany();
   const empty = { ...event, id: "vazio", venues: [] };
-  const pending = { ...event, id: "pendente", venues: [{ floors: [{ spaces: [zero] }] }] };
+  const pending = { ...event, id: "pendente", venues: [{ name: "Escola", floors: [{ name: "Piso", spaces: [{ ...zero, id: "p", name: "Sala 3" }] }] }] };
   const partial = { ...event, id: "parcial", venues: [...event.venues, ...pending.venues] };
   db.event.findMany.mockResolvedValueOnce([empty, pending, partial, event]);
   const reports = await listCountAlerts(db, "coord", true);
@@ -161,12 +161,14 @@ test("o progresso de cada evento inclui salas sem registro e permanece após o e
     ["vazio", 0, 0, false], ["pendente", 1, 0, false], ["parcial", 3, 2, true], ["e", 2, 2, true],
   ]);
   expect(reports[2].roomAlerts.map(room => room.id).sort()).toEqual(["s1", "s2"]);
+  expect(reports[2].pendingRooms).toEqual([{ id: "p", name: "Sala 3", location: "Escola · Piso" }]);
   expect(reports[2].recipients).toEqual([]);
   await deliverCountReport(db, "coord", "e", reports[3].recipients[0]);
   expect(await listCountAlerts(db, "coord")).toEqual([]);
   const [progress] = await listCountAlerts(db, "coord", true);
   expect(progress).toMatchObject({ roomCount: 2, hasAlert: false, recipients: [] });
   expect(progress.roomAlerts).toHaveLength(2);
+  expect(progress.totals).toEqual(reports[3].totals);
 });
 
 test("o aviso das salas atualiza apenas a coordenação responsável sem disparar o aviso de frequência", () => {
@@ -181,4 +183,29 @@ test("o aviso das salas atualiza apenas a coordenação responsável sem dispara
   changes.publishRooms("coord");
   expect(received).toEqual(["salas"]);
   listeners.forEach(listener => listener.unsubscribe());
+});
+
+test("bloqueia o envio com uma tela antiga se o evento foi encerrado", async () => {
+  const { db } = fixture();
+  const [active] = await listCountAlerts(db, "coord", true);
+  db.event.findMany.mockResolvedValueOnce([]);
+  await expect(deliverCountReport(db, "coord", "e", active.recipients[0])).rejects.toThrow(/em andamento/);
+  expect(db.event.findMany.mock.calls[1][0].where).toMatchObject({ id: "e", operationStatus: "EM_ANDAMENTO" });
+  expect(connectedNoticeSender).not.toHaveBeenCalled();
+});
+
+test("avisa a coordenação ao iniciar e encerrar a operação", async () => {
+  const changes = { publishRooms: jest.fn() };
+  const event = { id: "e", coordinatorId: "coord", operationStatus: "NAO_INICIADO" };
+  const db = { event: {
+    findUniqueOrThrow: jest.fn().mockResolvedValue(event),
+    update: jest.fn(async ({ data }) => ({ ...event, ...data })),
+  } };
+  const service = new EventsService(db, { scoped: jest.fn().mockResolvedValue(event) }, changes);
+  await service.openEvent({}, event.id);
+  expect(changes.publishRooms).toHaveBeenCalledWith("coord");
+  db.$transaction = jest.fn().mockResolvedValue({ ...event, operationStatus: "ENCERRADO" });
+  await service.closeEvent({}, event.id);
+  expect(changes.publishRooms).toHaveBeenCalledTimes(2);
+  expect(changes.publishRooms).toHaveBeenLastCalledWith("coord");
 });

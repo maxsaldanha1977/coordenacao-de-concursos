@@ -1,12 +1,16 @@
-@if (unavailable()) {
-  <p role="status">Não foi possível atualizar o progresso e os alertas de quantitativo. Tentaremos novamente em instantes.</p>
-}
-@if (storageError()) {
-  <p role="status">Não foi possível salvar as leituras neste navegador. Elas podem ser perdidas ao sair.</p>
+@if (monitor.unavailable()) {
+  <p role="status">Não foi possível atualizar os quantitativos. Tentaremos novamente em instantes.</p>
 }
 @if (progress().length) {
   <section class="room-progress" aria-labelledby="room-progress-title">
-    <h2 id="room-progress-title"><mat-icon aria-hidden="true">meeting_room</mat-icon>Registro de salas por evento</h2>
+    <div class="room-heading">
+      <h2 id="room-progress-title"><mat-icon aria-hidden="true">meeting_room</mat-icon>Registro de salas por evento</h2>
+      @if (monitor.canRequest()) {
+        <button type="button" class="secondary-action" (click)="enableNotifications()">
+          <mat-icon aria-hidden="true">notifications</mat-icon>Ativar avisos no navegador
+        </button>
+      }
+    </div>
     <div class="event-progress-list" tabindex="0" role="region" aria-label="Progresso dos quantitativos por evento">
       @for (event of progress(); track event.id) {
         <article class="event-progress">
@@ -35,71 +39,46 @@
                 </ul>
               </div>
             }
-          } @else {
-            <p>{{ event.total ? 'Aguardando o primeiro registro.' : 'Nenhuma sala de aplicação cadastrada.' }}</p>
+          }
+          @if (event.pendingLocations.length) {
+            <h4>Salas pendentes</h4>
+            @for (group of event.pendingLocations; track group.name) {
+              <div class="location pending">
+                <span>{{ group.name }}</span>
+                <ul>
+                  @for (room of group.rooms; track room.id) {
+                    <li>{{ room.name }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          }
+          @if (!event.total) { <p>Nenhuma sala de aplicação cadastrada.</p> }
+          @if (event.totals; as totals) {
+            <div class="totals">
+              <h4>Totais do evento</h4>
+              <dl>
+                <div><dt>Presentes</dt><dd>{{ totals.studentsPresent }}</dd></div>
+                <div><dt>Ausentes</dt><dd>{{ totals.studentsAbsent }}</dd></div>
+                <div><dt>Transferências</dt><dd>{{ totals.studentsTransferred }}</dd></div>
+                <div><dt>Inclusões</dt><dd>{{ totals.studentsIncluded }}</dd></div>
+              </dl>
+              @if (event.missingContact) {
+                <p>Confira o vínculo e o WhatsApp dos representantes da banca.</p>
+              }
+              @for (recipient of event.recipients; track recipient.userId) {
+                <button type="button" class="primary" [disabled]="!!sending() || monitor.unavailable()" (click)="send(event, recipient)">
+                  <mat-icon aria-hidden="true">send</mat-icon>
+                  {{ sending() === recipient.version ? 'Enviando…' : 'Enviar por WhatsApp para ' + recipient.name }}
+                </button>
+              }
+              @if (!event.recipients.length && !event.missingContact) {
+                <p class="sent"><mat-icon aria-hidden="true">done_all</mat-icon>Totais enviados à banca</p>
+              }
+            </div>
           }
         </article>
       }
     </div>
-  </section>
-}
-@for (alert of visibleAlerts(); track alert.eventId) {
-  <section class="count-alert" aria-label="Alertas de quantitativo por sala">
-    <h3><mat-icon aria-hidden="true">notifications_active</mat-icon>Quantitativo por sala</h3>
-    <strong>{{ alert.name }}</strong>
-    @if (alert.date) { · {{ alert.date | date:"dd/MM/yyyy":"UTC" }} }
-    <p>{{ alert.roomAlerts.length }} de {{ alert.roomCount }} salas registradas</p>
-    @if (alert.visibleRooms.length) {
-      <div class="actions">
-        <button type="button" class="secondary-action" [disabled]="!alert.readCount" (click)="clearRead(alert)">
-          <mat-icon aria-hidden="true">done_all</mat-icon>Limpar lidos ({{ alert.readCount }})
-        </button>
-      </div>
-      <div class="room-alerts" role="log" aria-label="Registros de presença por sala" aria-relevant="additions text" tabindex="0">
-        @for (room of alert.visibleRooms; track room.id) {
-          <article [class.read]="room.read">
-            <div class="room-heading">
-              <div>
-                <strong>{{ room.name }}</strong> · {{ room.location }}
-                <time [attr.datetime]="room.countsRegisteredAt">{{ room.countsRegisteredAt | date:"HH:mm:ss" }}</time>
-              </div>
-              <button type="button" class="secondary-action" (click)="toggleRead(alert.eventId, room)"
-                [attr.aria-label]="(room.read ? 'Marcar como não lido' : 'Marcar como lido') + ' · ' + room.name + ' · ' + room.location">
-                <mat-icon aria-hidden="true">{{ room.read ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                {{ room.read ? 'Marcar como não lido' : 'Marcar como lido' }}
-              </button>
-            </div>
-            <ul>
-              <li>Presentes <b>{{ room.studentsPresent }}</b></li>
-              <li>Ausentes <b>{{ room.studentsAbsent }}</b></li>
-              <li>Transferências <b>{{ room.studentsTransferred }}</b></li>
-              <li>Inclusões <b>{{ room.studentsIncluded }}</b></li>
-            </ul>
-          </article>
-        }
-      </div>
-    }
-    @if (alert.totals; as totals) {
-      <h3>Totais do evento</h3>
-      <ul>
-        <li>Presentes <b>{{ totals.studentsPresent }}</b></li>
-        <li>Ausentes <b>{{ totals.studentsAbsent }}</b></li>
-        <li>Transferências <b>{{ totals.studentsTransferred }}</b></li>
-        <li>Inclusões <b>{{ totals.studentsIncluded }}</b></li>
-      </ul>
-      @if (alert.missingContact) {
-        <p>Confira se os representantes da banca estão vinculados ao evento e têm WhatsApp válido.</p>
-      }
-      <div class="actions">
-        @for (recipient of alert.recipients; track recipient.userId) {
-          <button type="button" class="primary" [disabled]="!!sending() || unavailable()" (click)="send(alert, recipient)">
-            <mat-icon aria-hidden="true">send</mat-icon>
-            {{ sending() === recipient.version ? 'Enviando…' : 'Enviar por WhatsApp para ' + recipient.name }}
-          </button>
-        }
-      </div>
-    } @else {
-      <p>O envio à banca ficará disponível após o registro de todas as salas.</p>
-    }
   </section>
 }

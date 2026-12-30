@@ -316,6 +316,7 @@
       @if (openingPage) {
         <p role="status">Carregando…</p>
       }
+      @if (canShowCountAlerts) { <app-room-notifications /> }
       <router-outlet />
       <p class="error" *ngIf="error" role="alert">{{ error }}</p>
     </section>

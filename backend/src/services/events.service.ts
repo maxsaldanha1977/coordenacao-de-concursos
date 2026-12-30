@@ -1491,7 +1491,9 @@ export class EventsService {
     const e = await eventsRepository.requireEventForOpenEvent(this.db, id);
     if (e.operationStatus !== "NAO_INICIADO")
       throw new BadRequestException("O evento já foi iniciado ou encerrado");
-    return eventsRepository.updateEventForOpenEvent(this.db, id);
+    const updated = await eventsRepository.updateEventForOpenEvent(this.db, id);
+    this.attendanceChanges.publishRooms(e.coordinatorId);
+    return updated;
   }
 
   async reopenEvent(actor: SessionUser, id: string) {
@@ -1499,7 +1501,9 @@ export class EventsService {
     const e = await eventsRepository.requireEventForReopenEvent(this.db, id);
     if (e.operationStatus !== "ENCERRADO")
       throw new BadRequestException("Somente uma operação encerrada pode voltar ao status inicial");
-    return eventsRepository.updateEventForReopenEvent(this.db, id);
+    const updated = await eventsRepository.updateEventForReopenEvent(this.db, id);
+    this.attendanceChanges.publishRooms(e.coordinatorId);
+    return updated;
   }
 
   private requireMailbags(event: { mailbagsEnabled: boolean }) {
@@ -1629,8 +1633,8 @@ export class EventsService {
   }
 
   async closeEvent(actor: SessionUser, id: string) {
-    await this.api.scoped(actor, id);
-    return this.db.$transaction(async tx => {
+    const scopedEvent = await this.api.scoped(actor, id);
+    const closed = await this.db.$transaction(async tx => {
       const event = await mailbagsRepository.lockOperation(tx, id);
       if (event.operationStatus !== "EM_ANDAMENTO")
         throw new BadRequestException("O evento não está em andamento");
@@ -1641,5 +1645,7 @@ export class EventsService {
           : "Conclua o recebimento e o envio de todas as sacolas informadas.");
       return eventsRepository.updateEventForCloseEvent(tx, id);
     });
+    this.attendanceChanges.publishRooms(scopedEvent.coordinatorId);
+    return closed;
   }
 }

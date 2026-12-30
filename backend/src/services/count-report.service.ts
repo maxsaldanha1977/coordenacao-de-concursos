@@ -57,19 +57,21 @@ export async function listCountAlerts(db: Prisma.TransactionClient, coordinatorI
     const summary = summarize(event);
     const report = summary.status === "ready" ? pendingReport(event, summary) : null;
 
-    const roomAlerts = event.venues.flatMap(venue => venue.floors.flatMap(floor =>
-      floor.spaces.filter(hasRoomCounts).map(room => ({
+    const rooms = event.venues.flatMap(venue => venue.floors.flatMap(floor =>
+      floor.spaces.map(room => ({
         ...room,
         location: [venue.name, floor.building?.name, floor.name].filter(Boolean).join(" · "),
       })),
-    )).sort((a, b) => Number(b.countsRegisteredAt) - Number(a.countsRegisteredAt));
+    ));
+    const pendingRooms = rooms.filter(room => !hasRoomCounts(room)).map(({ id, name, location }) => ({ id, name, location }));
+    const roomAlerts = rooms.filter(hasRoomCounts).sort((a, b) => Number(b.countsRegisteredAt) - Number(a.countsRegisteredAt));
     const hasAlert = roomAlerts.length > 0 && (summary.status === "pending" || !!report);
     if (!includeProgress && !hasAlert) return [];
     return [{
       eventId: event.id, name: event.name, date: event.date,
-      ...(includeProgress ? { hasAlert } : {}),
+      ...(includeProgress ? { hasAlert, pendingRooms } : {}),
       roomAlerts, roomCount: summary.status === "pending" ? summary.rooms : roomAlerts.length,
-      totals: report?.totals ?? null, missingContact: report?.missingContact ?? false,
+      totals: summary.status === "ready" ? summary.totals : null, missingContact: report?.missingContact ?? false,
       recipients: report?.recipients.map(({ userId, name, version }) => ({ userId, name, version })) ?? [],
     }];
   });
@@ -83,8 +85,9 @@ export async function deliverCountReport(db: Prisma.TransactionClient, coordinat
   let delivered: Record<string, string> | undefined;
   try {
     const [event] = await coordinatorCountReports(db, coordinatorId, eventId);
-    const summary = event && summarize(event);
-    if (!summary || summary.status !== "ready")
+    if (!event) throw new ConflictException("O evento não está mais em andamento.");
+    const summary = summarize(event);
+    if (summary.status !== "ready")
       throw new ConflictException("Preencha os quantitativos de todas as salas de aplicação do evento antes de enviar à banca.");
     const report = pendingReport(event, summary);
     const recipient = report?.recipients.find(r => r.userId === body.userId && r.version === body.version);

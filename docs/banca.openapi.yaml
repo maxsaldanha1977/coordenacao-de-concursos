@@ -146,7 +146,7 @@ paths:
       parameters:
         - name: includeProgress
           in: query
-          description: Inclui todos os eventos da coordenação, mesmo sem salas, antes do primeiro registro ou após o envio à banca.
+          description: Inclui todos os eventos em andamento da coordenação, mesmo sem salas, antes do primeiro registro ou após o envio à banca.
           schema: { type: boolean, default: false }
       description: Restrito ao coordenador dos eventos. Cada sala registrada aparece com sua localização e seus quantitativos. Enquanto houver salas pendentes, totals é nulo e recipients é vazio. A consulta não envia mensagens.
       responses:
@@ -167,6 +167,14 @@ paths:
                       type: boolean
                       description: Com includeProgress, indica se o evento também deve exibir alertas de sala ou de envio.
                     roomCount: { type: integer }
+                    pendingRooms:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id: { type: string }
+                          name: { type: string }
+                          location: { type: string }
                     roomAlerts:
                       type: array
                       items:

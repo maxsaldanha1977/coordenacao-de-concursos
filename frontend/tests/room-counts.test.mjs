@@ -24,10 +24,10 @@ test("não confunde a ausência de salas com uma sala zerada", () => {
   assert.equal(report.totals.total, 0);
 });
 
-test("informa o progresso e o alerta da coordenação", () => {
+test("informa o progresso e a opção de envio na Visão Geral", () => {
   assert.match(countReportAlert({ status: "pending", registered: 1, rooms: 2 }).text, /1 de 2/);
-  assert.match(countReportAlert({ status: "pending", registered: 1, rooms: 2 }).text, /alerta por sala/);
-  assert.match(countReportAlert({ status: "ready" }).text, /coordenador.*alerta/);
+  assert.match(countReportAlert({ status: "pending", registered: 1, rooms: 2 }).text, /aguarda as demais salas/);
+  assert.match(countReportAlert({ status: "ready" }).text, /coordenador.*Visão Geral/);
   assert.match(countReportAlert({ status: "unavailable" }).text, /dados foram salvos/);
 });
 
