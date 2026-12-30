@@ -46,6 +46,10 @@ Use o botão **+** no cabeçalho da etapa para adicionar um passo. A etapa já v
 
 No fim do roteiro, **Modelo SEPLAG/RJ → Usar modelo SEPLAG/RJ** importa os passos do manual de 29/11/2026 para os turnos cadastrados ou para ambos quando não houver horários definidos. A indicação “manual” identifica horários de referência. Reaplicar o modelo recupera passos excluídos sem sobrescrever edições ou conclusões. Passos de datas ou turnos removidos continuam disponíveis no fim do roteiro.
 
+Em **Mapa do local → Cadastrar unidade**, o coordenador pode criar uma unidade ou escolher **Clonar estrutura anterior**. Busque pelo nome da unidade, endereço ou evento, selecione a unidade e clique em **Clonar unidade**. A lista reúne os outros eventos da mesma coordenação. Para reutilizar várias unidades, repita a operação para cada uma.
+
+A cópia inclui endereço, observações, prédios, andares, setores, ambientes, capacidade, equipe necessária por ambiente e configuração de tempo adicional. As alocações, a equipe e os registros de presença ficam no evento de origem. Confira a capacidade das salas para a nova prova. Editar a cópia preserva o mapa original.
+
 Em **Checklist de materiais**, informe a descrição e a quantidade inteira de cada material. O indicador de materiais conferidos é independente do progresso do roteiro. Os quantitativos de candidatos do Mapa do local aparecem no roteiro, na etapa de início da prova.
 
 Em **Malotes**, informe o total recebido ao iniciar a primeira conferência. Selecione o código da etiqueta (por exemplo, `001/005`), selecione o estado do lacre, anexe uma foto da etiqueta e outra do lacre e confirme a verificação visual. Em cada campo de foto, escolha **Tirar foto** para usar a câmera do celular ou **Galeria** para selecionar uma imagem de até 7 MB. Confira a prévia antes de registrar. Use **Refazer foto** se precisar de outra captura. Repita para cada sacola, em qualquer ordem. O primeiro registro salvo fixa a quantidade da etapa.

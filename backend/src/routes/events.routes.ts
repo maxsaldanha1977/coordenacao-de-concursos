@@ -13,6 +13,7 @@ export const eventsRoutes = {
   setCoordinatorSpace: Put(":id/coordinator-space"),
   remove: Delete(":id"),
   addVenue: Post(":id/venues"),
+  cloneVenue: Post(":id/venues/clone/:sourceVenueId"),
   updateVenue: Put(":id/venues/:venueId"),
   deleteVenue: Delete(":id/venues/:venueId"),
   addBuilding: Post(":id/venues/:venueId/buildings"),

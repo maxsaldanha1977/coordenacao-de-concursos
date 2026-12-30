@@ -296,6 +296,17 @@ export class EventsService {
     return venuesRepository.createVenueForAddVenue(this.db, id, b);
   }
 
+  async cloneVenue(actor: SessionUser, id: string, sourceVenueId: string) {
+    if (actor.role !== "COORDENADOR") throw new ForbiddenException();
+    return this.db.$transaction(async tx => {
+      const target = await eventsRepository.findFirstEventForUpdate(tx, id, actor.sub);
+      if (!target) throw new ForbiddenException("Acesso negado ao evento de destino.");
+      const source = await venuesRepository.findVenueToClone(tx, sourceVenueId, id, actor.sub);
+      if (!source) throw new NotFoundException("Unidade indisponível. Selecione outro evento da sua coordenação.");
+      return venuesRepository.cloneVenueStructure(tx, id, source);
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  }
+
   async updateVenue(actor: SessionUser, id: string, venueId: string, b: any) {
     await this.api.scoped(actor, id);
     const venue = await venuesRepository.findFirstVenueForUpdateVenue(this.db, venueId, id);

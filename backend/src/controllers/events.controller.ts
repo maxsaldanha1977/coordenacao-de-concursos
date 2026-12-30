@@ -82,6 +82,15 @@ export class EventsController {
     return this.service.addVenue(r.user, id, b);
   }
 
+  @eventsRoutes.cloneVenue
+  cloneVenue(
+    @Req() r: AuthenticatedRequest,
+    @Param("id") id: string,
+    @Param("sourceVenueId") sourceVenueId: string,
+  ) {
+    return this.service.cloneVenue(r.user, id, sourceVenueId);
+  }
+
   @eventsRoutes.updateVenue async updateVenue(
     @Req() r: AuthenticatedRequest,
     @Param("id") id: string,

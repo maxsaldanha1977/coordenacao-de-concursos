@@ -40,6 +40,12 @@ export class OperationsService {
     return this.http.post<any>(`${environment.apiUrl}/events/${eventId}/participants`, body, authenticated());
   }
 
+  cloneVenue(eventId: string, sourceId: string) {
+    return this.http.post<{ id: string; name: string }>(
+      `${environment.apiUrl}/events/${eventId}/venues/clone/${sourceId}`, {}, authenticated(),
+    ).pipe(tap(() => this.refreshCounts.next()));
+  }
+
   addVenue(eventId: string, body: unknown) {
     return this.http.post<any>(`${environment.apiUrl}/events/${eventId}/venues`, body, authenticated());
   }

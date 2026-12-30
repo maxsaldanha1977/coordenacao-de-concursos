@@ -1,0 +1,55 @@
+<h2 mat-dialog-title>{{ cloning() ? 'Clonar estrutura anterior' : 'Cadastrar unidade' }}</h2>
+<mat-dialog-content>
+  @if (!cloning()) {
+    <p>Como deseja adicionar uma unidade a <strong>{{ data.eventName }}</strong>?</p>
+    <div class="options">
+      <button type="button" class="option" (click)="dialog.close({ action: 'new' })">
+        <mat-icon aria-hidden="true">domain_add</mat-icon>
+        <strong>Criar nova unidade</strong>
+        <span>Cadastrar o local e montar o mapa do zero.</span>
+      </button>
+      <button type="button" class="option" (click)="cloning.set(true)">
+        <mat-icon aria-hidden="true">content_copy</mat-icon>
+        <strong>Clonar estrutura anterior</strong>
+        <span>Reutilizar a unidade e os ambientes de outro evento.</span>
+      </button>
+    </div>
+  } @else if (!data.choices.length) {
+    <p>Você ainda não tem unidades em outros eventos da sua coordenação.</p>
+    <button type="button" mat-button (click)="dialog.close({ action: 'new' })">Criar nova unidade</button>
+  } @else {
+    <p>Selecione uma unidade para copiar para <strong>{{ data.eventName }}</strong>. A cópia preserva capacidades e configurações dos ambientes. Equipe, alocações e presenças ficam no evento de origem.</p>
+    <div [attr.inert]="saving() ? '' : null">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Buscar por unidade, evento ou endereço</mat-label>
+        <input matInput type="search" [formControl]="search" (input)="selected.set(null)" />
+        <mat-icon matSuffix aria-hidden="true">search</mat-icon>
+      </mat-form-field>
+      <div class="units" role="group" aria-label="Unidades de outros eventos">
+        @for (unit of choices(); track unit.id) {
+          <button type="button" class="option" [attr.aria-pressed]="selected() === unit" (click)="selected.set(unit); error.set('')">
+            <mat-icon aria-hidden="true">{{ selected() === unit ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+            <strong>{{ unit.name }}</strong>
+            <span>{{ unit.eventName }} · {{ unit.date ? (unit.date | date:'dd/MM/yyyy':'UTC') : 'Data a definir' }}</span>
+            @if (unit.address) { <span>{{ unit.address }}</span> }
+            <small>{{ unit.buildings }} {{ unit.buildings === 1 ? 'prédio' : 'prédios' }} · {{ unit.floors }} {{ unit.floors === 1 ? 'andar' : 'andares' }} · {{ unit.spaces }} {{ unit.spaces === 1 ? 'ambiente' : 'ambientes' }}</small>
+          </button>
+        } @empty {
+          <p role="status">Nenhuma unidade encontrada. Tente outro nome ou endereço.</p>
+        }
+      </div>
+    </div>
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (cloning()) {
+    <button type="button" mat-button [disabled]="saving()" (click)="cloning.set(false)">Voltar</button>
+  }
+  <button type="button" mat-button mat-dialog-close [disabled]="saving()">Cancelar</button>
+  @if (cloning() && data.choices.length) {
+    <button type="button" mat-flat-button [disabled]="!selected() || saving()" (click)="clone()">
+      {{ saving() ? 'Clonando…' : 'Clonar unidade' }}
+    </button>
+  }
+</mat-dialog-actions>

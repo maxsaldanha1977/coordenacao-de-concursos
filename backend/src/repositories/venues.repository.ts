@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { AssignEventParticipantDto, UpdateEventParticipantDto } from "../models/team.dto";
 import { Prisma, $Enums } from "@prisma/client";
 import { RoomStudentCounts } from "../models/structure.model";
@@ -26,6 +27,76 @@ export function createVenueForAddVenue(db: Prisma.TransactionClient, id: string,
       notes: b.notes ? String(b.notes) : undefined,
     },
   });
+}
+
+export function findVenueToClone(
+  tx: Prisma.TransactionClient, sourceId: string, targetEventId: string, coordinatorId: string,
+) {
+  return tx.venue.findFirst({
+    where: { id: sourceId, eventId: { not: targetEventId }, event: { coordinatorId } },
+    select: {
+      name: true, address: true, notes: true,
+      buildings: { select: { id: true, name: true } },
+      floors: { select: {
+        name: true, code: true, buildingId: true,
+        sectors: { select: { id: true, name: true, code: true } },
+        spaces: { select: {
+          name: true, type: true, sectorId: true, studentCapacity: true,
+          requiredStaff: true, hasAdditionalTime: true,
+        } },
+      } },
+    },
+  });
+}
+
+export async function cloneVenueStructure(
+  tx: Prisma.TransactionClient, eventId: string, source: NonNullable<Awaited<ReturnType<typeof findVenueToClone>>>,
+) {
+  const venue = await tx.venue.create({
+    data: { eventId, name: source.name, address: source.address, notes: source.notes },
+  });
+  const venueId = venue.id;
+  const buildingIds = new Map<string | null, string>();
+  const buildings: Prisma.BuildingCreateManyInput[] = [];
+  const floors: Prisma.FloorCreateManyInput[] = [];
+  const sectors: Prisma.SectorCreateManyInput[] = [];
+  const spaces: Prisma.SpaceCreateManyInput[] = [];
+  for (const building of source.buildings) {
+    const id = randomUUID();
+    buildingIds.set(building.id, id);
+    buildings.push({ id, venueId, name: building.name });
+  }
+  // Andares antigos sem prédio precisam de um prédio para aparecer no mapa.
+  if (source.floors.some(floor => floor.buildingId === null)) {
+    const id = randomUUID();
+    buildingIds.set(null, id);
+    buildings.push({ id, venueId, name: "Prédio A" });
+  }
+  for (const floor of source.floors) {
+    const floorId = randomUUID();
+    const buildingId = buildingIds.get(floor.buildingId);
+    if (!buildingId) throw new Error("Prédio de origem não pertence à unidade.");
+    floors.push({ id: floorId, venueId, buildingId, name: floor.name, code: floor.code });
+    const sectorIds = new Map<string, string>();
+    for (const sector of floor.sectors) {
+      const id = randomUUID();
+      sectorIds.set(sector.id, id);
+      sectors.push({ id, floorId, name: sector.name, code: sector.code });
+    }
+    for (const room of floor.spaces) {
+      const sectorId = room.sectorId ? sectorIds.get(room.sectorId) : null;
+      if (sectorId === undefined) throw new Error("Setor de origem não pertence ao andar.");
+      spaces.push({
+        floorId, sectorId, name: room.name, type: room.type, requiredStaff: room.requiredStaff,
+        studentCapacity: room.studentCapacity, hasAdditionalTime: room.hasAdditionalTime,
+      });
+    }
+  }
+  if (buildings.length) await tx.building.createMany({ data: buildings });
+  if (floors.length) await tx.floor.createMany({ data: floors });
+  if (sectors.length) await tx.sector.createMany({ data: sectors });
+  if (spaces.length) await tx.space.createMany({ data: spaces });
+  return venue;
 }
 
 export function findFirstVenueForUpdateVenue(

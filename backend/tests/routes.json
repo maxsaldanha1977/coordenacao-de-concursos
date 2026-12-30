@@ -16,6 +16,7 @@
 ["PUT","events/:id/coordinator-space","AuthGuard",false,null],
 ["DELETE","events/:id","AuthGuard",false,null],
 ["POST","events/:id/venues","AuthGuard",false,null],
+["POST","events/:id/venues/clone/:sourceVenueId","AuthGuard",false,null],
 ["PUT","events/:id/venues/:venueId","AuthGuard",false,null],
 ["DELETE","events/:id/venues/:venueId","AuthGuard",false,null],
 ["POST","events/:id/venues/:venueId/buildings","AuthGuard",false,null],

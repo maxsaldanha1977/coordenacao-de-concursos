@@ -1,3 +1,6 @@
+import { MatDialog } from "@angular/material/dialog";
+import { VenueChoiceComponent, type VenueChoiceResult } from "./venue-choice.component";
+import { venueChoices } from "../models/venue-clone";
 import { countReportAlert } from "../models/room-counts";
 import { parseRoomCountInput, roomCountError, roomOccupancy } from "../models/room-counts";
 import { firstValueFrom, type Observable } from "rxjs";
@@ -31,6 +34,7 @@ import { MatExpansionModule } from "@angular/material/expansion";
 })
 export class StructureComponent {
   readonly app = inject(WorkspaceViewModel);
+  private readonly dialog = inject(MatDialog);
   private readonly operationsApi = inject(OperationsService);
 
   mapFloorSpaces(floor: any) {
@@ -329,19 +333,33 @@ export class StructureComponent {
   }
 
   async addVenue() {
+    const { id: eventId, name: eventName } = this.app.selected;
+    const choice = await firstValueFrom(this.dialog.open<VenueChoiceComponent, unknown, VenueChoiceResult>(
+      VenueChoiceComponent, {
+        width: "660px", maxWidth: "95vw",
+        data: { eventId, eventName, choices: venueChoices(this.app.events, eventId, this.app.user.id) },
+      },
+    ).afterClosed());
+    if (!choice || this.app.selected?.id !== eventId) return;
+    if (choice.action === "cloned") {
+      this.app.refreshSelectedEvent();
+      this.app.successAlert("Unidade clonada", `${choice.name} foi adicionada ao mapa de ${eventName}.`);
+      return;
+    }
     const values = await this.app.formPopup("Cadastrar unidade", [
       { name: "name", label: "Nome da unidade", required: true, uppercase: true },
       { name: "address", label: "Endereço" },
       { name: "notes", label: "Observações" },
     ]);
-    if (!values) return;
-    this.operationsApi.addVenue(this.app.selected.id, {
+    if (!values || this.app.selected?.id !== eventId) return;
+    this.operationsApi.addVenue(eventId, {
           name: values.name,
           address: values.address || undefined,
           notes: values.notes || undefined,
         })
       .subscribe({
         next: (r) => {
+          if (this.app.selected?.id !== eventId) return;
           this.app.selected.venues = [
             ...(this.app.selected.venues || []),
             { ...r, buildings: [], floors: [] },

@@ -6,6 +6,33 @@ servers:
   - url: /api/v1
 security: [{ bearerAuth: [] }]
 paths:
+  /events/{id}/venues/clone/{sourceVenueId}:
+    post:
+      summary: Copiar uma unidade de outro evento do coordenador
+      description: Cria uma unidade independente no evento de destino, com prédios, andares, setores e ambientes. Preserva capacidades, tempo adicional e quantidade de pessoal necessário. Exclui da cópia os registros de presença e as alocações.
+      parameters:
+        - $ref: '#/components/parameters/event'
+        - name: sourceVenueId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201':
+          description: Unidade criada com a estrutura completa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  eventId: { type: string }
+                  name: { type: string }
+                  address: { type: string, nullable: true }
+                  notes: { type: string, nullable: true }
+        '403':
+          description: Acesso exclusivo do coordenador do evento de destino
+        '404':
+          description: Unidade inexistente, de outra coordenação ou pertencente ao próprio evento
   /events/{id}/coordination-phases/{prefix}:
     parameters:
       - $ref: '#/components/parameters/event'
