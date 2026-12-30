@@ -15,6 +15,9 @@
     <span class="stats-label"><mat-icon aria-hidden="true">event_busy</mat-icon>Data a definir</span><b>{{ eventsWithoutDate.length }}</b>
   </article>
 </div>
+@if (app.canShowCountAlerts) {
+  <app-count-alerts [coordinatorId]="app.user.id" />
+}
 <div
   *ngIf="app.user?.role === 'PARTICIPANTE' && personal && !app.loadingEvents && !app.eventLoadError"
   class="stats"

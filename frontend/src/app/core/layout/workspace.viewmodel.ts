@@ -363,6 +363,10 @@ export abstract class WorkspaceViewModel {
     return new URL("/?cadastro=" + encodeURIComponent(this.user.id), window.location.origin).href;
   }
 
+  get canShowCountAlerts() {
+    return this.user?.role === "COORDENADOR" && !this.coordinatorAccessRestricted && !this.forcePasswordChange;
+  }
+
   get coordinatorAccessRestricted() {
     return this.user?.role === "COORDENADOR" && this.subscriptionBlocked === true;
   }

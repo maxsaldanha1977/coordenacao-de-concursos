@@ -309,7 +309,7 @@
         </button>
       </div>
 
-      @if (user?.role === 'COORDENADOR' && !coordinatorAccessRestricted && !forcePasswordChange) {
+      @if (activeSection !== 'dashboard' && canShowCountAlerts) {
         <app-count-alerts [coordinatorId]="user.id" />
       }
       <div *ngIf="loadingEvents" class="empty loading-status" role="status">

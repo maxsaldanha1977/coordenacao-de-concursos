@@ -1,3 +1,4 @@
+import { CountAlertsComponent } from "../../operations/components/count-alerts.component";
 import { overviewAbsences } from "../models/overview-absences";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
 import { DashboardService } from "../services/dashboard.service";
@@ -12,6 +13,7 @@ import { MatIconModule } from "@angular/material/icon";
   selector: "app-dashboard",
   standalone: true,
   imports: [
+    CountAlertsComponent,
     InputMaskDirective,
     CommonModule,
     ReactiveFormsModule,
