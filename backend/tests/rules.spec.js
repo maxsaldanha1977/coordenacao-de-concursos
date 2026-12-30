@@ -149,3 +149,15 @@ test("evento sem malotes bloqueia reinício e permite encerrar sem volumes", asy
   await expect(service.closeEvent({}, "A")).rejects.toThrow("Reative");
   expect(tx.event.update).toHaveBeenCalledTimes(1);
 });
+
+test("a última vaga aceita apenas uma alocação e permite editar a função atual", async () => {
+  const { EventsService } = require("../dist/services/events.service");
+  const service = new EventsService({}, {});
+  const tx = { $queryRaw: jest.fn().mockResolvedValue([{ requiredStaff: 1 }]),
+    assignment: { count: jest.fn().mockResolvedValueOnce(0).mockResolvedValueOnce(1).mockResolvedValueOnce(0) } };
+  await service.requireVacancy(tx, "s");
+  await expect(service.requireVacancy(tx, "s", "outra")).rejects.toThrow(/vagas/);
+  await service.requireVacancy(tx, "s", "atual");
+  expect(tx.assignment.count).toHaveBeenLastCalledWith({ where: { spaceId: "s", id: { not: "atual" } } });
+  expect(tx.$queryRaw.mock.calls[0][0].join("")).toContain("FOR UPDATE");
+});

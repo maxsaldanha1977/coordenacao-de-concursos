@@ -464,6 +464,14 @@ export class EventsService {
     return { id: sectorId };
   }
 
+  private async requireVacancy(tx: Prisma.TransactionClient, spaceId: string, assignmentId?: string) {
+    const space = await teamRepository.lockSpaceCapacity(tx, spaceId);
+    if (!space) throw new ConflictException("Ambiente indisponível.");
+    const occupied = await teamRepository.countAssignmentForUpdateSpace(tx, spaceId, assignmentId);
+    if (occupied >= space.requiredStaff)
+      throw new ConflictException("O ambiente não tem vagas disponíveis.");
+  }
+
   async addSpace(actor: SessionUser, id: string, floorId: string, b: any) {
     const event = await this.api.scoped(actor, id);
     const floor = await venuesRepository.findFirstFloorForAddSpace(this.db, floorId, id);
@@ -533,8 +541,10 @@ export class EventsService {
         hasAdditionalTime,
         studentCounts,
       );
-      if (participation && jobFunction)
+      if (participation && jobFunction) {
+        await this.requireVacancy(tx, space.id);
         await teamRepository.createAssignmentForAddSpace(tx, participation, space, jobFunction);
+      }
       return venuesRepository.requireSpaceForAddSpace(tx, space);
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
@@ -601,6 +611,8 @@ export class EventsService {
           space.studentsPresent !== studentCounts.studentsPresent || space.studentsAbsent !== studentCounts.studentsAbsent ||
           space.studentsIncluded !== studentCounts.studentsIncluded || space.studentsTransferred !== studentCounts.studentsTransferred,
       );
+      if (await teamRepository.countAssignmentForUpdateSpace(tx, spaceId) > requiredStaff)
+        throw new ConflictException("Desaloque os participantes excedentes antes de reduzir as vagas.");
       if (hasAdditionalTime !== space.hasAdditionalTime)
         await teamRepository.updateManyAssignmentForUpdateSpace(tx, spaceId, hasAdditionalTime);
       if (b.participationId) {
@@ -640,6 +652,7 @@ export class EventsService {
           throw new BadRequestException(
             "Adicione ao evento uma função compatível com este tipo de ambiente antes de alocar o membro.",
           );
+        await this.requireVacancy(tx, updated.id);
         await teamRepository.createAssignmentForUpdateSpace(
           tx,
           participation,
@@ -946,6 +959,7 @@ export class EventsService {
     const result = await this.db.$transaction(async (tx) => {
       const participation = await teamRepository.ensureParticipation(tx, id, user.id);
       await this.requireAssignable(tx, participation.id);
+      await this.requireVacancy(tx, space.id);
       const assignment = await teamRepository.createAssignmentForCreateParticipant(
         tx,
         participation,
@@ -1134,6 +1148,7 @@ export class EventsService {
     const result = await this.db.$transaction(async (tx) => {
       await this.requireAssignable(tx, participation.id);
       const user = await eventsRepository.updateParticipantAccount(tx, userId, d, email, cpf, pix);
+      await this.requireVacancy(tx, space!.id, participation.assignments[0]?.id);
       let assignment;
       if (participation.assignments[0])
         assignment = await teamRepository.updateAssignmentForUpdateParticipant(
@@ -1241,6 +1256,7 @@ export class EventsService {
     const additionalPay = parseAssignmentAdditionalPay(space, b);
     return this.db.$transaction(async tx => {
       await this.requireAssignable(tx, participation.id);
+      await this.requireVacancy(tx, space.id);
       return teamRepository.createAssignmentForAssign(tx, participation, space, fn, b, additionalPay);
     });
   }

@@ -1,3 +1,4 @@
+import { withVacancies } from "../models/vacancies";
 import { rpaParts } from "../../payments/models/rpa-split";
 import { participantContactControls } from "../../participants/models/roster-form";
 import { ErrorStateMatcher } from "@angular/material/core";
@@ -74,7 +75,7 @@ export class TeamComponent {
   private readonly participantsApi = inject(ParticipantsService);
 
   functionsForSpace(spaceId: string) {
-    const space = this.assignableSpaces.find(
+    const space = this.app.availableSpaces.find(
       (entry: any) => entry.id === spaceId,
     );
     if (!space) return [];
@@ -84,7 +85,7 @@ export class TeamComponent {
   }
 
   spaceHasAdditionalTime(spaceId: string): boolean {
-    const space = this.assignableSpaces.find(
+    const space = this.app.availableSpaces.find(
       (entry: any) => entry.id === spaceId,
     );
     return (
@@ -121,9 +122,11 @@ export class TeamComponent {
   }
 
   get assignableSpaces() {
-    return this.app.availableSpaces.filter(
-      (space: any) => space.type !== "SALA_COORDENACAO",
-    );
+    return withVacancies<any>(this.app.availableSpaces, this.app.selected?.participations ?? []);
+  }
+
+  get editingSpaces() {
+    return withVacancies<any>(this.app.availableSpaces, this.app.selected?.participations ?? [], this.app.editingParticipantId);
   }
 
   get availableFloors(): any[] {
@@ -355,7 +358,7 @@ export class TeamComponent {
       void Swal.fire({
         icon: "warning",
         title: "Nenhum ambiente disponível para alocação",
-        text: "Cadastre um ambiente diferente de sala de coordenação antes de alocar participantes.",
+        text: "Não há vagas disponíveis nos ambientes deste evento.",
         confirmButtonText: "Entendi",
       });
       return;
@@ -424,7 +427,7 @@ export class TeamComponent {
           if (!functionSelect) return;
           const participant = this.app.selected.participations.find((p: any) => p.userId === select?.value);
           const currentValue = participant?.invitedFunctionId || functionSelect.value;
-          const selectedSpace = this.assignableSpaces.find(
+          const selectedSpace = this.app.availableSpaces.find(
             (space: any) => space.id === spaceSelect?.value,
           );
           const compatibleFunctions = selectedSpace

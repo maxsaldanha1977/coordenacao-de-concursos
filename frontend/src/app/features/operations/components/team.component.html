@@ -503,7 +503,7 @@
                 >
                   <option value="" disabled>Selecione o ambiente</option>
                   <option
-                    *ngFor="let space of assignableSpaces"
+                    *ngFor="let space of editingSpaces"
                     [value]="space.id"
                   >
                     {{ space.venue }} · {{ space.building }} ·

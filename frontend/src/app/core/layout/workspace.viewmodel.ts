@@ -463,6 +463,7 @@ export abstract class WorkspaceViewModel {
         this.sortedFloors(building).flatMap((floor: any) =>
           this.floorSpaces(floor).map((space: any) => ({
             id: space.id,
+            requiredStaff: space.requiredStaff,
             name: space.name,
             hasAdditionalTime: space.hasAdditionalTime === true,
             type: space.type,

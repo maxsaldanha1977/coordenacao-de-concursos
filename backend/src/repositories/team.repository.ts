@@ -112,9 +112,9 @@ export function createAssignmentForAddSpace(
   });
 }
 
-export function countAssignmentForUpdateSpace(db: Prisma.TransactionClient, spaceId: string) {
+export function countAssignmentForUpdateSpace(db: Prisma.TransactionClient, spaceId: string, assignmentId?: string) {
   return db.assignment.count({
-    where: { spaceId },
+    where: { spaceId, ...(assignmentId ? { id: { not: assignmentId } } : {}) },
   });
 }
 
@@ -757,4 +757,11 @@ export async function listOtherSchedules(db: Prisma.TransactionClient, id: strin
 
 export function countAssistantsForFunction(tx: Prisma.TransactionClient, eventId: string, functionId: string) {
   return tx.eventAssistant.count({ where: { eventId, functionId } });
+}
+
+export async function lockSpaceCapacity(tx: Prisma.TransactionClient, spaceId: string) {
+  const [space] = await tx.$queryRaw<{ requiredStaff: number }[]>`
+    SELECT "requiredStaff" FROM "Space" WHERE id = ${spaceId} FOR UPDATE
+  `;
+  return space;
 }
