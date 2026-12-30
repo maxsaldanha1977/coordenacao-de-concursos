@@ -28,7 +28,7 @@ export class FinanceComponent {
   readonly report = signal<(Finance & { summary: ReturnType<typeof totals> }) | null>(null);
   readonly money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   readonly immediate: ErrorStateMatcher = { isErrorState: c => !!c?.invalid };
-  readonly categories = ["VPS", "API WhatsApp", "Domínio", "Armazenamento", "Outros"];
+  readonly categories = ["VPS", "API WhatsApp", "Domínio", "Armazenamento", "Pró-labore", "Outros"];
   readonly form = new FormGroup({
     category: new FormControl("VPS", { nonNullable: true, validators: Validators.required }),
     description: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)] }),

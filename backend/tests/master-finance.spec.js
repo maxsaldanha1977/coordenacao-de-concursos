@@ -55,3 +55,10 @@ test("pagamento antecipado, vencimento e fim da vigência são independentes", a
   dto.serviceUntil = "2027-02-29";
   expect(validateSync(dto)).toHaveLength(1);
 });
+
+test("aceita pró-labore sem exigir vigência de serviço", () => {
+  const dto = Object.assign(new ExpenseDto(), {
+    category: "Pró-labore", description: "Retirada mensal", dueDate: "2027-01-05", amount: 1500,
+  });
+  expect(validateSync(dto)).toHaveLength(0);
+});

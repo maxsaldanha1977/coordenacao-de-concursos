@@ -1,7 +1,7 @@
 import { IsOptional, IsDateString, IsIn, IsNumber, IsString, Matches, Max, MaxLength, Min } from "class-validator";
 
 export class ExpenseDto {
-  @IsIn(["VPS", "API WhatsApp", "Domínio", "Armazenamento", "Outros"])
+  @IsIn(["VPS", "API WhatsApp", "Domínio", "Armazenamento", "Pró-labore", "Outros"])
   category!: string;
 
   @IsString() @Matches(/\S/) @MaxLength(120)

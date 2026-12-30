@@ -132,7 +132,7 @@ components:
             type: object
             required: [category, description, amount, dueDate]
             properties:
-              category: { type: string, enum: [VPS, API WhatsApp, Domínio, Armazenamento, Outros] }
+              category: { type: string, enum: [VPS, API WhatsApp, Domínio, Armazenamento, Pró-labore, Outros] }
               description: { type: string, maxLength: 120 }
               amount: { type: number, minimum: 0.01, maximum: 99999999.99, multipleOf: 0.01 }
               dueDate: { type: string, format: date }
