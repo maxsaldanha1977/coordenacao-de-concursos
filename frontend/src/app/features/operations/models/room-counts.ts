@@ -74,6 +74,7 @@ export interface CountRecipient {
 }
 
 export interface CountAlert {
+  hasAlert: boolean;
   eventId: string;
   name: string;
   date: string | null;

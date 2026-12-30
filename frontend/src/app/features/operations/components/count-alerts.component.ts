@@ -2,9 +2,11 @@ import { Component, computed, inject, input, signal } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatIconModule } from "@angular/material/icon";
-import { catchError, EMPTY, firstValueFrom, fromEvent, merge, startWith, Subject, switchMap, timer } from "rxjs";
+import { catchError, EMPTY, firstValueFrom, fromEvent, merge, startWith, Subject, switchMap } from "rxjs";
 import Swal from "sweetalert2";
 import { alertStorageKey, clearReadRooms, roomKey, visibleCountAlerts, type ReadState } from "../models/count-alert-read";
+import { DashboardService } from "../../dashboard/services/dashboard.service";
+import { roomProgress } from "../models/room-progress";
 import { OperationsService } from "../services/operations.service";
 import type { CountAlert, CountRecipient } from "../models/room-counts";
 
@@ -21,15 +23,17 @@ export class CountAlertsComponent {
   readonly coordinatorId = input.required<string>();
   private readonly alerts = signal<CountAlert[]>([]);
   private readonly readState = signal<ReadState>({});
+  readonly progress = computed(() => roomProgress(this.alerts()));
   readonly visibleAlerts = computed(() => visibleCountAlerts(this.alerts(), this.readState()));
   readonly storageError = signal(false);
   readonly sending = signal<string | null>(null);
   readonly unavailable = signal(false);
 
   constructor() {
+    const dashboard = inject(DashboardService);
     fromEvent(document, "visibilitychange").pipe(
       startWith(null),
-      switchMap(() => document.hidden ? EMPTY : merge(timer(0, 15000), this.api.countChanges, this.reload)),
+      switchMap(() => document.hidden ? EMPTY : merge(dashboard.attendanceChanges(true), this.api.countChanges, this.reload).pipe(startWith(null))),
       switchMap(() => this.api.countAlerts().pipe(catchError(() => {
         this.unavailable.set(true);
         return EMPTY;

@@ -141,10 +141,7 @@ export function findCountReportData(db: Prisma.TransactionClient, eventId: strin
 
 export function coordinatorCountReports(db: Prisma.TransactionClient, coordinatorId: string, eventId?: string) {
   return db.event.findMany({
-    where: {
-      coordinatorId, id: eventId,
-      venues: { some: { floors: { some: { spaces: { some: { type: "SALA", countsRegisteredAt: { not: null } } } } } } },
-    },
+    where: { coordinatorId, id: eventId },
     orderBy: { date: "desc" },
     select: {
       ...countSpaces,

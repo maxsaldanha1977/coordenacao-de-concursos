@@ -19,8 +19,8 @@ export class DashboardService {
     );
   }
 
-  attendanceChanges() {
-    return this.waitForAttendance().pipe(
+  attendanceChanges(rooms = false) {
+    return this.waitForAttendance(rooms).pipe(
       map(result => result?.changed === true),
       catchError(() => timer(5000).pipe(map(() => false))),
       repeat({ delay: 50 }),
@@ -28,9 +28,9 @@ export class DashboardService {
     );
   }
 
-  private waitForAttendance() {
+  private waitForAttendance(rooms: boolean) {
     return this.http.get<{ changed: boolean }>(
-      `${environment.apiUrl}/dashboard/attendance-changes`, authenticated({ background: true }),
+      `${environment.apiUrl}/dashboard/attendance-changes${rooms ? "?rooms=true" : ""}`, authenticated({ background: true }),
     );
   }
 

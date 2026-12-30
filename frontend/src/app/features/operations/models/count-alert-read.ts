@@ -13,6 +13,7 @@ export function roomKey(eventId: string, room: Room) {
 
 export function visibleCountAlerts(alerts: CountAlert[], state: ReadState) {
   return alerts.flatMap(alert => {
+    if (alert.hasAlert === false) return [];
     const visibleRooms = alert.roomAlerts.flatMap(room => {
       const entry = state[roomKey(alert.eventId, room)];
       const read = entry?.version === room.countsRegisteredAt;

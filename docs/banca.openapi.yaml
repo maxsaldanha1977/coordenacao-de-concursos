@@ -123,9 +123,31 @@ paths:
           description: Acesso exclusivo do coordenador
         '404':
           description: Conta não encontrada, compartilhada ou de outra coordenação
+  /dashboard/attendance-changes:
+    get:
+      summary: Aguardar alterações de frequência ou do mapa de salas
+      parameters:
+        - name: rooms
+          in: query
+          description: Quando verdadeiro, aguarda apenas mudanças nas salas e quantitativos dos eventos do coordenador.
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Alteração detectada ou término da espera de 25 segundos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changed: { type: boolean }
   /events/count-alerts:
     get:
       summary: Consultar alertas de quantitativo por sala
+      parameters:
+        - name: includeProgress
+          in: query
+          description: Inclui todos os eventos da coordenação, mesmo sem salas, antes do primeiro registro ou após o envio à banca.
+          schema: { type: boolean, default: false }
       description: Restrito ao coordenador dos eventos. Cada sala registrada aparece com sua localização e seus quantitativos. Enquanto houver salas pendentes, totals é nulo e recipients é vazio. A consulta não envia mensagens.
       responses:
         '200':
@@ -141,6 +163,9 @@ paths:
                     name: { type: string }
                     date: { type: string, format: date-time, nullable: true }
                     missingContact: { type: boolean }
+                    hasAlert:
+                      type: boolean
+                      description: Com includeProgress, indica se o evento também deve exibir alertas de sala ou de envio.
                     roomCount: { type: integer }
                     roomAlerts:
                       type: array

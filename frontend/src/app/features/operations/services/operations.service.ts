@@ -94,7 +94,7 @@ export class OperationsService {
   readonly countChanges = this.refreshCounts.asObservable();
 
   countAlerts() {
-    return this.http.get<CountAlert[]>(`${environment.apiUrl}/events/count-alerts`, authenticated({ background: true }));
+    return this.http.get<CountAlert[]>(`${environment.apiUrl}/events/count-alerts?includeProgress=true`, authenticated({ background: true }));
   }
 
   sendCountReport(eventId: string, { userId, version }: CountRecipient) {

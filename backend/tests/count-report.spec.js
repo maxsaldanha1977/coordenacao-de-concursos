@@ -138,11 +138,47 @@ test("cada sala registrada gera um alerta antes de concluir o andar, sem envio �
     update: jest.fn(({ data }) => Object.assign(room, data)),
   };
   db.$transaction = updates => Promise.all(updates);
-  const service = new EventsService(db, { scoped: jest.fn() });
+  const changes = { publishRooms: jest.fn() };
+  const service = new EventsService(db, { scoped: jest.fn().mockResolvedValue({ coordinatorId: "coord" }) }, changes);
   await service.updateFloorRoomStudentCounts({}, "e", "andar", { rooms: [{ ...zero, spaceId: "s2" }] });
+  expect(changes.publishRooms).toHaveBeenCalledWith("coord");
   expect(db.space.update).toHaveBeenCalledTimes(1);
   const [complete] = await listCountAlerts(db, "coord");
   expect(complete.roomAlerts).toHaveLength(2);
   expect(complete.recipients).toHaveLength(1);
   expect(connectedNoticeSender).not.toHaveBeenCalled();
+});
+
+test("o progresso de cada evento inclui salas sem registro e permanece após o envio", async () => {
+  const { db } = fixture();
+  const [event] = await db.event.findMany();
+  const empty = { ...event, id: "vazio", venues: [] };
+  const pending = { ...event, id: "pendente", venues: [{ floors: [{ spaces: [zero] }] }] };
+  const partial = { ...event, id: "parcial", venues: [...event.venues, ...pending.venues] };
+  db.event.findMany.mockResolvedValueOnce([empty, pending, partial, event]);
+  const reports = await listCountAlerts(db, "coord", true);
+  expect(reports.map(r => [r.eventId, r.roomCount, r.roomAlerts.length, r.hasAlert])).toEqual([
+    ["vazio", 0, 0, false], ["pendente", 1, 0, false], ["parcial", 3, 2, true], ["e", 2, 2, true],
+  ]);
+  expect(reports[2].roomAlerts.map(room => room.id).sort()).toEqual(["s1", "s2"]);
+  expect(reports[2].recipients).toEqual([]);
+  await deliverCountReport(db, "coord", "e", reports[3].recipients[0]);
+  expect(await listCountAlerts(db, "coord")).toEqual([]);
+  const [progress] = await listCountAlerts(db, "coord", true);
+  expect(progress).toMatchObject({ roomCount: 2, hasAlert: false, recipients: [] });
+  expect(progress.roomAlerts).toHaveLength(2);
+});
+
+test("o aviso das salas atualiza apenas a coordenação responsável sem disparar o aviso de frequência", () => {
+  const { AttendanceChangesService } = require("../dist/services/attendance-changes.service");
+  const changes = new AttendanceChangesService();
+  const received = [];
+  const listeners = [
+    changes.wait("coord", true).subscribe(() => received.push("salas")),
+    changes.wait("coord").subscribe(() => received.push("frequência")),
+    changes.wait("outro", true).subscribe(() => received.push("outro")),
+  ];
+  changes.publishRooms("coord");
+  expect(received).toEqual(["salas"]);
+  listeners.forEach(listener => listener.unsubscribe());
 });

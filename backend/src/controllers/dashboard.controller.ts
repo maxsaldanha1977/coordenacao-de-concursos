@@ -3,7 +3,7 @@ import type { AuthenticatedRequest } from "../models/session.model";
 import { AuthGuard } from "../middlewares/auth.guard";
 import type { ServerResponse } from "node:http";
 import { defaultIfEmpty, fromEvent, takeUntil } from "rxjs";
-import { Controller, UseGuards, Req, Header } from "@nestjs/common";
+import { Controller, UseGuards, Req, Header, Query } from "@nestjs/common";
 import { DashboardService } from "../services/dashboard.service";
 import { dashboardRoutes } from "../routes/dashboard.routes";
 
@@ -25,8 +25,8 @@ export class DashboardController {
 
   @dashboardRoutes.attendanceChanges
   @Header("Cache-Control", "no-store")
-  attendanceChanges(@Req() r: AuthenticatedRequest & { res: ServerResponse }) {
-    return this.changes.wait(r.user.sub).pipe(
+  attendanceChanges(@Req() r: AuthenticatedRequest & { res: ServerResponse }, @Query("rooms") rooms?: string) {
+    return this.changes.wait(r.user.sub, rooms === "true").pipe(
       takeUntil(fromEvent(r.res, "close")),
       defaultIfEmpty({ changed: false }),
     );

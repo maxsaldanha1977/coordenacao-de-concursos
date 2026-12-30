@@ -209,7 +209,7 @@ export class EventsService {
     if (rest.venueWhatsapp) rest.venueWhatsapp = requireWhatsApp(rest.venueWhatsapp);
     const exam = normalizeExamSchedule(date, scheduleDetails);
     const coordinatorFunctions = await getCoordinatorFunctions(this.db, actor.sub);
-    return eventsRepository.createEvent(
+    const result = await eventsRepository.createEvent(
       this.db,
       rest,
       rsvpLeadDays,
@@ -218,6 +218,8 @@ export class EventsService {
       actor.sub,
       coordinatorFunctions,
     );
+    this.attendanceChanges.publishRooms(actor.sub);
+    return result;
   }
 
   private async requireExpenseOwner(actor: SessionUser, id: string) {
@@ -261,7 +263,9 @@ export class EventsService {
       if (otherEvents.some(other => eventsOverlap(next, other)))
         throw new ConflictException("A nova agenda coincide com outra escala da equipe. Revise os horários.");
     }
-    return eventsRepository.updateEvent(this.db, id, rest, rsvpLeadDays, exam, paymentDate);
+    const result = await eventsRepository.updateEvent(this.db, id, rest, rsvpLeadDays, exam, paymentDate);
+    this.attendanceChanges.publishRooms(actor.sub);
+    return result;
   }
 
   async setCoordinatorSpace(actor: SessionUser, id: string, b: any) {
@@ -288,6 +292,7 @@ export class EventsService {
       await teamRepository.deleteManyAssignmentForRemove(tx, id);
       await eventsRepository.deleteEventForRemove(tx, id);
     });
+    this.attendanceChanges.publishRooms(event.coordinatorId);
     return { id };
   }
 
@@ -298,31 +303,36 @@ export class EventsService {
 
   async cloneVenue(actor: SessionUser, id: string, sourceVenueId: string) {
     if (actor.role !== "COORDENADOR") throw new ForbiddenException();
-    return this.db.$transaction(async tx => {
+    const result = await this.db.$transaction(async tx => {
       const target = await eventsRepository.findFirstEventForUpdate(tx, id, actor.sub);
       if (!target) throw new ForbiddenException("Acesso negado ao evento de destino.");
       const source = await venuesRepository.findVenueToClone(tx, sourceVenueId, id, actor.sub);
       if (!source) throw new NotFoundException("Unidade indisponível. Selecione outro evento da sua coordenação.");
       return venuesRepository.cloneVenueStructure(tx, id, source);
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    this.attendanceChanges.publishRooms(actor.sub);
+    return result;
   }
 
   async updateVenue(actor: SessionUser, id: string, venueId: string, b: any) {
-    await this.api.scoped(actor, id);
+    const event = await this.api.scoped(actor, id);
     const venue = await venuesRepository.findFirstVenueForUpdateVenue(this.db, venueId, id);
     if (!venue) throw new ForbiddenException("Local não pertence ao evento");
     if (!String(b.name || "").trim()) throw new BadRequestException("Informe o nome do local");
-    return venuesRepository.updateVenueForUpdateVenue(this.db, venueId, b);
+    const result = await venuesRepository.updateVenueForUpdateVenue(this.db, venueId, b);
+    this.attendanceChanges.publishRooms(event.coordinatorId);
+    return result;
   }
 
   async deleteVenue(actor: SessionUser, id: string, venueId: string) {
-    await this.api.scoped(actor, id);
+    const event = await this.api.scoped(actor, id);
     const venue = await venuesRepository.findFirstVenueForDeleteVenue(this.db, venueId, id);
     if (!venue) throw new ForbiddenException("Local não pertence ao evento");
     await this.db.$transaction(async (tx) => {
       await teamRepository.deleteManyAssignmentForDeleteVenue(tx, venueId);
       await venuesRepository.deleteVenueForDeleteVenue(tx, venueId);
     });
+    this.attendanceChanges.publishRooms(event.coordinatorId);
     return { id: venueId };
   }
 
@@ -342,7 +352,7 @@ export class EventsService {
     buildingId: string,
     b: any,
   ) {
-    await this.api.scoped(actor, id);
+    const event = await this.api.scoped(actor, id);
     const building = await venuesRepository.findFirstBuildingForUpdateBuilding(
       this.db,
       buildingId,
@@ -352,11 +362,13 @@ export class EventsService {
     if (!building) throw new ForbiddenException("Prédio não pertence à unidade");
     const name = String(b.name || "").trim();
     if (!name) throw new BadRequestException("Informe o nome do prédio");
-    return venuesRepository.updateBuildingForUpdateBuilding(this.db, buildingId, name);
+    const result = await venuesRepository.updateBuildingForUpdateBuilding(this.db, buildingId, name);
+    this.attendanceChanges.publishRooms(event.coordinatorId);
+    return result;
   }
 
   async deleteBuilding(actor: SessionUser, id: string, venueId: string, buildingId: string) {
-    await this.api.scoped(actor, id);
+    const event = await this.api.scoped(actor, id);
     const building = await venuesRepository.findFirstBuildingForDeleteBuilding(
       this.db,
       buildingId,
@@ -368,6 +380,7 @@ export class EventsService {
       await teamRepository.deleteManyAssignmentForDeleteBuilding(tx, buildingId);
       await venuesRepository.deleteBuildingForDeleteBuilding(tx, buildingId);
     });
+    this.attendanceChanges.publishRooms(event.coordinatorId);
     return { id: buildingId };
   }
 
@@ -381,7 +394,7 @@ export class EventsService {
   }
 
   async updateFloor(actor: SessionUser, id: string, buildingId: string, floorId: string, b: any) {
-    await this.api.scoped(actor, id);
+    const event = await this.api.scoped(actor, id);
     const floor = await venuesRepository.findFirstFloorForUpdateFloor(
       this.db,
       floorId,
@@ -391,11 +404,13 @@ export class EventsService {
     if (!floor) throw new ForbiddenException("Pavimento não pertence ao prédio");
     const name = String(b.name || "").trim();
     if (!name) throw new BadRequestException("Informe o nome do pavimento");
-    return venuesRepository.updateFloorForUpdateFloor(this.db, floorId, name, b);
+    const result = await venuesRepository.updateFloorForUpdateFloor(this.db, floorId, name, b);
+    this.attendanceChanges.publishRooms(event.coordinatorId);
+    return result;
   }
 
   async deleteFloor(actor: SessionUser, id: string, buildingId: string, floorId: string) {
-    await this.api.scoped(actor, id);
+    const event = await this.api.scoped(actor, id);
     const floor = await venuesRepository.findFirstFloorForDeleteFloor(
       this.db,
       floorId,
@@ -407,6 +422,7 @@ export class EventsService {
       await teamRepository.deleteManyAssignmentForDeleteFloor(tx, floorId);
       await venuesRepository.deleteFloorForDeleteFloor(tx, floorId);
     });
+    this.attendanceChanges.publishRooms(event.coordinatorId);
     return { id: floorId };
   }
 
@@ -469,7 +485,7 @@ export class EventsService {
     if (b.type === "SALA_COORDENACAO" && b.participationId)
       throw new BadRequestException("Salas de coordenação não podem ter participantes alocados.");
     const name = String(b.name).trim();
-    return this.db.$transaction(async (tx) => {
+    const result = await this.db.$transaction(async (tx) => {
       let participation: any = null;
       let jobFunction: any = null;
       if (b.participationId) {
@@ -521,6 +537,8 @@ export class EventsService {
         await teamRepository.createAssignmentForAddSpace(tx, participation, space, jobFunction);
       return venuesRepository.requireSpaceForAddSpace(tx, space);
     });
+    this.attendanceChanges.publishRooms(event.coordinatorId);
+    return result;
   }
 
   async updateSpace(actor: SessionUser, id: string, floorId: string, spaceId: string, b: any) {
@@ -570,7 +588,7 @@ export class EventsService {
         );
     }
     const name = String(b.name).trim();
-    return this.db.$transaction(async (tx) => {
+    const result = await this.db.$transaction(async (tx) => {
       const updated = await venuesRepository.updateSpaceForUpdateSpace(
         tx,
         spaceId,
@@ -631,20 +649,24 @@ export class EventsService {
       }
       return updated;
     });
+    this.attendanceChanges.publishRooms(event.coordinatorId);
+    return result;
   }
 
-  async countAlerts(actor: SessionUser) {
+  async countAlerts(actor: SessionUser, includeProgress = false) {
     if (actor.role !== "COORDENADOR") throw new ForbiddenException();
-    return listCountAlerts(this.db, actor.sub);
+    return listCountAlerts(this.db, actor.sub, includeProgress);
   }
 
   async sendCountReport(actor: SessionUser, id: string, body: SendCountReportDto) {
     if (actor.role !== "COORDENADOR") throw new ForbiddenException();
-    return deliverCountReport(this.db, actor.sub, id, body);
+    const result = await deliverCountReport(this.db, actor.sub, id, body);
+    this.attendanceChanges.publishRooms(actor.sub);
+    return result;
   }
 
   async updateFloorRoomStudentCounts(actor: SessionUser, id: string, floorId: string, b: any) {
-    await this.api.scoped(actor, id);
+    const event = await this.api.scoped(actor, id);
     const floor = await venuesRepository.findFirstFloorForUpdateFloorRoomStudentCounts(
       this.db,
       floorId,
@@ -680,13 +702,14 @@ export class EventsService {
         venuesRepository.updateSpaceForUpdateFloorRoomStudentCounts(this.db, spaceId, counts),
       ),
     );
+    this.attendanceChanges.publishRooms(event.coordinatorId);
     if (b.includeReport !== true) return saved;
     const report = await previewCountReport(this.db, id).catch(() => ({ status: "unavailable" }));
     return { rooms: saved, report };
   }
 
   async deleteSpace(actor: SessionUser, id: string, floorId: string, spaceId: string) {
-    await this.api.scoped(actor, id);
+    const event = await this.api.scoped(actor, id);
     const space = await venuesRepository.findFirstSpaceForDeleteSpace(
       this.db,
       spaceId,
@@ -698,6 +721,7 @@ export class EventsService {
       await teamRepository.deleteManyAssignmentForDeleteSpace(tx, spaceId);
       await venuesRepository.deleteSpaceForDeleteSpace(tx, spaceId);
     });
+    this.attendanceChanges.publishRooms(event.coordinatorId);
     return { id: spaceId };
   }
 

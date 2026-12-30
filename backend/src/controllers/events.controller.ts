@@ -27,8 +27,8 @@ export class EventsController {
   }
 
   @eventsRoutes.countAlerts
-  countAlerts(@Req() r: AuthenticatedRequest) {
-    return this.service.countAlerts(r.user);
+  countAlerts(@Req() r: AuthenticatedRequest, @Query("includeProgress") includeProgress?: string) {
+    return this.service.countAlerts(r.user, includeProgress === "true");
   }
 
   @eventsRoutes.sendCountReport
