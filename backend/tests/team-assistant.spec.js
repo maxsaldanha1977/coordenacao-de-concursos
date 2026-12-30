@@ -17,7 +17,7 @@ function setup() {
 test("assistente consulta a lista do coordenador e gerencia a equipe do evento", async () => {
   const { db, service } = setup();
   await service.teamCandidates(actor, "prova");
-  expect(db.event.findFirst).toHaveBeenCalledWith({ where: {
+  expect(db.event.findFirst).toHaveBeenCalledWith({ include: expect.objectContaining({ additionalExamDays: expect.any(Object) }), where: {
     id: "prova", OR: [
       { coordinatorId: actor.sub },
       { assistants: { some: { userId: actor.sub } }, participations: { some: { userId: actor.sub } } },

@@ -16,8 +16,8 @@ FROM "Space" s LEFT JOIN "Sector" t ON t.id = s."sectorId";
 
 SELECT 'Alocações', count(*) AS total,
   count(*) FILTER (WHERE p."eventId" <> v."eventId" OR p."eventId" <> j."eventId") AS evento_divergente,
-  count(*) FILTER (WHERE a."additionalTime" <> s."hasAdditionalTime") AS adicional_divergente,
-  count(*) FILTER (WHERE a."additionalTime" AND a."additionalPayAmount" IS NULL) AS sem_valor_adicional
+  count(*) FILTER (WHERE NOT s."hasAdditionalTime" AND coalesce(a."additionalPayAmount",0) <> 0) AS adicional_divergente,
+  count(*) FILTER (WHERE s."hasAdditionalTime" AND a."additionalPayAmount" IS NULL) AS sem_valor_adicional
 FROM "Assignment" a JOIN "Participation" p ON p.id = a."participationId"
 JOIN "JobFunction" j ON j.id = a."functionId" JOIN "Space" s ON s.id = a."spaceId"
 JOIN "Floor" f ON f.id = s."floorId" JOIN "Venue" v ON v.id = f."venueId";
@@ -47,22 +47,15 @@ WITH assistants AS (
 SELECT 'Assistentes', count(*) AS total, count(*) FILTER (WHERE "allFloors") AS todos,
   count(*) FILTER (WHERE member IS NULL) AS sem_participacao,
   count(*) FILTER (WHERE job_event <> "eventId") AS funcao_de_outro_evento,
-  count(*) FILTER (WHERE "allFloors" AND ("floorId" IS NOT NULL OR cardinality(floors)>0)) AS escopo_contraditorio,
-  count(*) FILTER (WHERE "floorId" IS NOT NULL AND NOT ("floorId" = ANY(floors))) AS andar_fora_da_lista,
-  count(*) FILTER (WHERE NOT "allFloors" AND "floorId" IS NULL AND cardinality(floors)=0) AS sem_andar
+  count(*) FILTER (WHERE "allFloors" AND cardinality(floors)>0) AS escopo_contraditorio,
+  count(*) FILTER (WHERE EXISTS (SELECT FROM "Floor" f JOIN "Venue" v ON v.id=f."venueId" WHERE f.id=ANY(floors) AND v."eventId" <> assistants."eventId")) AS andar_de_outro_evento,
+  count(*) FILTER (WHERE NOT "allFloors" AND cardinality(floors)=0) AS sem_andar
 FROM assistants;
 
 SELECT 'Mensalidades', count(*) AS total,
-  count(*) FILTER (WHERE "periodStart" <> date_trunc('month',"periodStart")
-    OR "periodEnd" <> "periodStart" + interval '1 month') AS periodo_irregular,
+  count(*) FILTER (WHERE "periodStart" <> date_trunc('month',"periodStart")) AS periodo_irregular,
   count(*) FILTER (WHERE amount <= 0) AS valor_invalido
 FROM "SubscriptionInvoice";
-
-SELECT 'Coordenadores', count(*) AS total,
-  count(*) FILTER (WHERE u."subscriptionPaidUntil" IS DISTINCT FROM
-    (SELECT max(i."periodEnd") FROM "SubscriptionInvoice" i
-     WHERE i."coordinatorId" = u.id AND i."paidAt" IS NOT NULL)) AS cobertura_divergente
-FROM "User" u WHERE u.role = 'COORDENADOR';
 
 SELECT 'Notificações', count(*) AS total,
   count(*) FILTER (WHERE e.id IS NULL) AS sem_evento,
@@ -93,9 +86,9 @@ FROM "Event" e JOIN "Space" s ON s.id = e."coordinatorSpaceId"
 JOIN "Floor" f ON f.id = s."floorId" JOIN "Venue" v ON v.id = f."venueId"
 WHERE v."eventId" <> e.id;
 
-SELECT 'Eventos com dias adicionais', count(*) FROM "Event"
-WHERE jsonb_typeof("scheduleDetails"->'additionalDays') = 'array'
-  AND "scheduleDetails"->'additionalDays' <> '[]'::jsonb;
+SELECT 'Dias adicionais', count(DISTINCT d."eventId") AS eventos, count(*) AS dias,
+  count(*) FILTER (WHERE e.date IS NULL OR d.date <= e.date::date) AS datas_invalidas
+FROM "AdditionalExamDay" d JOIN "Event" e ON e.id = d."eventId";
 
 -- Índices com as mesmas colunas são candidatos a revisão, não necessariamente equivalentes.
 SELECT a.indrelid::regclass AS tabela, a.indexrelid::regclass AS indice_a, b.indexrelid::regclass AS indice_b

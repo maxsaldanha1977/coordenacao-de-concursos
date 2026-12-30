@@ -8,7 +8,7 @@ type Job = {
 };
 type Member = {
   invitedFunction: Job | null;
-  assignments: { function: Job; additionalTime: boolean; additionalPayAmount: Prisma.Decimal | null }[];
+  assignments: { function: Job; space: { hasAdditionalTime: boolean }; additionalPayAmount: Prisma.Decimal | null }[];
   event: { assistants: { function: Job | null }[] };
 };
 
@@ -16,7 +16,7 @@ export function paymentSnapshot(member: Member, actorId: string) {
   const assistant = member.event.assistants[0];
   const assignment = assistant ? undefined : member.assignments[0];
   const job = assistant ? assistant.function : assignment?.function ?? member.invitedFunction;
-  const extra = assignment?.additionalTime ? assignment.additionalPayAmount : null;
+  const extra = assignment?.space.hasAdditionalTime ? assignment.additionalPayAmount : null;
   return {
     name: job?.name ?? null,
     payAmount: job?.payAmount?.toString() ?? null,

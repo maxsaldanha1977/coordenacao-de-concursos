@@ -1,3 +1,4 @@
+import { monthStart, monthEnd, presentInvoice } from "../utils/subscription";
 import { monthlyFinance, changeExpense } from "../repositories/finance.repository";
 import { ExpenseDto } from "../models/finance.dto";
 import { hasFinancialHistory } from "../repositories/event-history.repository";
@@ -112,12 +113,7 @@ export class MasterService {
         const request = await this.claimRegistration(tx, d.registrationId);
         const coordinator = await masterRepository.createUserForCreateCoordinator(tx, request, vipAccess, fee);
         if (!vipAccess) {
-          const start = new Date();
-          start.setUTCDate(1);
-          start.setUTCHours(0, 0, 0, 0);
-          const end = new Date(start);
-          end.setUTCMonth(end.getUTCMonth() + 1);
-          await masterRepository.createSubscriptionInvoiceForCreateCoordinator(tx, coordinator, start, end, fee);
+          await masterRepository.createSubscriptionInvoiceForCreateCoordinator(tx, coordinator, monthStart(new Date()), fee);
         }
         await masterRepository.createAuditLogForCreateCoordinator(tx, actor.sub, coordinator, vipAccess, fee);
         return { coordinator };
@@ -130,7 +126,15 @@ export class MasterService {
 
   async coordinators(actor: SessionUser) {
     this.ensure(actor);
-    return masterRepository.listUserForCoordinators(this.db);
+    const coordinators = await masterRepository.listUserForCoordinators(this.db);
+    const coverage = await masterRepository.latestPaidMonths(this.db, coordinators.map(row => row.id));
+    return coordinators.map(row => {
+      const last = coverage.get(row.id);
+      return {
+        ...row, subscriptionPaidUntil: last ? monthEnd(last) : null,
+        subscriptionInvoices: row.subscriptionInvoices.map(presentInvoice),
+      };
+    });
   }
 
   async updateCoordinator(actor: SessionUser, id: string, b: UpdateCoordinatorDto) {
@@ -196,7 +200,9 @@ export class MasterService {
       emailChanged,
       phoneChanged,
     );
-    return updated;
+    const coverage = await masterRepository.latestPaidMonths(this.db, [id]);
+    const last = coverage.get(id);
+    return { ...updated, subscriptionPaidUntil: last ? monthEnd(last) : null };
   }
 
   finance(actor: SessionUser, month: string) {
@@ -204,9 +210,7 @@ export class MasterService {
     if (typeof month !== "string" || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
       throw new BadRequestException("Informe a competência no formato AAAA-MM.");
     const start = new Date(month + "-01T00:00:00Z");
-    const end = new Date(start);
-    end.setUTCMonth(end.getUTCMonth() + 1);
-    return this.db.$transaction(tx => monthlyFinance(tx, start, end), { isolationLevel: "RepeatableRead" });
+    return this.db.$transaction(tx => monthlyFinance(tx, start, monthEnd(start)), { isolationLevel: "RepeatableRead" });
   }
 
   saveExpense(actor: SessionUser, dto: ExpenseDto, id?: string) {
@@ -248,10 +252,8 @@ export class MasterService {
       throw new BadRequestException("Data de pagamento inválida");
     return this.db.$transaction(async tx => {
       const updated = await masterRepository.updateSubscriptionInvoiceForMarkInvoicePaid(tx, invoice, paidAt, b);
-      const lastPaid = await masterRepository.findLatestPaidInvoice(tx, id);
-      await masterRepository.updateUserForMarkInvoicePaid(tx, id, lastPaid);
       await masterRepository.createAuditLogForMarkInvoicePaid(tx, actor.sub, paidAt, invoice);
-      return updated;
+      return presentInvoice(updated);
     });
   }
 
@@ -261,24 +263,20 @@ export class MasterService {
     if (!coordinator) throw new NotFoundException("Coordenador não encontrado");
     if (coordinator.vipAccess)
       throw new BadRequestException("Coordenador com plano VIP não recebe cobrança mensal");
-    const start = new Date(String(b.periodStart || ""));
+    const start = monthStart(new Date(String(b.periodStart || "")));
     if (Number.isNaN(start.getTime()))
       throw new BadRequestException("Informe o primeiro dia do mês de referência");
-    start.setUTCDate(1);
-    start.setUTCHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setUTCMonth(end.getUTCMonth() + 1);
     const amount = Number(b.amount ?? coordinator.monthlyFee);
-    if (!Number.isFinite(amount) || amount <= 0)
+    if (!Number.isFinite(amount) || amount < 0.01)
       throw new BadRequestException("O valor da cobrança deve ser maior que zero");
     const invoice = await this.db.$transaction(async tx => {
       const existing = await masterRepository.invoiceForPeriod(tx, id, start);
       if (existing?.paidAt) throw new ConflictException("Cobrança quitada. Estorne a baixa antes de alterar o valor.");
-      const saved = await masterRepository.upsertSubscriptionInvoiceForCreateInvoice(tx, id, start, end, amount, b);
+      const saved = await masterRepository.upsertSubscriptionInvoiceForCreateInvoice(tx, id, start, amount, b);
       await masterRepository.createAuditLogForCreateInvoice(tx, actor.sub, saved, amount);
       return saved;
     }, { isolationLevel: "Serializable" });
-    return invoice;
+    return presentInvoice(invoice);
   }
 
   async deleteCoordinator(actor: SessionUser, id: string) {

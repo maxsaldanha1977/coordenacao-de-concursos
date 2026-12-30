@@ -36,6 +36,7 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 DO $$ BEGIN
+    IF EXISTS (SELECT FROM pg_constraint WHERE conrelid = '"Floor"'::regclass AND conname = 'Floor_buildingId_venueId_fkey') THEN RETURN; END IF;
     ALTER TABLE "Floor" ADD CONSTRAINT "Floor_buildingId_fkey"
       FOREIGN KEY ("buildingId") REFERENCES "Building"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 EXCEPTION WHEN duplicate_object THEN NULL;

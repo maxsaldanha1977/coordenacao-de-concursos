@@ -1,5 +1,13 @@
 # Avaliação da normalização do banco de dados
 
+## Alterações após a avaliação
+
+A [migração](../backend/prisma/migrations/20261231010000_normalization/migration.sql) transfere andares e dias adicionais para tabelas de associação e remove os valores derivados de tempo adicional e validade. O ambiente define o tempo adicional. A competência paga define o fim exclusivo da cobertura, e o acesso continua verificando o mês vigente. A data principal permanece em Event e os turnos continuam em JSON por dia. Os nomes das funções no evento e os retratos financeiros preservam o histórico.
+
+As chaves compostas validam prédio e setor quando informados. Uma função do catálogo só pode aparecer uma vez por evento. O banco verifica o evento ao gravar uma alocação e exclui notificações junto com o evento ou usuário. O [roteiro de conferência](verificar-normalizacao.sql) corresponde ao novo esquema.
+
+## Diagnóstico anterior à migração
+
 Em 30/12/2026, foram examinados o PostgreSQL 16 local (banco concursos, esquema public), o [modelo Prisma](../backend/prisma/schema.prisma) e os caminhos de gravação e consulta da revisão 6212fac. As consultas usaram transações somente leitura. O [roteiro SQL](verificar-normalizacao.sql) permite repetir as verificações com resultados agregados.
 
 ## Conclusão

@@ -66,6 +66,16 @@ import {
   prepareWhatsAppInvitation,
 } from "./whatsapp-invitations.service";
 
+// Campos de compatibilidade da API, derivados dos vínculos atuais.
+function presentAssignment<T extends { space: { hasAdditionalTime: boolean } }>(row: T) {
+  return { ...row, additionalTime: row.space.hasAdditionalTime };
+}
+
+function presentAssistant<T extends { floorAssignments: { floorId: string; floor: unknown }[] }>(row: T) {
+  const first = row.floorAssignments[0];
+  return { ...row, floorId: first?.floorId ?? null, floor: first?.floor ?? null };
+}
+
 function teamContact({ id, name, email, phone, cpf }: {
   id: string; name: string; email: string; phone: string | null; cpf: string | null;
 }) {
@@ -165,11 +175,11 @@ export class EventsService {
         teamArrivalLabel: noticeFields(e).chegadaEquipe,
         coordinationSteps: e.coordinationSteps.map(step => presentStep(step, results)),
         assistants: e.assistants.filter(a => teamIds.has(a.userId)).map((a) => {
-          const firstFloor = a.floorAssignments[0]?.floor || a.floor;
+          const firstFloor = a.floorAssignments[0]?.floor;
           return {
             userId: a.userId,
             function: a.function,
-            floorId: a.floorAssignments[0]?.floorId || a.floorId,
+            floorId: a.floorAssignments[0]?.floorId ?? null,
             floorIds: a.floorAssignments.map((assignment) => assignment.floorId),
             allFloors: a.allFloors,
             user: a.user,
@@ -192,6 +202,7 @@ export class EventsService {
         participations: e.participations.map((p: any) => {
           return {
             ...p,
+            assignments: p.assignments.map(presentAssignment),
             attendance: p.attendance === "FALTOU" ? "FALTOU" : "PRESENTE",
             paymentSnapshot: isCoordinator ? p.paymentSnapshot : undefined,
             user: isCoordinator ? p.user : teamContact(p.user),
@@ -239,7 +250,7 @@ export class EventsService {
 
   async update(actor: SessionUser, id: string, d: EventDto) {
     if (actor.role !== "COORDENADOR") throw new ForbiddenException();
-    const event = await eventsRepository.findFirstEventForUpdate(this.db, id, actor.sub);
+    const event = await eventsRepository.eventForScheduleUpdate(this.db, id, actor.sub);
     if (!event) throw new ForbiddenException("Acesso negado ao evento");
     const { date, paymentDate, scheduleDetails, rsvpLeadDays, ...rest } = d;
     if (rest.venueWhatsapp) rest.venueWhatsapp = requireWhatsApp(rest.venueWhatsapp);
@@ -543,7 +554,11 @@ export class EventsService {
         await this.requireVacancy(tx, space.id);
         await teamRepository.createAssignmentForAddSpace(tx, participation, space, jobFunction);
       }
-      return venuesRepository.requireSpaceForAddSpace(tx, space);
+      const saved = await venuesRepository.requireSpaceForAddSpace(tx, space);
+      return {
+        ...saved,
+        assignments: saved.assignments.map(row => ({ ...row, additionalTime: saved.hasAdditionalTime })),
+      };
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
     return result;
@@ -612,7 +627,7 @@ export class EventsService {
       if (await teamRepository.countAssignmentForUpdateSpace(tx, spaceId) > requiredStaff)
         throw new ConflictException("Desaloque os participantes excedentes antes de reduzir as vagas.");
       if (hasAdditionalTime !== space.hasAdditionalTime)
-        await teamRepository.updateManyAssignmentForUpdateSpace(tx, spaceId, hasAdditionalTime);
+        await teamRepository.clearAdditionalPay(tx, spaceId);
       if (b.participationId) {
         const participation = await teamRepository.findFirstParticipationForUpdateSpace(tx, b, id);
         if (!participation)
@@ -753,23 +768,16 @@ export class EventsService {
     );
     if (!coordinatorFunction)
       throw new BadRequestException("Selecione uma função ativa do catálogo do coordenador.");
-    if (
-      await eventFunctionsRepository.findFirstJobFunctionForAddFunction(
-        this.db,
-        id,
-        coordinatorFunctionId,
-      )
-    )
-      throw new ConflictException("Esta função já foi adicionada a este evento.");
     const payAmount = parseFunctionPayAmount(b.payAmount);
-    return eventFunctionsRepository.createJobFunctionForAddFunction(
-      this.db,
-      id,
-      coordinatorFunctionId,
-      coordinatorFunction,
-      payAmount,
-      parseRpaSplit(b, payAmount),
-    );
+    try {
+      return await eventFunctionsRepository.createJobFunctionForAddFunction(
+        this.db, id, coordinatorFunctionId, coordinatorFunction, payAmount, parseRpaSplit(b, payAmount),
+      );
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
+        throw new ConflictException("Esta função já foi adicionada a este evento.");
+      throw error;
+    }
   }
 
   async updateFunction(actor: SessionUser, id: string, functionId: string, b: any) {
@@ -971,7 +979,7 @@ export class EventsService {
       user: event.coordinatorId === actor.sub ? user : teamContact(user),
       participation: {
         ...result.participation,
-        assignments: [result.assignment],
+        assignments: [presentAssignment(result.assignment)],
       },
     };
   }
@@ -999,7 +1007,7 @@ export class EventsService {
         job?.id ?? null,
       );
       await replaceAssistantFloorAssignments(tx, id, participation.userId, floorSelection.floorIds);
-      return teamRepository.requireEventAssistantForAddAssistant(tx, id, participation);
+      return presentAssistant(await teamRepository.requireEventAssistantForAddAssistant(tx, id, participation));
     });
   }
 
@@ -1027,7 +1035,7 @@ export class EventsService {
       await teamRepository.deleteManyAssignmentForSetAssistantFloor(tx, participation);
       await teamRepository.updateEventAssistantForSetAssistantFloor(tx, id, userId, floorSelection);
       await replaceAssistantFloorAssignments(tx, id, userId, floorSelection.floorIds);
-      return teamRepository.requireEventAssistantForSetAssistantFloor(tx, id, userId);
+      return presentAssistant(await teamRepository.requireEventAssistantForSetAssistantFloor(tx, id, userId));
     });
   }
 
@@ -1138,9 +1146,7 @@ export class EventsService {
         );
       return assignment;
     });
-    const assignments = participation.assignments.length
-      ? [updatedAssignment, ...participation.assignments.slice(1)]
-      : [updatedAssignment];
+    const assignments = [presentAssignment(updatedAssignment)];
     return {
       user,
       participation: { ...membership, assignments },
@@ -1219,7 +1225,8 @@ export class EventsService {
     return this.db.$transaction(async tx => {
       await this.requireAssignable(tx, participation.id);
       await this.requireVacancy(tx, space.id);
-      return teamRepository.createAssignmentForAssign(tx, participation, space, fn, b, additionalPay);
+      const assignment = await teamRepository.createAssignmentForAssign(tx, participation, space, fn, b, additionalPay);
+      return { ...assignment, additionalTime: space.hasAdditionalTime };
     });
   }
 

@@ -257,7 +257,7 @@ test("o coordenador define o uso de malotes separadamente por evento", async () 
     expect(update).not.toHaveBeenCalled();
     expect((await send("/B", "PUT", true)).status).toBe(200);
     expect(update).toHaveBeenCalledWith({
-      include: { funding: true },
+      include: { funding: true, additionalExamDays: expect.any(Object) },
       where: { id: "B" }, data: expect.objectContaining({ mailbagsEnabled: true }),
     });
   } finally {

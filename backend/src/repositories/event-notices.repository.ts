@@ -1,3 +1,4 @@
+import { examDays } from "./exam-days";
 import { noticeAssignments, noticeFunction } from "./notice-assignment";
 import { EventReminderSettingsDto, EventNoticeDto } from "../models/notices.dto";
 import type { EventNoticeType } from "../models/notices.model";
@@ -19,7 +20,7 @@ export function findFirstEventForOwnedEvent(
       onlineTraining: true,
       trainingLink: true,
       noticeMessages: true,
-      scheduleDetails: true,
+      scheduleDetails: true, additionalExamDays: examDays,
       teamArrival: true,
       coordinator: { select: { name: true, whatsappSenderPhone: true, registrationInvite: true } },
     },

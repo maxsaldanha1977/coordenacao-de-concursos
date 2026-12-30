@@ -27,16 +27,6 @@ export function listJobFunctionForUpdateSpace(
   });
 }
 
-export function findFirstJobFunctionForAddFunction(
-  db: Prisma.TransactionClient,
-  id: string,
-  coordinatorFunctionId: string,
-) {
-  return db.jobFunction.findFirst({
-    where: { eventId: id, coordinatorFunctionId },
-  });
-}
-
 export function createJobFunctionForAddFunction(
   db: Prisma.TransactionClient,
   id: string,

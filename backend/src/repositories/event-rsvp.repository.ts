@@ -1,3 +1,4 @@
+import { examDays } from "./exam-days";
 import { noticeAssignments, noticeFunction } from "./notice-assignment";
 import { Prisma } from "@prisma/client";
 
@@ -47,7 +48,7 @@ export function listParticipationForSendDueReminders(
           coordinatorId: true,
           rsvpLeadDays: true,
           noticeMessages: true,
-          scheduleDetails: true,
+          scheduleDetails: true, additionalExamDays: examDays,
           teamArrival: true,
           coordinator: { select: { name: true, whatsappSenderPhone: true } },
         },

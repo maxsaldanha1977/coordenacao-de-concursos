@@ -46,6 +46,7 @@ enum CoordinatorFunctionSpaceType {
 }
 
 model User {
+  notificationDeliveries NotificationDelivery[]
   id                                 String                           @id @default(uuid())
   email                              String                           @unique
   name                               String
@@ -77,7 +78,6 @@ model User {
   active                             Boolean                          @default(true)
   deletionRequestedAt                DateTime?
   monthlyFee                         Decimal?                         @db.Decimal(10, 2)
-  subscriptionPaidUntil              DateTime?
   vipAccess                          Boolean                          @default(false)
   vipGrantedAt                       DateTime?
   createdAt                          DateTime                         @default(now())
@@ -157,7 +157,6 @@ model SubscriptionInvoice {
   id            String    @id @default(uuid())
   coordinatorId String
   periodStart   DateTime
-  periodEnd     DateTime
   amount        Decimal   @db.Decimal(10, 2)
   paidAt        DateTime?
   reminderAttemptedAt DateTime?
@@ -168,7 +167,6 @@ model SubscriptionInvoice {
 
   @@unique([coordinatorId, periodStart])
   @@index([periodStart, paidAt])
-  @@index([coordinatorId, periodStart])
 }
 
 model AuditLog {
@@ -184,7 +182,18 @@ model AuditLog {
   @@index([actorId, createdAt])
 }
 
+model AdditionalExamDay {
+  eventId String
+  date    DateTime @db.Date
+  shifts  Json
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, date])
+}
+
 model Event {
+  additionalExamDays AdditionalExamDay[]
+  notificationDeliveries NotificationDelivery[]
   funding EventFunding?
   expenses EventExpense[]
   paymentHistory PaymentHistory[]
@@ -244,11 +253,9 @@ model EventAssistant {
   function JobFunction? @relation(fields: [functionId], references: [id], onDelete: SetNull)
   eventId          String
   userId           String
-  floorId          String?
   allFloors        Boolean               @default(false)
   event            Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
   user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  floor            Floor?                @relation(fields: [floorId], references: [id], onDelete: SetNull)
   floorAssignments EventAssistantFloor[]
 
   @@id([eventId, userId])
@@ -282,6 +289,8 @@ model Building {
   name    String
   venue   Venue   @relation(fields: [venueId], references: [id], onDelete: Cascade)
   floors  Floor[]
+
+  @@unique([id, venueId])
 }
 
 model Floor {
@@ -291,10 +300,9 @@ model Floor {
   code                      String?
   buildingId                String?
   venue                     Venue                 @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  building                  Building?             @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  building                  Building?             @relation(fields: [buildingId, venueId], references: [id, venueId], onDelete: Cascade, onUpdate: NoAction)
   spaces                    Space[]
   sectors                   Sector[]
-  assistants                EventAssistant[]
   assistantFloorAssignments EventAssistantFloor[]
 
   @@unique([buildingId, code])
@@ -308,6 +316,7 @@ model Sector {
   floor   Floor   @relation(fields: [floorId], references: [id], onDelete: Cascade)
   spaces  Space[]
 
+  @@unique([id, floorId])
   @@unique([floorId, name])
   @@unique([floorId, code])
 }
@@ -327,7 +336,7 @@ model Space {
   studentsIncluded    Int          @default(0)
   studentsTransferred Int          @default(0)
   floor               Floor        @relation(fields: [floorId], references: [id], onDelete: Cascade)
-  sector              Sector?      @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  sector              Sector?      @relation(fields: [sectorId, floorId], references: [id, floorId], onDelete: Cascade, onUpdate: NoAction)
   assignments         Assignment[]
   coordinatorEvents   Event[]      @relation("EventCoordinatorSpace")
 }
@@ -349,6 +358,7 @@ model JobFunction {
   coordinatorFunction       CoordinatorFunction? @relation(fields: [coordinatorFunctionId], references: [id], onDelete: SetNull)
   assignments               Assignment[]
 
+  @@unique([eventId, coordinatorFunctionId])
   @@index([coordinatorFunctionId])
 }
 
@@ -419,7 +429,6 @@ model Assignment {
   spaceId             String
   functionId          String
   arrivalTime         String?
-  additionalTime      Boolean       @default(false)
   additionalPayAmount Decimal?
   participation       Participation @relation(fields: [participationId], references: [id], onDelete: Cascade)
   space               Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
@@ -497,6 +506,9 @@ model NotificationDelivery {
   lastError String?
   createdAt DateTime           @default(now())
   sentAt    DateTime?
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([eventId, userId, type, createdAt])
 }

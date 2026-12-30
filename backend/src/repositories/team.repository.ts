@@ -1,3 +1,4 @@
+import { examDays } from "./exam-days";
 import { noticeAssignments, noticeFunction } from "./notice-assignment";
 import { AssistantFloorSelection } from "../models/structure.model";
 import { Prisma, $Enums } from "@prisma/client";
@@ -24,7 +25,7 @@ export function listParticipationForEnsureNoScheduleConflict(
           id: true,
           name: true,
           date: true,
-          scheduleDetails: true,
+          scheduleDetails: true, additionalExamDays: examDays,
           teamArrival: true,
           teamDeparture: true,
           entryTime: true,
@@ -107,7 +108,6 @@ export function createAssignmentForAddSpace(
       participationId: participation.id,
       spaceId: space.id,
       functionId: jobFunction.id,
-      additionalTime: space.hasAdditionalTime,
     },
   });
 }
@@ -125,10 +125,10 @@ export function listAssignmentForUpdateSpace(db: Prisma.TransactionClient, space
   });
 }
 
-export function updateManyAssignmentForUpdateSpace(db: Prisma.TransactionClient, spaceId: string, additionalTime: boolean) {
+export function clearAdditionalPay(db: Prisma.TransactionClient, spaceId: string) {
   return db.assignment.updateMany({
     where: { spaceId },
-    data: { additionalTime, additionalPayAmount: null },
+    data: { additionalPayAmount: null },
   });
 }
 
@@ -175,7 +175,6 @@ export function createAssignmentForUpdateSpace(
       participationId: participation.id,
       spaceId: updated.id,
       functionId: jobFunction.id,
-      additionalTime: updated.hasAdditionalTime,
     },
   });
 }
@@ -251,7 +250,7 @@ export function createAssignmentForCreateParticipant(
       participationId: participation.id,
       spaceId: space.id,
       functionId: jobFunction.id,
-      ...additionalPay,
+      additionalPayAmount: additionalPay.additionalPayAmount,
     },
     include: {
       space: {
@@ -295,12 +294,10 @@ export function upsertEventAssistantForAddAssistant(
       eventId: id,
       userId: participation.userId,
       functionId,
-      floorId: floorSelection.floorIds[0] ?? null,
       allFloors: floorSelection.allFloors,
     },
     update: {
       functionId,
-      floorId: floorSelection.floorIds[0] ?? null,
       allFloors: floorSelection.allFloors,
     },
   });
@@ -316,8 +313,8 @@ export function requireEventAssistantForAddAssistant(
       eventId_userId: { eventId: id, userId: participation.userId },
     },
     include: {
-      floor: { include: { venue: true, building: true } },
       floorAssignments: {
+        orderBy: { floorId: "asc" },
         include: { floor: { include: { venue: true, building: true } } },
       },
     },
@@ -362,7 +359,6 @@ export function updateEventAssistantForSetAssistantFloor(
   return db.eventAssistant.update({
     where: { eventId_userId: { eventId: id, userId } },
     data: {
-      floorId: floorSelection.floorIds[0] ?? null,
       allFloors: floorSelection.allFloors,
     },
   });
@@ -376,8 +372,8 @@ export function requireEventAssistantForSetAssistantFloor(
   return db.eventAssistant.findUniqueOrThrow({
     where: { eventId_userId: { eventId: id, userId } },
     include: {
-      floor: { include: { venue: true, building: true } },
       floorAssignments: {
+        orderBy: { floorId: "asc" },
         include: { floor: { include: { venue: true, building: true } } },
       },
     },
@@ -452,7 +448,6 @@ export function updateEventAssistantForUpdateParticipant(
   return db.eventAssistant.update({
     where: { eventId_userId: { eventId: id, userId } },
     data: {
-      floorId: floorSelection.floorIds[0] ?? null,
       allFloors: floorSelection.allFloors,
     },
   });
@@ -476,7 +471,6 @@ export function updateAssignmentForUpdateParticipant(
       participationId: string;
       functionId: string;
       arrivalTime: string | null;
-      additionalTime: boolean;
       additionalPayAmount: Prisma.Decimal | null;
     }[];
   },
@@ -491,7 +485,7 @@ export function updateAssignmentForUpdateParticipant(
       spaceId: space!.id,
       functionId: jobFunction!.id,
       arrivalTime: d.arrivalTime || null,
-      ...additionalPay,
+      additionalPayAmount: additionalPay.additionalPayAmount,
     },
     include: {
       space: {
@@ -519,7 +513,7 @@ export function createAssignmentForUpdateParticipant(
       spaceId: space!.id,
       functionId: jobFunction!.id,
       arrivalTime: d.arrivalTime || undefined,
-      ...additionalPay,
+      additionalPayAmount: additionalPay.additionalPayAmount,
     },
     include: {
       space: {
@@ -624,7 +618,7 @@ export function createAssignmentForAssign(
       spaceId: space.id,
       functionId: fn.id,
       arrivalTime: b.arrivalTime ? String(b.arrivalTime) : undefined,
-      ...additionalPay,
+      additionalPayAmount: additionalPay.additionalPayAmount,
     },
   });
 }
@@ -654,7 +648,7 @@ export async function releaseAllocation(tx: Prisma.TransactionClient,
   await tx.eventAssistantFloor.deleteMany({ where: { eventId, userId } });
   await tx.eventAssistant.updateMany({
     where: { eventId, userId },
-    data: { floorId: null, allFloors: false },
+    data: { allFloors: false },
   });
 }
 
@@ -697,9 +691,9 @@ export function findParticipationForPayment(
     where: { eventId_userId: { eventId: id, userId } },
     include: {
       user: true,
-      event: { include: { assistants: { where: { userId }, select: { function: noticeFunction } } } },
+      event: { include: { additionalExamDays: examDays, assistants: { where: { userId }, select: { function: noticeFunction } } } },
       invitedFunction: noticeFunction,
-      assignments: { select: { ...noticeAssignments.select, additionalTime: true, additionalPayAmount: true } },
+      assignments: { select: { ...noticeAssignments.select, space: { select: { hasAdditionalTime: true } }, additionalPayAmount: true } },
     },
   });
 }
@@ -733,9 +727,9 @@ export function findParticipationForRetryPaymentNotification(
     where: { eventId_userId: { eventId: id, userId } },
     include: {
       user: true,
-      event: { include: { assistants: { where: { userId }, select: { function: noticeFunction } } } },
+      event: { include: { additionalExamDays: examDays, assistants: { where: { userId }, select: { function: noticeFunction } } } },
       invitedFunction: noticeFunction,
-      assignments: { select: { ...noticeAssignments.select, additionalTime: true, additionalPayAmount: true } },
+      assignments: { select: { ...noticeAssignments.select, space: { select: { hasAdditionalTime: true } }, additionalPayAmount: true } },
     },
   });
 }
@@ -748,6 +742,7 @@ export async function listOtherSchedules(db: Prisma.TransactionClient, id: strin
   const ids = [...new Set([...assigned, ...assistants].map(member => member.userId))];
   if (!ids.length) return [];
   return db.event.findMany({
+    include: { additionalExamDays: examDays },
     where: { id: { not: id }, OR: [
       { participations: { some: { userId: { in: ids }, assignments: { some: {} } } } },
       { assistants: { some: { userId: { in: ids } } } },

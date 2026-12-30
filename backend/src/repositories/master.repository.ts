@@ -69,14 +69,12 @@ export function createSubscriptionInvoiceForCreateCoordinator(
   db: Prisma.TransactionClient,
   user: { id: string },
   start: Date,
-  end: Date,
   fee: number,
 ) {
   return db.subscriptionInvoice.create({
     data: {
       coordinatorId: user.id,
       periodStart: start,
-      periodEnd: end,
       amount: fee,
       note: "Cobrança inicial",
     },
@@ -111,7 +109,6 @@ export function listUserForCoordinators(db: Prisma.TransactionClient) {
       phone: true,
       active: true,
       monthlyFee: true,
-      subscriptionPaidUntil: true,
       vipAccess: true,
       vipGrantedAt: true,
       deletionRequestedAt: true,
@@ -143,7 +140,6 @@ export function updateUserForUpdateCoordinator(
       phone: true,
       active: true,
       monthlyFee: true,
-      subscriptionPaidUntil: true,
       vipAccess: true,
       vipGrantedAt: true,
       deletionRequestedAt: true,
@@ -198,31 +194,13 @@ export function updateSubscriptionInvoiceForMarkInvoicePaid(
   });
 }
 
-export function findLatestPaidInvoice(db: Prisma.TransactionClient, id: string) {
-  return db.subscriptionInvoice.findFirst({
-    where: { coordinatorId: id, paidAt: { not: null } },
-    orderBy: { periodEnd: "desc" },
+export async function latestPaidMonths(db: Prisma.TransactionClient, ids: string[]) {
+  const rows = await db.subscriptionInvoice.groupBy({
+    by: ["coordinatorId"],
+    where: { coordinatorId: { in: ids }, paidAt: { not: null } },
+    _max: { periodStart: true },
   });
-}
-
-export function updateUserForMarkInvoicePaid(
-  db: Prisma.TransactionClient,
-  id: string,
-  lastPaid: {
-    id: string;
-    coordinatorId: string;
-    createdAt: Date;
-    periodStart: Date;
-    periodEnd: Date;
-    amount: Prisma.Decimal;
-    paidAt: Date | null;
-    note: string | null;
-  } | null,
-) {
-  return db.user.update({
-    where: { id },
-    data: { subscriptionPaidUntil: lastPaid?.periodEnd || null },
-  });
+  return new Map(rows.map(row => [row.coordinatorId, row._max.periodStart]));
 }
 
 export function createAuditLogForMarkInvoicePaid(
@@ -251,7 +229,6 @@ export function upsertSubscriptionInvoiceForCreateInvoice(
   db: Prisma.TransactionClient,
   id: string,
   start: Date,
-  end: Date,
   amount: number,
   b: any,
 ) {
@@ -262,7 +239,6 @@ export function upsertSubscriptionInvoiceForCreateInvoice(
     create: {
       coordinatorId: id,
       periodStart: start,
-      periodEnd: end,
       amount,
       note: String(b.note || "").trim() || null,
     },

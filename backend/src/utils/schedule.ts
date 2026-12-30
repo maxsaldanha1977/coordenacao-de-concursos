@@ -47,9 +47,12 @@ export function normalizeExamSchedule(
 export function scheduledEventDays(event: ScheduledEvent) {
   if (!event.date) return [];
   const schedule = event.scheduleDetails as EventScheduleDetailsDto | null;
+  const additional = event.additionalExamDays?.map(({ date, shifts }) => ({
+    date: date.toISOString().slice(0, 10), ...(shifts as EventScheduleDetailsDto),
+  })) ?? schedule?.additionalDays ?? [];
   return [
     { date: event.date, schedule: schedule ?? null },
-    ...(schedule?.additionalDays ?? []).map(({ date, morning, afternoon }) => ({
+    ...additional.map(({ date, morning, afternoon }) => ({
       date: new Date(date),
       schedule: { morning, afternoon },
     })),

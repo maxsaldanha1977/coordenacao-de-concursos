@@ -113,7 +113,7 @@ test("o histórico preserva o adicional e distingue valor zero de valor desconhe
   const { paymentSnapshot } = require("../dist/utils/payment");
   const member = {
     event: { assistants: [] },
-    assignments: [{ function: { name: "Fiscal", payAmount: "100.10" }, additionalTime: true, additionalPayAmount: "20.20" }],
+    assignments: [{ function: { name: "Fiscal", payAmount: "100.10" }, space: { hasAdditionalTime: true }, additionalPayAmount: "20.20" }],
   };
   const paid = paymentSnapshot(member, "coord");
   member.assignments[0].function.payAmount = "180";
@@ -139,7 +139,7 @@ test("evento sem malotes bloqueia reinício e permite encerrar sem volumes", asy
   const { EventsService } = require("../dist/services/events.service");
   const event = { mailbagsEnabled: false, operationStatus: "EM_ANDAMENTO", mailbags: [] };
   const tx = { $queryRaw: jest.fn(), event: {
-    findUniqueOrThrow: jest.fn().mockResolvedValue(event), update: jest.fn(),
+    findUniqueOrThrow: jest.fn().mockResolvedValue(event), update: jest.fn().mockResolvedValue(event),
   } };
   const service = new EventsService({ $transaction: fn => fn(tx) }, { scoped: async () => event });
   await expect(service.restartMailbags({}, "A", "ABERTURA", [])).rejects.toThrow("desativado");

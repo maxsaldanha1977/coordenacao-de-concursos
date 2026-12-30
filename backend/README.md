@@ -48,7 +48,7 @@ O schema, as migrações e os scripts de preparação do banco permanecem em `pr
 
 ## Atualização do histórico de eventos
 
-A [migração de integridade](prisma/migrations/20261214190000_event_integrity/migration.sql) acrescenta as decisões de presença, o histórico financeiro, a função de assistente e os campos de revisão de malotes. Em instalações com controle de migrações Prisma, aplique as migrações pendentes antes de iniciar a versão nova. O Compose de desenvolvimento já usa `prisma db push` com o schema atualizado. Não aplique o SQL manualmente em uma base já sincronizada por esse fluxo.
+A [migração de integridade](prisma/migrations/20261214190000_event_integrity/migration.sql) acrescenta as decisões de presença, o histórico financeiro, a função de assistente e os campos de revisão de malotes. Em instalações com controle de migrações Prisma, aplique as migrações pendentes antes de iniciar a versão nova. O Compose de desenvolvimento usa `sh prisma/sync-schema.sh` para converter dados antes do push e aplicar restrições após a criação de tabelas. Não aplique o SQL manualmente em uma base já sincronizada por esse fluxo.
 
 A migração não calcula pagamentos antigos a partir de valores atuais nem atribui funções a assistentes anteriores. O relatório identifica valores ausentes e o coordenador pode definir a função em Equipe. Corrigir um malote exige `correctionReason` e a identificação da versão vigente. A operação cria um novo registro. Novos convites exigem `functionId`. Links antigos válidos continuam sujeitos ao estado do evento.
 

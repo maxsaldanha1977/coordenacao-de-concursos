@@ -1,3 +1,4 @@
+import { presentInvoice } from "../utils/subscription";
 import { recordPayment } from "../repositories/event-history.repository";
 import type { SessionUser } from "../models/session.model";
 import * as privacyRepository from "../repositories/privacy.repository";
@@ -16,10 +17,10 @@ export class PrivacyService {
   async subscription(actor: SessionUser) {
     if (actor.role !== "COORDENADOR") throw new ForbiddenException();
     const u = await privacyRepository.requireUserForSubscription(this.db, actor.sub);
-    const invoices = await privacyRepository.listSubscriptionInvoiceForSubscription(
+    const invoices = (await privacyRepository.listSubscriptionInvoiceForSubscription(
       this.db,
       actor.sub,
-    );
+    )).map(presentInvoice);
     const now = new Date();
     const current = invoices.find(invoice => invoice.paidAt && invoice.paidAt <= now &&
       invoice.periodStart <= now && now < invoice.periodEnd);

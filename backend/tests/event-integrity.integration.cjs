@@ -386,7 +386,7 @@ test("a ausência do assistente libera os andares sem revogar a função", async
   const assistant = await db.eventAssistant.findUniqueOrThrow({
     where: { eventId_userId: { eventId: id, userId: person.id } }, include: { floorAssignments: true },
   });
-  assert.equal(assistant.floorId, null);
+  assert.equal("floorId" in assistant, false);
   assert.equal(assistant.allFloors, false);
   assert.equal(assistant.floorAssignments.length, 0);
   await assert.rejects(service.setAssistantFloor(actor, id, person.id, { allFloors: true }), /Confirme a presença/);
@@ -420,4 +420,67 @@ test("recupera lembretes pendentes até o dia da prova antes da abertura", async
   }
   await db.event.update({ where: { id }, data: { operationStatus: "EM_ANDAMENTO" } });
   assert.equal(await pending("2031-05-02"), false);
+});
+
+test("os dias adicionais são únicos e aparecem no contrato de eventos e na agenda da equipe", async () => {
+  const { actor } = await fixture();
+  const otherDay = { date: "2032-02-29", afternoon: { teamArrival: "13:15" } };
+  const data = { name: "Calendário", date: "2032-02-28", scheduleDetails: {
+    morning: { teamArrival: "06:00" }, additionalDays: [otherDay],
+  } };
+  const created = await service.create(actor, data);
+  assert.deepEqual(created.scheduleDetails, data.scheduleDetails);
+  const row = await db.event.findUniqueOrThrow({ where: { id: created.id }, include: { additionalExamDays: true } });
+  assert.equal(row.scheduleDetails.additionalDays, undefined);
+  assert.equal(row.additionalExamDays.length, 1);
+  const listed = (await service.list(actor)).find(e => e.id === created.id);
+  assert.deepEqual(listed.scheduleDetails, data.scheduleDetails);
+  assert.match(listed.teamArrivalLabel, /13:15/);
+  const scoped = await access.scoped(actor, created.id);
+  const { eventsOverlap } = require("../dist/utils/schedule");
+  assert.ok(eventsOverlap(scoped, { date: new Date(otherDay.date), teamArrival: "13:45" }));
+  await assert.rejects(db.additionalExamDay.create({ data: row.additionalExamDays[0] }), { code: "P2002" });
+  const saved = await service.update(actor, created.id, { ...data, scheduleDetails: { description: "Manter datas" } });
+  assert.deepEqual(saved.scheduleDetails.additionalDays, [otherDay]);
+  await service.update(actor, created.id, { ...data, scheduleDetails: { additionalDays: [] } });
+  assert.equal(await db.additionalExamDay.count({ where: { eventId: created.id } }), 0);
+});
+
+test("o banco rejeita andares, setores, funções e alocações incompatíveis", async () => {
+  const { actor, id, member } = await fixture();
+  const other = await fixture();
+  const venue = await db.venue.create({ data: { eventId: id, name: "Unidade" } });
+  const foreign = await db.venue.create({ data: { eventId: other.id, name: "Externa" } });
+  const building = await db.building.create({ data: { venueId: venue.id, name: "Prédio" } });
+  await assert.rejects(db.floor.create({ data: { venueId: foreign.id, buildingId: building.id, name: "Erro" } }), { code: "P2003" });
+  const floor = await db.floor.create({ data: { venueId: venue.id, buildingId: building.id, name: "A" } });
+  const floorB = await db.floor.create({ data: { venueId: venue.id, name: "B" } });
+  const sector = await db.sector.create({ data: { floorId: floor.id, name: "Geral" } });
+  const room = { name: "01", sectorId: sector.id, type: "SALA", requiredStaff: 2, hasAdditionalTime: true };
+  await assert.rejects(db.space.create({ data: { ...room, floorId: floorB.id } }), { code: "P2003" });
+  const space = await db.space.create({ data: { ...room, floorId: floor.id } });
+  const catalog = await db.coordinatorFunction.create({ data: { name: "Fiscal", coordinatorId: actor.sub } });
+  const job = await service.addFunction(actor, id, { coordinatorFunctionId: catalog.id, payAmount: 80 });
+  await assert.rejects(service.addFunction(actor, id, { coordinatorFunctionId: catalog.id }), { status: 409 });
+  const assignment = { functionId: job.id, spaceId: space.id, additionalPayAmount: 20 };
+  await assert.rejects(db.assignment.create({ data: { ...assignment, participationId: other.member.id } }), /mesmo evento/);
+  const saved = await service.assign(actor, id, { ...assignment, participationId: member.id });
+  assert.equal(saved.additionalTime, true);
+  const event = (await service.list(actor)).find(row => row.id === id);
+  assert.equal(event.participations[0].assignments[0].additionalTime, true);
+  await db.floor.delete({ where: { id: floor.id } });
+  assert.equal(await db.assignment.count({ where: { participationId: member.id } }), 0);
+});
+
+test("o limite financeiro é calculado pelo mês pago, inclusive na virada do ano", async () => {
+  const { actor } = await fixture();
+  const master = new MasterService(db, {});
+  const admin = { role: "MASTER", sub: (await user("MASTER")).id };
+  const invoice = await master.createInvoice(admin, actor.sub, { periodStart: "2031-12-15", amount: 70 });
+  assert.equal(invoice.periodEnd.toISOString(), "2032-01-01T00:00:00.000Z");
+  await master.markInvoicePaid(admin, actor.sub, invoice.id, {});
+  const until = async () => (await master.coordinators(admin)).find(u => u.id === actor.sub).subscriptionPaidUntil;
+  assert.deepEqual(await until(), invoice.periodEnd);
+  await master.markInvoicePaid(admin, actor.sub, invoice.id, { paid: false });
+  assert.equal(await until(), null);
 });

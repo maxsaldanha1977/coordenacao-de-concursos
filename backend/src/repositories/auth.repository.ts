@@ -1,3 +1,4 @@
+import { monthStart } from "../utils/subscription";
 import { Prisma } from "@prisma/client";
 
 export function findSessionAccount(db: Prisma.TransactionClient, userId: string) {
@@ -11,8 +12,8 @@ export function findSessionAccount(db: Prisma.TransactionClient, userId: string)
       passwordSessionVersion: true,
       monthlyFee: true,
       subscriptionInvoices: {
-        where: { paidAt: { lte: now }, periodStart: { lte: now }, periodEnd: { gt: now } },
-        select: { periodEnd: true }, take: 1,
+        where: { paidAt: { lte: now }, periodStart: monthStart(now) },
+        select: { periodStart: true }, take: 1,
       },
       vipAccess: true,
     },

@@ -275,7 +275,7 @@ O passo Atualizar VPS adquire o bloqueio compartilhado com o backup e executa [r
 
 Os fluxos são independentes e podem rodar simultaneamente. Para mudanças incompatíveis, publique primeiro uma API retrocompatível e depois o frontend. Registre o commit de cada versão. Não há reversão automática.
 
-**Atenção ao banco.** O histórico SQL começa com alterações em tabelas existentes. O script usa prisma db push sem aceitar perda de dados explicitamente. Isso não executa os scripts históricos de transformação nem importa a base local. Teste alterações em uma cópia restaurada. Para mudanças incompatíveis, interrompa os escritores e planeje uma migração antes do push. O primeiro backup pode conter apenas bancos vazios.
+**Atenção ao banco.** O histórico SQL começa com alterações em tabelas existentes. O script para o backend, faz backup e executa `prisma/sync-schema.sh` para normalizar os dados antes do push, sem aceitar perda de dados. Em caso de falha, confira o esquema e o backup antes de reiniciar o serviço. Isso não executa os scripts históricos de transformação nem importa a base local. Teste alterações em uma cópia restaurada. Para mudanças incompatíveis, interrompa os escritores e planeje uma migração antes do push. O primeiro backup pode conter apenas bancos vazios.
 
 ### Conferência na VPS
 

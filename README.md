@@ -8,7 +8,7 @@ Aplicação para planejar eventos, cadastrar locais e espaços, escalar equipes 
 2. Configure o SMTP para os e-mails de participantes e os comprovantes.
 3. Execute `docker compose up -d --wait`. O comando aguarda o banco, a API e a interface ficarem prontos; na primeira inicialização, o Angular pode levar alguns segundos para compilar.
 
-A interface fica em `http://localhost:4200`, a API em `http://localhost:3000/api/v1` e o PostgreSQL na porta `5433` do host. O backend executa `prisma db push` ao iniciar, aplicando o schema atual.
+A interface fica em `http://localhost:4200`, a API em `http://localhost:3000/api/v1` e o PostgreSQL na porta `5433` do host. O backend executa `sh prisma/sync-schema.sh` ao iniciar, aplicando o schema atual.
 
 Na tela de login, escolha **Cadastrar como → Participante**. Informe nome, e-mail, CPF, WhatsApp, senha e o e-mail do coordenador. O link de **Meu perfil → Configurações → Cadastro de participantes** já identifica o coordenador. Também é possível compartilhá-lo em **Avisos → Convite para pré-cadastro**.
 

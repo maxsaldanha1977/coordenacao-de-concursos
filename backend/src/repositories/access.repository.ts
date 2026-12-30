@@ -1,3 +1,4 @@
+import { examDays } from "./exam-days";
 import { LoginDto } from "../models/auth.dto";
 import { Prisma, $Enums } from "@prisma/client";
 import { randomBytes } from "node:crypto";
@@ -194,6 +195,7 @@ export function createAuditLogForCompleteMasterSetup(
 
 export function findFirstEventForScoped(db: Prisma.TransactionClient, eventId: string, user: any) {
   return db.event.findFirst({
+    include: { additionalExamDays: examDays },
     where: {
       id: eventId,
       OR: [{ coordinatorId: user.sub }, { assistants: { some: { userId: user.sub } }, participations: { some: { userId: user.sub } } }],

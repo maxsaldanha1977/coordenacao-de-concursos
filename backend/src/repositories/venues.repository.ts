@@ -385,7 +385,6 @@ export function updateSpaceForUpdateSpace(
   return db.space.update({
     where: { id: spaceId },
     data: {
-      sectorId: null,
       name,
       type: b.type,
       requiredStaff,

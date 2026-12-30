@@ -1,6 +1,7 @@
 export type ScheduledEvent = {
   date: Date | null;
   scheduleDetails?: unknown;
+  additionalExamDays?: { date: Date; shifts: unknown }[];
   teamArrival?: string | null;
   teamDeparture?: string | null;
   entryTime?: string | null;

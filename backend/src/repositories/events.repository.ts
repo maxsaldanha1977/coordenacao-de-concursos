@@ -1,3 +1,4 @@
+import { examDays, presentSchedule, splitSchedule } from "./exam-days";
 import { AssignEventParticipantDto } from "../models/team.dto";
 import { EventDto, EventScheduleDetailsDto } from "../models/events.dto";
 import { InviteEventParticipantDto } from "../models/invitation.dto";
@@ -20,6 +21,7 @@ export function listVisibleEvents(db: Prisma.TransactionClient, actorId: string)
       ],
     },
     include: {
+      additionalExamDays: examDays,
       participantInvitations: {
         where: { event: { coordinatorId: actorId } },
         select: { participant: { select: { name: true } }, expiresAt: true, acceptedAt: true },
@@ -39,8 +41,8 @@ export function listVisibleEvents(db: Prisma.TransactionClient, actorId: string)
         include: {
           function: { select: { id: true, name: true, payAmount: true, rpaFirstAmount: true, rpaFirstPercent: true } },
           user: { select: { id: true, name: true } },
-          floor: { include: { venue: true, building: true } },
           floorAssignments: {
+            orderBy: { floorId: "asc" },
             include: { floor: { include: { venue: true, building: true } } },
           },
         },
@@ -109,7 +111,7 @@ export function listVisibleEvents(db: Prisma.TransactionClient, actorId: string)
       },
     },
     orderBy: { date: "desc" },
-  });
+  }).then(rows => rows.map(presentSchedule));
 }
 
 export function addExpense(db: Prisma.TransactionClient, eventId: string, description: string, amount: number) {
@@ -136,13 +138,15 @@ export function createEvent(
   }[],
 ) {
   const { managementBudget, ...fields } = rest;
+  const { scheduleDetails, days } = splitSchedule(exam.schedule);
   return db.event.create({
-    include: { funding: true },
+    include: { funding: true, additionalExamDays: examDays },
     data: {
       ...fields,
       funding: managementBudget == null ? undefined : { create: { managementBudget } },
       rsvpLeadDays: rsvpLeadDays ?? undefined,
-      scheduleDetails: exam.schedule ? JSON.parse(JSON.stringify(exam.schedule)) : undefined,
+      scheduleDetails,
+      additionalExamDays: { create: days },
       date: exam.date ?? undefined,
       paymentDate: paymentDate ? new Date(paymentDate) : undefined,
       coordinatorId: actorId,
@@ -155,13 +159,20 @@ export function createEvent(
           })),
       },
     },
-  }).then(({ funding, ...event }) => ({ ...event, managementBudget: funding?.managementBudget ?? null }));
+  }).then(({ funding, ...event }) => ({ ...presentSchedule(event), managementBudget: funding?.managementBudget ?? null }));
 }
 
 export function findFirstEventForUpdate(db: Prisma.TransactionClient, id: string, actorId: string) {
   return db.event.findFirst({
     where: { id, coordinatorId: actorId },
   });
+}
+
+export async function eventForScheduleUpdate(db: Prisma.TransactionClient, id: string, coordinatorId: string) {
+  const event = await db.event.findFirst({
+    where: { id, coordinatorId }, include: { additionalExamDays: examDays },
+  });
+  return event && presentSchedule(event);
 }
 
 export function updateEvent(
@@ -173,8 +184,9 @@ export function updateEvent(
   paymentDate: string | undefined,
 ) {
   const { managementBudget, ...fields } = rest;
+  const { scheduleDetails, days } = splitSchedule(exam.schedule);
   return db.event.update({
-    include: { funding: true },
+    include: { funding: true, additionalExamDays: examDays },
     where: { id },
     data: {
       ...fields,
@@ -182,11 +194,12 @@ export function updateEvent(
         upsert: { create: { managementBudget }, update: { managementBudget } },
       },
       rsvpLeadDays: rsvpLeadDays ?? undefined,
-      scheduleDetails: exam.schedule ? JSON.parse(JSON.stringify(exam.schedule)) : undefined,
+      scheduleDetails,
+      additionalExamDays: { deleteMany: {}, create: days },
       date: exam.date,
       paymentDate: paymentDate ? new Date(paymentDate) : null,
     },
-  }).then(({ funding, ...event }) => ({ ...event, managementBudget: funding?.managementBudget ?? null }));
+  }).then(({ funding, ...event }) => ({ ...presentSchedule(event), managementBudget: funding?.managementBudget ?? null }));
 }
 
 export function updateEventForSetCoordinatorSpace(
@@ -451,8 +464,9 @@ export function requireEventForOpenEvent(db: Prisma.TransactionClient, id: strin
 export function updateEventForOpenEvent(db: Prisma.TransactionClient, id: string) {
   return db.event.update({
     where: { id },
+    include: { additionalExamDays: examDays },
     data: { operationStatus: "EM_ANDAMENTO", openedAt: new Date() },
-  });
+  }).then(row => row && presentSchedule(row));
 }
 
 export function requireEventForReopenEvent(db: Prisma.TransactionClient, id: string) {
@@ -462,8 +476,9 @@ export function requireEventForReopenEvent(db: Prisma.TransactionClient, id: str
 export function updateEventForReopenEvent(db: Prisma.TransactionClient, id: string) {
   return db.event.update({
     where: { id },
+    include: { additionalExamDays: examDays },
     data: { operationStatus: "NAO_INICIADO", openedAt: null, closedAt: null },
-  });
+  }).then(row => row && presentSchedule(row));
 }
 
 export function requireEventForUpdateMailbagCheck(db: Prisma.TransactionClient, id: string) {
@@ -473,6 +488,7 @@ export function requireEventForUpdateMailbagCheck(db: Prisma.TransactionClient, 
 export function updateEventForCloseEvent(db: Prisma.TransactionClient, id: string) {
   return db.event.update({
     where: { id },
+    include: { additionalExamDays: examDays },
     data: { operationStatus: "ENCERRADO", closedAt: new Date() },
-  });
+  }).then(row => row && presentSchedule(row));
 }

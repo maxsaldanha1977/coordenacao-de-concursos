@@ -3,7 +3,7 @@ const {paymentSnapshot} = require("../dist/utils/payment");
 
 test.each([{rpaFirstAmount: 60.75}, {rpaFirstPercent: 33.33}])("preserva a divisão e mantém o adicional separado %j", input => {
   const job = {name:"Fiscal",payAmount:150,...parseRpaSplit(input,150)};
-  const member = {event:{assistants:[]}, assignments:[{function:job,additionalTime:true,additionalPayAmount:30}]};
+  const member = {event:{assistants:[]}, assignments:[{function:job,space:{hasAdditionalTime:true},additionalPayAmount:30}]};
   const snapshot = paymentSnapshot(member,"coord");
   const key = Object.keys(input)[0];
   job[key] = null;
