@@ -309,9 +309,6 @@
         </button>
       </div>
 
-      @if (activeSection !== 'dashboard' && canShowCountAlerts) {
-        <app-count-alerts [coordinatorId]="user.id" />
-      }
       <div *ngIf="loadingEvents" class="empty loading-status" role="status">
           <mat-spinner diameter="20" aria-hidden="true"></mat-spinner>
           Carregando eventos…

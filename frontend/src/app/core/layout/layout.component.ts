@@ -1,4 +1,3 @@
-import { CountAlertsComponent } from "../../features/operations/components/count-alerts.component";
 import { sectionIcons } from "./section";
 import { ParticipantRegistrationComponent } from "../../features/auth/components/participant-registration.component";
 import { CoordinatorRegistrationComponent } from "../../features/auth/components/coordinator-registration.component";
@@ -20,7 +19,6 @@ import { EventInvitationComponent } from "../../features/invitations/pages/event
   providers: [{ provide: WorkspaceViewModel, useExisting: LayoutComponent }],
   imports: [
     RouterOutlet,
-    CountAlertsComponent,
     CoordinatorRegistrationComponent,
     ParticipantRegistrationComponent,
     CommonModule,
