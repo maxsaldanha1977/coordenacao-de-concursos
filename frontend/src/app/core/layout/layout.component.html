@@ -137,20 +137,6 @@
       aria-label="Menu principal"
     >
       <span class="nav-caption">MENU</span>
-      <ng-container *ngIf="user?.role === 'MASTER'">
-        <button type="button" [class.active]="activeSection === 'admin'" [attr.aria-current]="activeSection === 'admin' ? 'page' : null" (click)="navigate('admin')">
-          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['admin']" /> Painel master
-        </button>
-        <button type="button" [class.active]="activeSection === 'master-coordinators'" [attr.aria-current]="activeSection === 'master-coordinators' ? 'page' : null" (click)="navigate('master-coordinators')">
-          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-coordinators']" /> Coordenadores
-        </button>
-        <button type="button" [class.active]="activeSection === 'master-finance'" [attr.aria-current]="activeSection === 'master-finance' ? 'page' : null" (click)="navigate('master-finance')">
-          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-finance']" /> Financeiro
-        </button>
-        <button type="button" [class.active]="activeSection === 'master-logs'" [attr.aria-current]="activeSection === 'master-logs' ? 'page' : null" (click)="navigate('master-logs')">
-          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-logs']" /> Logs do sistema
-        </button>
-      </ng-container>
       <button *ngIf="user?.role === 'RESPONSAVEL_BANCA'" type="button"
         class="active" aria-current="page" (click)="navigate('board-report')">
         <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['board-report']" /> Relatório de presença
@@ -168,6 +154,20 @@
         (click)="navigate('profile')"
       ><mat-icon aria-hidden="true" [fontIcon]="sectionIcons['profile']" /> Meu perfil
       </button>
+      <ng-container *ngIf="user?.role === 'MASTER'">
+        <button type="button" [class.active]="activeSection === 'admin'" [attr.aria-current]="activeSection === 'admin' ? 'page' : null" (click)="navigate('admin')">
+          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['admin']" /> Painel master
+        </button>
+        <button type="button" [class.active]="activeSection === 'master-coordinators'" [attr.aria-current]="activeSection === 'master-coordinators' ? 'page' : null" (click)="navigate('master-coordinators')">
+          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-coordinators']" /> Coordenadores
+        </button>
+        <button type="button" [class.active]="activeSection === 'master-finance'" [attr.aria-current]="activeSection === 'master-finance' ? 'page' : null" (click)="navigate('master-finance')">
+          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-finance']" /> Financeiro
+        </button>
+        <button type="button" [class.active]="activeSection === 'master-logs'" [attr.aria-current]="activeSection === 'master-logs' ? 'page' : null" (click)="navigate('master-logs')">
+          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['master-logs']" /> Logs do sistema
+        </button>
+      </ng-container>
       <button
         *ngIf="user?.role !== 'MASTER' && user?.role !== 'RESPONSAVEL_BANCA' && !coordinatorAccessRestricted && !user?.profileOnly"
         [class.active]="activeSection === 'events' || activeSection === 'operations'"
