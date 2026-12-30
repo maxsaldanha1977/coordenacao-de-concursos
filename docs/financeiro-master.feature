@@ -26,3 +26,16 @@ Funcionalidade: Financeiro mensal da administração
     E informar pagamento em 20/12/2025 e serviço válido até 05/01/2028
     Então a tela abrirá janeiro de 2026 com a despesa paga
     E em janeiro de 2028 o fim da vigência será exibido sem nova despesa
+
+  Cenário: Avisar o coordenador sobre o vencimento da mensalidade
+    Dado que um coordenador ativo sem VIP tem uma cobrança em aberto para 01/01/2027
+    E possui WhatsApp válido e o WhatsApp administrativo está conectado
+    Quando o sistema verificar os lembretes em 29/12/2026 e 01/01/2027 entre 9h e 18h de Brasília
+    Então o coordenador receberá um aviso por data com competência, valor e vencimento
+    E o financeiro exibirá o último envio confirmado
+
+  Cenário: Evitar cobrança após o recebimento
+    Dado que o aviso antecipado foi enviado em 29/12/2026
+    E a mensalidade foi quitada em 30/12/2026
+    Quando o sistema verificar os lembretes em 01/01/2027
+    Então não enviará o aviso de vencimento

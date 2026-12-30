@@ -5,13 +5,14 @@ const { JwtService } = require("@nestjs/jwt");
 const { AppModule, createApp } = require("../dist/app");
 const { Db } = require("../dist/repositories/database.repository");
 const { EventRsvpService } = require("../dist/services/event-rsvp.service");
+const { SubscriptionRemindersService } = require("../dist/services/subscription-reminders.service");
 const routes = require("./routes.json");
 
 let app, origin, db;
 
 beforeAll(async () => {
   Logger.overrideLogger(false);
-  for (const provider of [Db, EventRsvpService]) {
+  for (const provider of [Db, EventRsvpService, SubscriptionRemindersService]) {
     jest.spyOn(provider.prototype, "onModuleInit").mockImplementation(() => undefined);
   }
   app = await createApp();

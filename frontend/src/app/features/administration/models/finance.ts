@@ -12,6 +12,8 @@ export interface Expense extends Omit<ExpenseInput, "amount" | "paymentDate"> {
   paidAt: string | null;
 }
 export interface Invoice {
+  periodStart: string;
+  reminderSentAt: string | null;
   id: string;
   amount: string;
   note: string | null;

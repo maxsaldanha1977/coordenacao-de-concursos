@@ -16,7 +16,7 @@ export async function monthlyFinance(db: Tx, start: Date, end: Date) {
       id: true, name: true, email: true, monthlyFee: true,
       subscriptionInvoices: {
         where: { periodStart: period },
-        select: { id: true, amount: true, paidAt: true, note: true },
+        select: { id: true, periodStart: true, reminderSentAt: true, amount: true, paidAt: true, note: true },
       },
     },
     orderBy: { name: "asc" },

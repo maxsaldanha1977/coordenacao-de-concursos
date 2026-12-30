@@ -43,6 +43,7 @@
     <div class="columns">
       <section>
         <h2>Mensalidades</h2>
+        <p>O WhatsApp administrativo avisa os coordenadores com cobrança em aberto 3 dias antes e no dia 1º, a partir das 9h de Brasília.</p>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Buscar coordenador por nome ou e-mail</mat-label>
           <input matInput type="search" [value]="search" (input)="search = $any($event.target).value">
@@ -50,7 +51,14 @@
         @for (person of filtered(data.coordinators); track person.id) {
           @let bill = person.subscriptionInvoices[0];
           <div class="row">
-            <div><b>{{ person.name }}</b><small>{{ person.email }}</small></div>
+            <div><b>{{ person.name }}</b><small>{{ person.email }}</small>
+              @if (bill) {
+                <small>Vencimento {{ bill.periodStart | date:"dd/MM/yyyy":"UTC" }}</small>
+                @if (bill.reminderSentAt) {
+                  <small>Último aviso por WhatsApp em {{ bill.reminderSentAt | date:"dd/MM/yyyy HH:mm":"-0300" }}</small>
+                }
+              }
+            </div>
             <b>{{ money.format(+(bill?.amount ?? person.monthlyFee ?? 0)) }}</b>
             <span class="badge" [class.done]="bill?.paidAt">
               {{ !bill ? "Sem cobrança" : bill.paidAt ? "Recebida em " + (bill.paidAt | date:"dd/MM/yyyy":"-0300") : "A receber" }}

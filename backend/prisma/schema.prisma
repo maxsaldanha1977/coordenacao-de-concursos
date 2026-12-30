@@ -160,11 +160,14 @@ model SubscriptionInvoice {
   periodEnd     DateTime
   amount        Decimal   @db.Decimal(10, 2)
   paidAt        DateTime?
+  reminderAttemptedAt DateTime?
+  reminderSentAt      DateTime?
   note          String?
   createdAt     DateTime  @default(now())
   coordinator   User      @relation(fields: [coordinatorId], references: [id], onDelete: Cascade)
 
   @@unique([coordinatorId, periodStart])
+  @@index([periodStart, paidAt])
   @@index([coordinatorId, periodStart])
 }
 

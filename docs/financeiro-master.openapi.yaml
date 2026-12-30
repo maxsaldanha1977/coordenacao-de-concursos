@@ -39,6 +39,8 @@ paths:
                             type: object
                             properties:
                               id: { type: string }
+                              periodStart: { type: string, format: date-time, description: Vencimento no dia 1º da competência em UTC. }
+                              reminderSentAt: { type: string, format: date-time, nullable: true, description: Último envio confirmado pela API do WhatsApp. }
                               amount: { type: string }
                               paidAt: { type: string, format: date-time, nullable: true }
                               note: { type: string, nullable: true }

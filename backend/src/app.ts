@@ -1,3 +1,4 @@
+import { SubscriptionRemindersService } from "./services/subscription-reminders.service";
 import { AttendanceChangesService } from "./services/attendance-changes.service";
 import { APP_INTERCEPTOR, NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
@@ -76,6 +77,7 @@ import { jwtSecret } from "./config/auth.config";
     AuthGuard,
     ParticipantRegistrationService,
     EventRsvpService,
+    SubscriptionRemindersService,
     AuditInterceptor,
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
