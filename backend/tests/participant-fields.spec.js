@@ -4,7 +4,7 @@ const { UpdateEventParticipantDto } = require("../dist/models/team.dto");
 const { normalizeParticipantCpf } = require("../dist/utils/participant");
 const { requireWhatsApp } = require("../dist/utils/phone");
 
-for (const Model of [CoordinatorParticipantDto, ParticipantSignupDto, UpdateEventParticipantDto]) {
+for (const Model of [CoordinatorParticipantDto, ParticipantSignupDto]) {
   test(Model.name + " exige os quatro campos de identificação e contato", () => {
     const data = Object.assign(new Model(), {
       name: "Ana", email: "ana@example.org", cpf: "52998224725", phone: "21999998888",
@@ -27,4 +27,10 @@ test("CPF e WhatsApp precisam ser válidos antes da gravação", () => {
     expect(() => normalizeParticipantCpf(value)).toThrow();
     expect(() => requireWhatsApp(value)).toThrow();
   }
+});
+
+test("a alocação exige apenas os campos da atividade e descarta contatos antigos", () => {
+  const dto = Object.assign(new UpdateEventParticipantDto(), { spaceId: "s", functionId: "f", phone: "antigo" });
+  expect(validateSync(dto, { whitelist: true })).toHaveLength(0);
+  expect(dto.phone).toBeUndefined();
 });

@@ -76,7 +76,7 @@ export class AccessService {
 
   private async sendCoordinatorRecovery(email: string): Promise<void> {
     const user = await accessRepository.findFirstUserForSendCoordinatorRecovery(this.db, email);
-    const recipient = whatsappRecipient(user?.phone ?? null);
+    const recipient = whatsappRecipient(user?.recoveryPhone ?? user?.phone ?? null);
     if (!user) return;
     if (!recipient || recipient === user.whatsappSenderPhone) return;
 

@@ -192,6 +192,7 @@ export class ParticipantsComponent {
               String(first.name).localeCompare(String(second.name), "pt-BR"),
             );
           this.cancelEditRosterParticipant();
+          this.app.refreshSelectedEvent();
           this.app.successAlert(
             "Cadastro atualizado",
             `Os dados de ${updated.name} foram atualizados.`,

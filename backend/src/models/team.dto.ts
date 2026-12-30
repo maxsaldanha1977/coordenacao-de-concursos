@@ -1,4 +1,3 @@
-import { CoordinatorParticipantDto } from "./participants.dto";
 import { stepActions, type StepAction } from "../utils/coordination-actions";
 import { Type } from "class-transformer";
 import {
@@ -32,7 +31,7 @@ export class AssignEventParticipantDto {
   @IsOptional() @IsNumber() @Min(0) additionalPayAmount?: number;
 }
 
-export class UpdateEventParticipantDto extends CoordinatorParticipantDto {
+export class UpdateEventParticipantDto {
   @IsString() spaceId!: string;
   @IsString() functionId!: string;
   @IsOptional() @IsString() floorId?: string;

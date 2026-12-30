@@ -1,5 +1,4 @@
-import { normalizeWhatsApp } from "../utils/phone";
-import { AssignEventParticipantDto, UpdateEventParticipantDto } from "../models/team.dto";
+import { AssignEventParticipantDto } from "../models/team.dto";
 import { EventDto, EventScheduleDetailsDto } from "../models/events.dto";
 import { InviteEventParticipantDto } from "../models/invitation.dto";
 import { Prisma, $Enums } from "@prisma/client";
@@ -325,34 +324,6 @@ export function findFirstUserForCreateParticipant(
       phone: true,
       pixKey: true,
       pixKeyType: true,
-    },
-  });
-}
-
-export function findUserForUpdateParticipant(db: Prisma.TransactionClient, email: string) {
-  return db.user.findUnique({ where: { email } });
-}
-
-export function findUserByCpfForUpdateParticipant(db: Prisma.TransactionClient, cpf: string) {
-  return db.user.findUnique({ where: { cpf } });
-}
-
-export function updateParticipantAccount(
-  db: Prisma.TransactionClient,
-  userId: string,
-  d: UpdateEventParticipantDto,
-  email: string,
-  cpf: string | null,
-  pix: { pixKey: string | null; pixKeyType: string | null },
-) {
-  return db.user.update({
-    where: { id: userId },
-    data: {
-      name: d.name.trim(),
-      email,
-      cpf,
-      phone: normalizeWhatsApp(d.phone),
-      ...pix,
     },
   });
 }

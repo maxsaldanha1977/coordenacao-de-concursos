@@ -87,7 +87,7 @@ export class ProfileService {
         throw new BadRequestException(
           "O WhatsApp pessoal precisa ser diferente do número de envio.",
         );
-      recoveryDestinationChanged = recipient !== whatsappRecipient(account.phone);
+      recoveryDestinationChanged = recipient !== whatsappRecipient(account.recoveryPhone ?? account.phone);
     }
     return profileRepository.updateUserForUpdate(
       this.db,

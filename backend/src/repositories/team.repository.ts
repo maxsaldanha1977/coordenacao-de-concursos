@@ -429,7 +429,7 @@ export function findParticipationForUpdateParticipant(
 ) {
   return db.participation.findUnique({
     where: { eventId_userId: { eventId: id, userId } },
-    include: { assignments: true, user: { select: { cpf: true, pixKey: true, pixKeyType: true } } },
+    include: { assignments: true, user: { select: { id: true, name: true, email: true, phone: true, cpf: true, pixKey: true, pixKeyType: true } } },
   });
 }
 

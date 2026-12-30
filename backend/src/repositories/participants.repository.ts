@@ -171,7 +171,7 @@ export function findCoordinatorParticipantForUpdate(
 export function requireUserForUpdate(db: Prisma.TransactionClient, participantId: string) {
   return db.user.findUniqueOrThrow({
     where: { id: participantId },
-    select: { cpf: true },
+    select: { role: true, phone: true, email: true, recoveryPhone: true },
   });
 }
 
@@ -191,10 +191,22 @@ export function updateUserForUpdate(
   cpf: string | null,
   phone: string | null,
   pix: { pixKey: string | null; pixKeyType: string | null },
+  current: { phone: string | null; email: string; recoveryPhone: string | null },
+  coordinatorId: string,
 ) {
+  const changed = current.phone !== phone || current.email !== email;
   return db.user.update({
-    where: { id: participantId },
-    data: { name, email, cpf, phone, ...pix },
+    where: {
+      id: participantId, role: "PARTICIPANTE", phone: current.phone, recoveryPhone: current.recoveryPhone,
+      participantRosters: { some: { coordinatorId } },
+    },
+    data: {
+      name, email, cpf, phone, ...pix,
+      ...(changed ? {
+        recoveryPhone: current.recoveryPhone ?? current.phone,
+        coordinatorRecoveryHash: null, coordinatorRecoveryExpiresAt: null,
+      } : {}),
+    },
     select: {
       id: true,
       name: true,

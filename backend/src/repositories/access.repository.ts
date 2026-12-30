@@ -13,13 +13,13 @@ export function findFirstUserForSendCoordinatorRecovery(
 ) {
   return db.user.findFirst({
     where: { email, role: { in: ["COORDENADOR", "RESPONSAVEL_BANCA", "PARTICIPANTE"] }, active: true },
-    select: { id: true, role: true, phone: true, whatsappSenderPhone: true },
+    select: { id: true, role: true, phone: true, recoveryPhone: true, whatsappSenderPhone: true },
   });
 }
 
 export function reserveRecoveryRequest(
   db: Prisma.TransactionClient,
-  user: { id: string; phone: string | null; whatsappSenderPhone: string | null },
+  user: { id: string; phone: string | null; recoveryPhone?: string | null; whatsappSenderPhone: string | null },
   email: string,
   requestedAt: Date,
 ) {
@@ -29,6 +29,7 @@ export function reserveRecoveryRequest(
       active: true,
       email,
       phone: user.phone,
+      recoveryPhone: user.recoveryPhone,
       OR: [
         { coordinatorRecoveryRequestedAt: null },
         {
@@ -44,7 +45,7 @@ export function reserveRecoveryRequest(
 
 export function storeRecoveryHash(
   db: Prisma.TransactionClient,
-  user: { id: string; phone: string | null; whatsappSenderPhone: string | null },
+  user: { id: string; phone: string | null; recoveryPhone?: string | null; whatsappSenderPhone: string | null },
   email: string,
   requestedAt: Date,
   hash: string,
@@ -55,6 +56,7 @@ export function storeRecoveryHash(
       active: true,
       email,
       phone: user.phone,
+      recoveryPhone: user.recoveryPhone,
       coordinatorRecoveryRequestedAt: requestedAt,
     },
     data: {
@@ -66,7 +68,7 @@ export function storeRecoveryHash(
 
 export function cancelRecovery(
   db: Prisma.TransactionClient,
-  user: { id: string; phone: string | null; whatsappSenderPhone: string | null },
+  user: { id: string; phone: string | null; recoveryPhone?: string | null; whatsappSenderPhone: string | null },
   hash: string,
 ) {
   return db.user.updateMany({

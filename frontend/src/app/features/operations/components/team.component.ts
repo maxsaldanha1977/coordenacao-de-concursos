@@ -1,6 +1,5 @@
 import { withVacancies } from "../models/vacancies";
 import { rpaParts } from "../../payments/models/rpa-split";
-import { participantContactControls } from "../../participants/models/roster-form";
 import { ErrorStateMatcher } from "@angular/material/core";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
@@ -17,7 +16,7 @@ import { ParticipantsService } from "../../participants/services/participants.se
 import { Component, inject } from "@angular/core";
 import { WorkspaceViewModel } from "../../../core/layout/workspace.viewmodel";
 import { CommonModule } from "@angular/common";
-import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from "@angular/forms";
+import { FormsModule, ReactiveFormsModule, FormControl, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
@@ -66,7 +65,6 @@ export class TeamComponent {
     ).subscribe();
   }
 
-  readonly contact = new FormGroup(participantContactControls());
   readonly additionalPay = new FormControl<number | null>(null, [Validators.required, Validators.min(0)]);
   readonly immediate: ErrorStateMatcher = { isErrorState: control => !!control?.invalid };
   savingParticipant = false;
@@ -183,10 +181,6 @@ export class TeamComponent {
     const assignment = participant.assignments?.[0];
     this.app.participantPanelExpanded[participant.userId] = true;
     this.app.editingParticipantId = participant.userId;
-    this.contact.reset({
-      email: participant.user?.email || "",
-      phone: rawValue(participant.user?.phone || "", "PHONE"),
-    });
     this.app.editingParticipantSpaceId = this.app.participantSpaceIdFor(participant);
     this.app.editingParticipantFunctionId =
       assignment?.functionId || assignment?.function?.id || "";
@@ -210,7 +204,6 @@ export class TeamComponent {
 
   cancelEditParticipant() {
     this.app.editingParticipantId = null;
-    this.contact.reset();
     this.app.editingParticipantSpaceId = "";
     this.app.editingParticipantFunctionId = "";
     this.additionalPay.reset();
@@ -229,8 +222,7 @@ export class TeamComponent {
   }
 
   saveParticipant(participant: any) {
-    if (!this.contact.valid || this.savingParticipant || this.app.editingParticipantId !== participant.userId) return;
-    const data = this.contact.getRawValue();
+    if (this.savingParticipant || this.app.editingParticipantId !== participant.userId) return;
     const absent = participant.attendance === "FALTOU";
     if (!absent &&
       this.app.isAssistant(participant) &&
@@ -244,13 +236,6 @@ export class TeamComponent {
     if (additionalTime && this.additionalPay.invalid) return;
     this.savingParticipant = true;
     this.operationsApi.saveParticipant(this.app.selected.id, participant.userId, {
-          // A API de alocação ainda exige o cadastro completo.
-          name: participant.user.name,
-          cpf: participant.user.cpf,
-          pixKeyType: participant.user.pixKeyType,
-          pixKey: participant.user.pixKey,
-          email: data.email.trim(),
-          phone: data.phone,
           ...(absent ? { spaceId: "", functionId: "" } : {
             spaceId: this.app.editingParticipantSpaceId,
             functionId: this.app.editingParticipantFunctionId,
@@ -274,8 +259,8 @@ export class TeamComponent {
           this.cancelEditParticipant();
           this.app.refreshSelectedEvent();
           this.app.successAlert(
-            "Membro da equipe atualizado",
-            `${r.user.name} e seus dados foram atualizados.`,
+            "Alocação atualizada",
+            `A atividade de ${r.user.name} foi atualizada.`,
           );
         },
         error: (e) =>

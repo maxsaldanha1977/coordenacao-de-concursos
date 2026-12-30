@@ -1,7 +1,6 @@
 import { AttendanceChangesService } from "./attendance-changes.service";
 import { progress, validateVolume, validateEvidence } from "../utils/mailbag-volumes";
 import { requireWhatsApp } from "../utils/phone";
-import { protectSharedParticipant } from "./shared-participant";
 import { parseRpaSplit } from "../utils/rpa-split";
 import { paymentSnapshot } from "../utils/payment";
 import { hasFinancialHistory, lockMembership, recordPayment, removeMembership } from "../repositories/event-history.repository";
@@ -44,7 +43,6 @@ import {
   resolveAssistantFloorSelection,
   replaceAssistantFloorAssignments,
 } from "./structure.service";
-import { normalizeParticipantCpf, participantPixDetails } from "../utils/participant";
 import { organizerCatalog } from "../utils/organizers";
 import {
   hasAllRoomCounts,
@@ -1070,16 +1068,6 @@ export class EventsService {
     );
     if (!participation)
       throw new ForbiddenException("Participante não está vinculado a este evento");
-    const email = d.email.trim().toLowerCase();
-    const duplicate = await eventsRepository.findUserForUpdateParticipant(this.db, email);
-    if (duplicate && duplicate.id !== userId)
-      throw new BadRequestException("Este e-mail já está sendo usado");
-    const cpf = normalizeParticipantCpf(d.cpf);
-    const duplicateCpf = cpf
-      ? await eventsRepository.findUserByCpfForUpdateParticipant(this.db, cpf)
-      : null;
-    if (duplicateCpf && duplicateCpf.id !== userId)
-      throw new ConflictException("Este CPF já está cadastrado.");
     const assistant = await teamRepository.findEventAssistantForUpdateParticipant(
       this.db,
       id,
@@ -1104,24 +1092,13 @@ export class EventsService {
       );
     if (!assistant && !absent) await this.ensureNoScheduleConflict(event, userId);
     const owner = event.coordinatorId === actor.sub;
-    const pix = owner ? participantPixDetails(d.pixKey, d.pixKeyType) : {
-      pixKey: participation.user.pixKey,
-      pixKeyType: participation.user.pixKeyType,
-    };
+    const user = owner ? participation.user : teamContact(participation.user);
     const membership = { ...participation, user: { cpf: participation.user.cpf } };
-    await protectSharedParticipant(this.db, event.coordinatorId, userId, {
-      name: d.name.trim(), email, cpf, phone: requireWhatsApp(d.phone), ...pix,
-    });
-    if (absent) {
-      const user = await eventsRepository.updateParticipantAccount(this.db, userId, d, email, cpf, pix);
-      const { id: accountId, name, phone, pixKey, pixKeyType } = user;
-      return { user: { id: accountId, name, email, cpf, phone, ...(owner ? { pixKey, pixKeyType } : {}) }, participation: membership };
-    }
+    if (absent) return { user, participation: membership };
     if (assistant) {
       const floorSelection = await resolveAssistantFloorSelection(this.db, id, d);
-      const user = await this.db.$transaction(async (tx) => {
+      await this.db.$transaction(async (tx) => {
         await this.requireAssignable(tx, participation.id);
-        const account = await eventsRepository.updateParticipantAccount(tx, userId, d, email, cpf, pix);
         await teamRepository.updateEventAssistantForUpdateParticipant(
           tx,
           id,
@@ -1130,24 +1107,15 @@ export class EventsService {
         );
         await replaceAssistantFloorAssignments(tx, id, userId, floorSelection.floorIds);
         await teamRepository.deleteManyAssignmentForUpdateParticipant(tx, participation);
-        return account;
       });
       return {
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          cpf: user.cpf,
-          phone: user.phone,
-          ...(owner ? { pixKey: user.pixKey, pixKeyType: user.pixKeyType } : {}),
-        },
+        user,
         participation: { ...membership, assignments: [] },
       };
     }
     const additionalPay = parseAssignmentAdditionalPay(space, d);
-    const result = await this.db.$transaction(async (tx) => {
+    const updatedAssignment = await this.db.$transaction(async (tx) => {
       await this.requireAssignable(tx, participation.id);
-      const user = await eventsRepository.updateParticipantAccount(tx, userId, d, email, cpf, pix);
       await this.requireVacancy(tx, space!.id, participation.assignments[0]?.id);
       let assignment;
       if (participation.assignments[0])
@@ -1168,19 +1136,13 @@ export class EventsService {
           d,
           additionalPay,
         );
-      return { user, assignment };
+      return assignment;
     });
     const assignments = participation.assignments.length
-      ? [result.assignment, ...participation.assignments.slice(1)]
-      : [result.assignment];
+      ? [updatedAssignment, ...participation.assignments.slice(1)]
+      : [updatedAssignment];
     return {
-      user: {
-        id: result.user.id,
-        name: result.user.name,
-        email: result.user.email,
-        phone: result.user.phone,
-        ...(owner ? { pixKey: result.user.pixKey, pixKeyType: result.user.pixKeyType } : {}),
-      },
+      user,
       participation: { ...membership, assignments },
     };
   }

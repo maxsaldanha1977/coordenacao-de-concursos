@@ -51,6 +51,7 @@ model User {
   name                               String
   passwordHash                       String
   passwordSessionVersion             String?
+  recoveryPhone                      String?
   coordinatorRecoveryHash            String?
   coordinatorRecoveryExpiresAt       DateTime?
   coordinatorRecoveryRequestedAt     DateTime?

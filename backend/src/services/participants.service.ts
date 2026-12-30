@@ -151,7 +151,7 @@ export class ParticipantsService {
       throw new ConflictException("Este CPF já está cadastrado.");
     const phone = requireWhatsApp(d.phone);
     const pix = participantPixDetails(d.pixKey, d.pixKeyType);
-    await protectSharedParticipant(this.db, actor.sub, participantId, { name, email, cpf, phone, ...pix });
+    if (currentParticipant.role !== "PARTICIPANTE") throw new ForbiddenException();
     const participant = await participantsRepository.updateUserForUpdate(
       this.db,
       participantId,
@@ -160,6 +160,8 @@ export class ParticipantsService {
       cpf,
       phone,
       pix,
+      currentParticipant,
+      actor.sub,
     );
     return participant;
   }

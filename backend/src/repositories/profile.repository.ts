@@ -38,7 +38,7 @@ export function updateUserForUpdateRpaTemplate(
 export function requireUserForUpdate(db: Prisma.TransactionClient, actorId: string) {
   return db.user.findUniqueOrThrow({
     where: { id: actorId },
-    select: { phone: true, whatsappSenderPhone: true },
+    select: { phone: true, recoveryPhone: true, whatsappSenderPhone: true },
   });
 }
 
@@ -56,6 +56,7 @@ export function updateUserForUpdate(
     data: {
       name: d.name.trim(),
       phone: normalizeWhatsApp(d.phone),
+      ...(actorRole === "PARTICIPANTE" ? { recoveryPhone: null } : {}),
       ...(actorRole === "COORDENADOR" || actorRole === "MASTER" ? {} : {
         pixKey: pixKey || null,
         pixKeyType: pixKey ? type : null,
