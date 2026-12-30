@@ -75,7 +75,7 @@ Escolha o emoji e a palavra-chave conforme a tabela. No título, use `<emoji> <p
 | Tratamento de erros | 🥅 `:goal_net:` |  |
 | Dados | 🗃️ `:card_file_box:` | `raw` |
 
-No corpo, agrupe as mudanças por assunto. Use subtítulos em negrito (`**Assunto**`) e listas com hífens, uma mudança por item. Descreva o comportamento alterado e as condições relevantes. Deixe uma linha em branco entre o título, os subtítulos e as listas.
+No corpo, agrupe as mudanças por assunto. Use subtítulos em negrito (`**Assunto**`) e listas com hífens, uma mudança por item. Descreva o comportamento alterado e as condições relevantes. Deixe apenas uma linha em branco após o título. No corpo, escreva os subtítulos e os itens em linhas consecutivas, sem linhas em branco entre eles ou entre assuntos.
 
 Omita da mensagem de commit as contagens e os resultados de testes e validações. Informe os resultados relevantes apenas na resposta final.
 
@@ -85,13 +85,10 @@ Exemplo de mensagem
 ✨ feat: alerta o coordenador a cada sala com quantitativo registrado
 
 **Alerta ao coordenador**
-
 - Cada sala registrada gera um alerta individual na tela.
 - O alerta apresenta a sala, localização, horário e quantitativos.
 - É possível salvar uma sala sem preencher as demais do andar.
 - O coordenador acompanha o progresso de preenchimento.
-
 **Envio ao representante da banca**
-
 - Continua manual e disponível somente após o preenchimento de todas as salas do evento.
 ```
