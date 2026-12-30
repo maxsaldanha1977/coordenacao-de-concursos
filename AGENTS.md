@@ -30,16 +30,59 @@ Não crie commits vazios nem faça commits por atualizações de progresso.
 
 ### Formato das mensagens de commit
 
-Escreva em português. Use a frase exata `Ajustado conforme solicitado.` na primeira linha, sem prefixo de tipo ou emoji.
+Escreva em português. Use um título curto e específico que indique o que mudou e em qual parte do projeto.
 
-Agrupe as mudanças por assunto. Escreva cada título entre dois asteriscos de cada lado e liste as mudanças com hífens, uma por item. Descreva o que mudou e as condições relevantes. Separe a primeira linha, os títulos, as listas e o resultado da validação com uma linha em branco.
+Escolha o emoji e a palavra-chave conforme a tabela. No título, use `<emoji> <palavra-chave>: <resumo>`. Quando a palavra-chave estiver em branco, use apenas `<emoji> <resumo>`.
+
+| Tipo do commit | Emoji | Palavra-chave |
+| --- | --- | --- |
+| Acessibilidade | ♿ `:wheelchair:` |  |
+| Adicionando um teste | ✅ `:white_check_mark:` | `test` |
+| Atualizando a versão de um submódulo | ⬆️ `:arrow_up:` |  |
+| Retrocedendo a versão de um submódulo | ⬇️ `:arrow_down:` |  |
+| Adicionando uma dependência | ➕ `:heavy_plus_sign:` | `build` |
+| Alterações de revisão de código | 👌 `:ok_hand:` | `style` |
+| Animações e transições | 💫 `:dizzy:` |  |
+| Arquivo .gitignore | 🙈 `:see_no_evil:` | `chore` |
+| Bugfix | 🐛 `:bug:` | `fix` |
+| Comentários | 💡 `:bulb:` | `docs` |
+| Commit inicial | 🎉 `:tada:` | `init` |
+| Configuração | 🔧 `:wrench:` | `chore` |
+| Deploy | 🚀 `:rocket:` |  |
+| Documentação | 📚 `:books:` | `docs` |
+| Em progresso | 🚧 `:construction:` |  |
+| Estilização de interface | 💄 `:lipstick:` | `feat` |
+| Infraestrutura | 🧱 `:bricks:` | `ci` |
+| Lista de ideias (tasks) | 🔜 `:soon:` |  |
+| Mocks | 🤡 `:clown_face:` | `test` |
+| Mover/Renomear | 🚚 `:truck:` | `chore` |
+| Novo recurso | ✨ `:sparkles:` | `feat` |
+| Package.json em JS | 📦 `:package:` | `build` |
+| Performance | ⚡ `:zap:` | `perf` |
+| Refatoração | ♻️ `:recycle:` | `refactor` |
+| Limpeza de Código | 🧹 `:broom:` | `cleanup` |
+| Removendo um arquivo | 🗑️ `:wastebasket:` | `remove` |
+| Removendo uma dependência | ➖ `:heavy_minus_sign:` | `build` |
+| Responsividade | 📱 `:iphone:` |  |
+| Revertendo mudanças | 💥 `:boom:` | `fix` |
+| Segurança | 🔒️ `:lock:` | `security` |
+| SEO | 🔍️ `:mag:` |  |
+| Tag de versão | 🔖 `:bookmark:` |  |
+| Teste de aprovação | ✔️ `:heavy_check_mark:` | `test` |
+| Testes | 🧪 `:test_tube:` | `test` |
+| Texto | 📝 `:pencil:` |  |
+| Tipagem | 🏷️ `:label:` |  |
+| Tratamento de erros | 🥅 `:goal_net:` |  |
+| Dados | 🗃️ `:card_file_box:` | `raw` |
+
+No corpo, agrupe as mudanças por assunto. Use subtítulos em negrito (`**Assunto**`) e listas com hífens, uma mudança por item. Descreva o comportamento alterado e as condições relevantes. Deixe uma linha em branco entre o título, cada subtítulo, cada lista e o resultado da validação.
 
 Termine com o resultado real da validação. Se todos os testes passarem, use `✅ N testes aprovados.`, substituindo N pela quantidade executada e ajustando o singular quando necessário. Se houver falhas, informe os resultados e as pendências. Se não houver testes, descreva a verificação realizada ou informe que a alteração não foi validada.
 
 Exemplo de mensagem
 
 ```text
-Ajustado conforme solicitado.
+✨ feat: alerta o coordenador a cada sala com quantitativo registrado
 
 **Alerta ao coordenador**
 
