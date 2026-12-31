@@ -155,7 +155,7 @@
       ><mat-icon aria-hidden="true" [fontIcon]="sectionIcons['profile']" /> Meu perfil
       </button>
       @if (canViewMyEvents) {
-        <button type="button" [class.active]="activeSection === 'my-events'"
+        <button type="button" [class.active]="activeSection === 'my-events' || activeSection === 'operations'"
           [attr.aria-current]="activeSection === 'my-events' ? 'page' : null"
           (click)="navigate('my-events')">
           <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['my-events']" /> Meus eventos
@@ -176,7 +176,7 @@
         </button>
       </ng-container>
       <button
-        *ngIf="user?.role !== 'MASTER' && user?.role !== 'RESPONSAVEL_BANCA' && !coordinatorAccessRestricted && !user?.profileOnly"
+        *ngIf="user?.role === 'COORDENADOR' && !coordinatorAccessRestricted"
         [class.active]="activeSection === 'events' || activeSection === 'operations'"
         [attr.aria-current]="activeSection === 'events' ? 'page' : activeSection === 'operations' ? 'location' : null"
         (click)="navigate('events')"
@@ -215,7 +215,7 @@
         <div>
           <p class="eyebrow">
             {{
-              activeSection === "my-events" ? "HISTÓRICO"
+              activeSection === "my-events" ? (user?.profileOnly ? "HISTÓRICO" : "AGENDA")
                 : activeSection === "board-report" ? "BANCA ORGANIZADORA"
                 : activeSection === "dashboard"
                 ? "PAINEL DE CONTROLE"
@@ -267,7 +267,7 @@
           </h1>
           <p>
             {{
-              activeSection === "my-events" ? "Consulte os eventos em que trabalhou e a situação de cada pagamento."
+              activeSection === "my-events" ? (user?.profileOnly ? "Consulte os eventos em que trabalhou e a situação de cada pagamento." : "Gerencie os eventos em que atua como assistente e consulte seus pagamentos.")
                 : activeSection === "board-report" ? "Acompanhe os totais de candidatos presentes e ausentes nos seus eventos."
                 : activeSection === "dashboard"
                 ? "Resumo e próximos eventos."

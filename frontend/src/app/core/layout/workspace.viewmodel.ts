@@ -202,7 +202,7 @@ export abstract class WorkspaceViewModel {
   private section: Section = "dashboard";
   openingPage = false;
   get canViewMyEvents() {
-    return this.user?.role === "PARTICIPANTE" && !!this.user.profileOnly;
+    return this.user?.role === "PARTICIPANTE";
   }
   get activeSection(): Section { return this.section; }
   set activeSection(section: Section) {
@@ -788,6 +788,7 @@ export abstract class WorkspaceViewModel {
       this.loadBoardReports();
       return;
     }
+    if (section === "events" && this.canViewMyEvents) section = "my-events";
     if (section === "board-report") section = "dashboard";
     if (this.user?.role === "MASTER" && ["events", "operations", "participants", "functions", "payments"].includes(section)) section = "admin";
     if (this.coordinatorAccessRestricted && section !== "profile") section = "profile";
@@ -802,7 +803,7 @@ export abstract class WorkspaceViewModel {
     if (this.user?.role !== "MASTER" && (section === "admin" || section === "master-coordinators" || section === "master-finance" || section === "master-logs")) section = "dashboard";
     this.activeSection = section;
     this.error = "";
-    if (section === "profile" || section === "my-events") {
+    if (section === "profile") {
       this.loadOwnProfile();
       if (this.user?.role === "COORDENADOR") this.loadCoordinatorSubscription();
     }
@@ -822,6 +823,7 @@ export abstract class WorkspaceViewModel {
       this.dashboard = null;
       this.loadingDashboard = false;
     }
+    if (section === "my-events" && this.canViewMyEvents) this.load();
     if (section === "master-coordinators") this.loadMasterCoordinators();
     if (section === "master-logs") this.loadMasterLogs();
     if (section === "board-members") this.loadBoardAccounts();
@@ -1285,6 +1287,10 @@ export abstract class WorkspaceViewModel {
     this.trainingLink = "";
   }
   openEvent(event: any) {
+    if (!this.canManageEvent(event)) {
+      localStorage.removeItem("selectedEventId");
+      return;
+    }
     this.selected = event;
     this.activeSection = "operations";
     if (this.pendingCrudSection) this.scrollToCrud(this.pendingCrudSection);

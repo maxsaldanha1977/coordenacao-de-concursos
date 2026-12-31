@@ -1,0 +1,13 @@
+:host {
+  justify-self: end;
+  max-width: 100%;
+}
+.payment-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .875rem;
+  font-weight: 600;
+  white-space: normal;
+  mat-icon { width: 18px; height: 18px; font-size: 18px; }
+}

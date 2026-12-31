@@ -1,4 +1,10 @@
 @if (app.canViewMyEvents) {
+  @if (!app.user.profileOnly) {
+    @defer (on immediate) {
+      <app-events />
+    }
+    <h2>Como participante</h2>
+  }
   @if (app.profile) {
     <section class="detail worked-events" aria-label="Histórico de eventos">
       @for (item of app.profile.participations; track item.event.id) {
@@ -13,10 +19,7 @@
               }
             </span>
           </div>
-          <span class="payment-status" [class.paid]="item.paymentDone">
-            <mat-icon aria-hidden="true">{{ item.paymentDone ? 'check_circle' : 'schedule' }}</mat-icon>
-            Pagamento · {{ item.paymentDone ? 'Pago' : 'Pendente' }}
-          </span>
+          <app-payment-status [paid]="item.paymentDone" />
         </article>
       } @empty {
         <p>Nenhum evento realizado com presença registrada.</p>

@@ -1,3 +1,4 @@
+import { PaymentStatusComponent } from "../../../shared/payment-status.component";
 import { ErrorStateMatcher } from "@angular/material/core";
 import { InputMaskDirective, DateMaskDirective } from "../../../shared/input-mask.directive";
 import { BrazilianDateAdapter } from "../../../core/services/brazilian-date-adapter";
@@ -24,6 +25,7 @@ import { MatExpansionModule } from "@angular/material/expansion";
   selector: "app-events",
   standalone: true,
   imports: [
+    PaymentStatusComponent,
     InputMaskDirective,
     DateMaskDirective,
     CommonModule,
@@ -46,6 +48,14 @@ export class EventsComponent {
   readonly app = inject(WorkspaceViewModel);
   private readonly eventsApi = inject(EventsService);
   private readonly boardReportApi = inject(BoardReportService);
+
+  get managedEvents() {
+    return this.app.events.filter(event => this.app.canManageEvent(event));
+  }
+
+  ownParticipation(event: any) {
+    return event.participations?.find((member: { userId: string }) => member.userId === this.app.user.id);
+  }
 
   loadOrganizers() {
     this.app.organizerNames = [];

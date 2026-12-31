@@ -1,5 +1,5 @@
 <mat-expansion-panel
-  *ngIf="app.showCreate"
+  *ngIf="app.showCreate && app.user?.role === 'COORDENADOR'"
   class="event-panel event-editor"
   [expanded]="true"
 >
@@ -190,15 +190,16 @@
     </div>
   </form>
 </mat-expansion-panel>
+@let managed = managedEvents;
 <div class="section-title">
   <div>
-    <p class="eyebrow">AGENDA</p>
-    <h2><mat-icon class="title-icon" aria-hidden="true" fontIcon="event" />Todos os eventos</h2>
+    @if (!app.canViewMyEvents) { <p class="eyebrow">AGENDA</p> }
+    <h2><mat-icon class="title-icon" aria-hidden="true" fontIcon="event" />{{ app.canViewMyEvents ? 'Como assistente da coordenação' : 'Todos os eventos' }}</h2>
   </div>
-  <span>{{ app.events.length }} eventos</span>
+  <span>{{ managed.length }} {{ managed.length === 1 ? 'evento' : 'eventos' }}</span>
 </div>
 <div class="event-list">
-  <mat-expansion-panel class="event-panel event-list-panel" *ngFor="let e of app.events">
+  <mat-expansion-panel class="event-panel event-list-panel" *ngFor="let e of managed">
     <div ngProjectAs="mat-expansion-panel-header" class="event-header-row">
       <mat-expansion-panel-header>
         <mat-panel-title class="event-list-title">
@@ -208,6 +209,11 @@
       </mat-expansion-panel-header>
       @if (app.canManageEvent(e)) {
         <div class="event-header-tools">
+          @if (app.canViewMyEvents) {
+            @if (ownParticipation(e); as mine) {
+              <app-payment-status [paid]="mine.paymentDone" />
+            }
+          }
           <span class="event-list-participant-count">
             <mat-icon aria-hidden="true">groups</mat-icon>
             {{ e.participations?.length || 0 }} {{ e.participations?.length === 1 ? "membro da equipe" : "membros da equipe" }}
@@ -354,14 +360,12 @@
       <p class="muted" *ngIf="!e.scheduleDetails">
         A programação detalhada ainda não foi cadastrada.
       </p>
-      <div class="event-list-footer" *ngIf="app.user?.role === 'PARTICIPANTE'">
-        <span *ngIf="app.user?.role === 'PARTICIPANTE'">
-          {{ e.participations?.[0]?.assignments?.[0]?.function?.name || "Participação registrada" }}
-        </span>
-      </div>
+      @if (app.canViewMyEvents) {
+        <div class="event-list-footer">Assistente da coordenação</div>
+      }
     </div>
   </mat-expansion-panel>
-  <div *ngIf="!app.events.length && !app.loadingEvents && !app.eventLoadError" class="empty">
+  <div *ngIf="!managed.length && !app.loadingEvents && !app.eventLoadError" class="empty">
     Nenhum evento encontrado.
   </div>
 </div>

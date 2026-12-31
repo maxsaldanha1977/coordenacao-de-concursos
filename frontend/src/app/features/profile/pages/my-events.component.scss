@@ -18,24 +18,8 @@
   }
   @container (max-width: 32rem) {
     article { grid-template-columns: minmax(0, 1fr); }
-    article .payment-status { justify-self: start; }
+    article app-payment-status { justify-self: start; }
   }
   article div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
   article div span, p { color: var(--color-text-secondary); font-size: .875rem; }
-  .payment-status {
-    display: inline-flex;
-    justify-self: end;
-    max-width: 100%;
-    box-sizing: border-box;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    border-radius: 16px;
-    background: var(--color-warning-surface);
-    color: var(--color-warning);
-    font-size: .875rem;
-    font-weight: 600;
-    &.paid { background: var(--color-surface-hover); color: var(--color-action); }
-    mat-icon { width: 18px; height: 18px; font-size: 18px; }
-  }
 }
