@@ -1,18 +1,33 @@
 .worked-events {
+  container-type: inline-size;
   max-width: 760px;
   article {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
     gap: 10px;
     border-bottom: 1px solid var(--color-divider);
     padding: 12px 0;
+  }
+  article:last-child { border-bottom: 0; }
+  .event-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-variant-numeric: tabular-nums;
+    time { white-space: nowrap; }
+  }
+  @container (max-width: 32rem) {
+    article { grid-template-columns: minmax(0, 1fr); }
+    article .payment-status { justify-self: start; }
   }
   article div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
   article div span, p { color: var(--color-text-secondary); font-size: .875rem; }
   .payment-status {
     display: inline-flex;
+    justify-self: end;
+    max-width: 100%;
+    box-sizing: border-box;
     align-items: center;
     gap: 6px;
     padding: 5px 10px;
