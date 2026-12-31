@@ -30,6 +30,10 @@ export class ProfileService {
       Object.assign(select, { cpf: true, pixKey: true, pixKeyType: true });
     if (actor.role === "COORDENADOR")
       select.registrationInvite = true;
+    if (actor.role === "PARTICIPANTE") {
+      const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
+      select.participations = profileRepository.workedEvents(actor.sub, new Date(day + "T00:00:00Z"));
+    }
     const profile = await profileRepository.requireUserForRead(this.db, actor.sub, select);
     if (actor.role === "COORDENADOR")
       return { ...profile, registrationInvite: profile.registrationInvite ?? defaultRegistrationInvite };
