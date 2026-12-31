@@ -3,6 +3,7 @@ export type Section =
     | "events"
     | "operations"
     | "profile"
+    | "my-events"
     | "payments"
     | "participants"
     | "functions"
@@ -18,6 +19,7 @@ export const sectionIcons: Record<Section, string> = {
   events: "event",
   operations: "event",
   profile: "person",
+  "my-events": "event_available",
   payments: "payments",
   participants: "groups",
   functions: "badge",

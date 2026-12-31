@@ -154,6 +154,13 @@
         (click)="navigate('profile')"
       ><mat-icon aria-hidden="true" [fontIcon]="sectionIcons['profile']" /> Meu perfil
       </button>
+      @if (canViewMyEvents) {
+        <button type="button" [class.active]="activeSection === 'my-events'"
+          [attr.aria-current]="activeSection === 'my-events' ? 'page' : null"
+          (click)="navigate('my-events')">
+          <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['my-events']" /> Meus eventos
+        </button>
+      }
       <ng-container *ngIf="user?.role === 'MASTER'">
         <button type="button" [class.active]="activeSection === 'admin'" [attr.aria-current]="activeSection === 'admin' ? 'page' : null" (click)="navigate('admin')">
           <mat-icon aria-hidden="true" [fontIcon]="sectionIcons['admin']" /> Painel master
@@ -208,7 +215,8 @@
         <div>
           <p class="eyebrow">
             {{
-              activeSection === "board-report" ? "BANCA ORGANIZADORA"
+              activeSection === "my-events" ? "HISTÓRICO"
+                : activeSection === "board-report" ? "BANCA ORGANIZADORA"
                 : activeSection === "dashboard"
                 ? "PAINEL DE CONTROLE"
                 : activeSection === "board-members"
@@ -231,7 +239,8 @@
           <h1>
             <mat-icon class="title-icon" aria-hidden="true" [fontIcon]="sectionIcons[activeSection]" />
             {{
-              activeSection === "board-report" ? "Relatório de presença"
+              activeSection === "my-events" ? "Meus eventos"
+                : activeSection === "board-report" ? "Relatório de presença"
                 : activeSection === "dashboard"
                 ? "Olá, " + user?.name
                 : activeSection === "events"
@@ -258,7 +267,8 @@
           </h1>
           <p>
             {{
-              activeSection === "board-report" ? "Acompanhe os totais de candidatos presentes e ausentes nos seus eventos."
+              activeSection === "my-events" ? "Consulte os eventos em que trabalhou e a situação de cada pagamento."
+                : activeSection === "board-report" ? "Acompanhe os totais de candidatos presentes e ausentes nos seus eventos."
                 : activeSection === "dashboard"
                 ? "Resumo e próximos eventos."
                 : activeSection === "events"

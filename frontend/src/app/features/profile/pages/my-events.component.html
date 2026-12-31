@@ -1,0 +1,23 @@
+@if (app.canViewMyEvents) {
+  @if (app.profile) {
+    <section class="detail worked-events" aria-label="Histórico de eventos">
+      @for (item of app.profile.participations; track item.event.id) {
+        <article>
+          <div>
+            <strong>{{ item.event.name }}</strong>
+            @if (item.event.organizer) { <span>{{ item.event.organizer }}</span> }
+            <span>{{ item.event.date | date:'dd/MM/yyyy':'UTC' }}@for (day of item.event.additionalExamDays; track day.date) { · {{ day.date | date:'dd/MM/yyyy':'UTC' }} }</span>
+          </div>
+          <span class="payment-status" [class.paid]="item.paymentDone">
+            <mat-icon aria-hidden="true">{{ item.paymentDone ? 'check_circle' : 'schedule' }}</mat-icon>
+            Pagamento · {{ item.paymentDone ? 'Pago' : 'Pendente' }}
+          </span>
+        </article>
+      } @empty {
+        <p>Nenhum evento realizado com presença registrada.</p>
+      }
+    </section>
+  } @else {
+    <p role="alert">Não foi possível carregar seus eventos. Selecione Meus eventos para tentar novamente.</p>
+  }
+}

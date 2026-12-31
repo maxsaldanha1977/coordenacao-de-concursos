@@ -201,9 +201,13 @@ export abstract class WorkspaceViewModel {
   private readonly router = inject(Router);
   private section: Section = "dashboard";
   openingPage = false;
+  get canViewMyEvents() {
+    return this.user?.role === "PARTICIPANTE" && !!this.user.profileOnly;
+  }
   get activeSection(): Section { return this.section; }
   set activeSection(section: Section) {
-    this.section = this.user?.profileOnly ? "profile" : section;
+    if (section === "my-events" && !this.canViewMyEvents) return;
+    this.section = this.user?.profileOnly && section !== "my-events" ? "profile" : section;
     this.openCurrentPage();
   }
 
@@ -798,7 +802,7 @@ export abstract class WorkspaceViewModel {
     if (this.user?.role !== "MASTER" && (section === "admin" || section === "master-coordinators" || section === "master-finance" || section === "master-logs")) section = "dashboard";
     this.activeSection = section;
     this.error = "";
-    if (section === "profile") {
+    if (section === "profile" || section === "my-events") {
       this.loadOwnProfile();
       if (this.user?.role === "COORDENADOR") this.loadCoordinatorSubscription();
     }

@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path: "functions", canMatch: [sessionGuard], loadChildren: () => import("./features/functions/functions.routes").then(m => m.routes) },
   { path: "participants", canMatch: [sessionGuard], loadChildren: () => import("./features/participants/participants.routes").then(m => m.routes) },
   { path: "payments", canMatch: [sessionGuard], loadChildren: () => import("./features/payments/payments.routes").then(m => m.routes) },
+  { path: "my-events", canMatch: [sessionGuard], loadComponent: () => import("./features/profile/pages/my-events.component").then(m => m.MyEventsComponent) },
   { path: "profile", canMatch: [sessionGuard], loadChildren: () => import("./features/profile/profile.routes").then(m => m.routes) },
   { path: "operations", redirectTo: "events", pathMatch: "full" },
   { path: "admin", canMatch: [sessionGuard], loadChildren: () => import("./features/administration/administration.routes").then(m => m.routes) },
