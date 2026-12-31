@@ -20,6 +20,7 @@
     article { grid-template-columns: minmax(0, 1fr); }
     article app-payment-status { justify-self: start; }
   }
+  article strong { display: flex; align-items: flex-start; }
   article div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
   article div span, p { color: var(--color-text-secondary); font-size: .875rem; }
 }
