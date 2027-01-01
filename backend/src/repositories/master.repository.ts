@@ -1,3 +1,4 @@
+import { nearbyRegistrations } from "./audit-context.repository";
 import { auditUserId } from "../utils/audit-user";
 import { Prisma } from "@prisma/client";
 import { UpdateCoordinatorDto } from "../models/master.dto";
@@ -349,17 +350,23 @@ export async function listLogs(db: Prisma.TransactionClient, where: Prisma.Audit
   const rows = await db.auditLog.findMany({
     where, take, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
-  const ids = [...new Set(rows.flatMap(row => [row.actorId, auditUserId(row)])
+  const nearby = await nearbyRegistrations(db, rows);
+  const ids = [...new Set([...rows, ...nearby.values()].flatMap(row => [row.actorId, auditUserId(row)])
     .filter((id): id is string => !!id))];
   const users = ids.length ? await db.user.findMany({
     where: { id: { in: ids } }, select: { id: true, name: true },
   }) : [];
   const names = new Map(users.map(user => [user.id, user.name]));
-  return rows.map(row => ({
-    ...row,
-    targetName: names.get(auditUserId(row) ?? ""),
-    actorName: row.actorId ? names.get(row.actorId) ?? "Usuário removido" : "Anônimo",
-  }));
+  return rows.map(row => {
+    const prior = nearby.get(row.id);
+    const nearbyName = prior && names.get(auditUserId(prior) ?? "");
+    return {
+      ...row,
+      targetName: names.get(auditUserId(row) ?? ""),
+      actorName: row.actorId ? names.get(row.actorId) ?? "Usuário removido" : "Anônimo",
+      nearbyName,
+    };
+  });
 }
 
 export function invoiceForPeriod(tx: Prisma.TransactionClient, id: string, start: Date) {

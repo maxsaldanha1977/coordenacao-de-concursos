@@ -450,3 +450,37 @@ test("a consulta HTTP de logs combina PUT e período antes de limitar os resulta
     logs.mockRestore();
   }
 });
+
+test("a edição por HTTP chega à consulta de logs com o nome do participante e sem valores pessoais", async () => {
+  const saved = { id: "p", name: "Participante Exemplo", email: "teste@example.org", cpf: "52998224725", phone: "5521999991111" };
+  const spies = [
+    jest.spyOn(db.coordinatorParticipant, "findUnique").mockResolvedValue({}),
+    jest.spyOn(db.user, "findUniqueOrThrow").mockResolvedValue({ ...saved, role: "PARTICIPANTE", phone: "5521999992222" }),
+    jest.spyOn(db.user, "update").mockResolvedValue(saved),
+    jest.spyOn(db.user, "findMany").mockResolvedValue([{ id: "p", name: saved.name }]),
+    jest.spyOn(db.auditLog, "findMany"),
+  ];
+  const headers = role => ({
+    Authorization: "Bearer " + app.get(JwtService).sign({ sub: "autor", role }),
+    "Content-Type": "application/json",
+  });
+  try {
+    db.user.findUnique.mockResolvedValueOnce({ role: "COORDENADOR", active: true, vipAccess: true })
+      .mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    const update = await fetch(origin + "/api/v1/participants/p", {
+      method: "PUT", headers: headers("COORDENADOR"), body: JSON.stringify(saved),
+    });
+    expect(update.status).toBe(200);
+    const entry = db.auditLog.create.mock.calls[0][0].data;
+    expect(entry.targetId).toBe("p");
+    db.auditLog.findMany.mockResolvedValueOnce([entry]);
+    db.user.findUnique.mockResolvedValueOnce({ role: "MASTER", active: true });
+    const response = await fetch(origin + "/api/v1/master/logs?method=PUT", { headers: headers("MASTER") });
+    expect(response.status).toBe(200);
+    const [row] = await response.json();
+    expect(row.detailText).toContain("Atualizou o cadastro do participante · Participante Exemplo · Alterações em telefone");
+    expect(row.detailText).not.toMatch(/@|52998224725|552199/);
+  } finally {
+    spies.forEach(spy => spy.mockRestore());
+  }
+});

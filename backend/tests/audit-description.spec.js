@@ -93,3 +93,37 @@ test("usa o vínculo da inclusão e evita exibir identificadores internos no his
   expect(detailText({ action: "PARTICIPANT_REGISTRATION_APPROVED", details: { participantId: "123" } }))
     .toBe("Aprovou o cadastro do participante");
 });
+
+test("o histórico de PATCH distingue o registro próximo de um vínculo confirmado", async () => {
+  const patch = {
+    id: "req", action: "PATCH /api/v1/master/coordinators/:id", targetType: "HTTP_REQUEST",
+    actorId: "a", targetId: null, createdAt: new Date(1000), details: { status: 200 },
+  };
+  const prior = {
+    id: "cad", action: "COORDINATOR_UPDATED", actorId: "a", targetType: "USER",
+    targetId: "b", createdAt: new Date(980),
+  };
+  const findMany = jest.fn().mockResolvedValueOnce([patch]).mockResolvedValueOnce([prior, patch]);
+  const user = { findMany: jest.fn().mockResolvedValue([{ id: "b", name: "Nome Exemplo" }]) };
+  const [row] = await new MasterService({ auditLog: { findMany }, user }).logs({ role: "MASTER" }, { method: "PATCH" });
+  expect(row.targetId).toBeNull();
+  expect(row.targetName).toBeUndefined();
+  expect(row.detailText).toContain("Registro próximo do mesmo autor: Nome Exemplo");
+});
+
+test("omite o nome quando o histórico é ambíguo, distante ou de outro autor", async () => {
+  const { nearbyRegistrations } = require("../dist/repositories/audit-context.repository");
+  const req = { id: "r", actorId: "a", action: "PATCH /api/v1/master/coordinators/:id", createdAt: new Date(1000) };
+  const change = { id: "c", actorId: "a", action: "COORDINATOR_UPDATED", createdAt: new Date(980) };
+  for (const entries of [
+    [change, { ...change, id: "c2" }, req],
+    [change, req, { ...req, id: "r2" }],
+    [{ ...change, actorId: "b" }, req],
+    [{ ...change, createdAt: new Date(500) }, req],
+  ]) {
+    const matches = await nearbyRegistrations({ auditLog: { findMany: async () => entries } }, [req]);
+    expect(matches.size).toBe(0);
+  }
+  expect(detailText({ action: "PUT /api/v1/participants/:participantId", details: { status: 200 } }))
+    .toContain("Nome indisponível no histórico");
+});

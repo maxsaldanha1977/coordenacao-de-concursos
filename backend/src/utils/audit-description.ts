@@ -161,13 +161,21 @@ export function describeRequest(action: string, body?: Record<string, unknown>, 
   return operations[route];
 }
 
-export function detailText({ action, details, targetName }: {
-  action: string; details: unknown; targetName?: string;
+export function detailText({ action, details, targetName, nearbyName }: {
+  action: string; details: unknown; targetName?: string; nearbyName?: string;
 }) {
   const data = details && typeof details === "object" ? details as Record<string, unknown> : {};
   const name = targetName?.replace(/\s+/g, " ").trim();
   const fields = fieldNames(data);
-  const context = (name ? " · " + name : "") +
+  let subject = name ? " · " + name : "";
+  if (!name && nearbyName) {
+    subject = " · Registro próximo do mesmo autor: " + nearbyName.replace(/\s+/g, " ").trim();
+  } else if (!name && ["PATCH master/coordinators/:id", "POST master/coordinators",
+      "PUT participants/:participantId", "POST participants", "PUT events/:id/participants/:userId",
+      "POST events/:id/participants"].includes(auditRoute(action))) {
+    subject = " · Nome indisponível no histórico";
+  }
+  const context = subject +
     (fields.length ? " · Alterações em " + fields.join(", ") : "");
   const operation = describeRequest(action);
   if (operation) {
