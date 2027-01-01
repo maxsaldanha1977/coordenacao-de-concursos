@@ -1,3 +1,4 @@
+import { rememberEvent } from "../utils/audit-operation";
 import * as accessRepository from "../repositories/access.repository";
 import * as bcrypt from "bcrypt";
 import { Db } from "../repositories/database.repository";
@@ -229,6 +230,7 @@ export class AccessService {
       throw new ForbiddenException("O perfil master não tem acesso aos dados dos eventos");
     const event = await accessRepository.findFirstEventForScoped(this.db, eventId, user);
     if (!event) throw new ForbiddenException("Acesso negado ao evento");
+    rememberEvent(user, event);
     return event;
   }
 }

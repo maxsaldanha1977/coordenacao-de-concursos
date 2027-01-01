@@ -3,9 +3,9 @@ const { AuditInterceptor } = require("../dist/middlewares/audit.interceptor");
 const { describeRequest, detailText } = require("../dist/utils/audit-description");
 const routes = require("./routes.json");
 
-test("todas as rotas de escrita auditadas têm descrição, inclusive no histórico", () => {
+test("todas as rotas auditadas têm descrição, inclusive no histórico", () => {
   for (const [method, path] of routes) {
-    if (method === "GET" || path.startsWith("auth/")) continue;
+    if (path.startsWith("auth/")) continue;
     const action = method + " /api/v1/" + path;
     expect(describeRequest(action)).toBeTruthy();
     expect(detailText({ action, details: { status: 200 } })).toContain("HTTP 200");
@@ -67,7 +67,7 @@ test("mostra o coordenador afetado e os campos alterados sem copiar os dados pes
   db.auditLog.findMany.mockResolvedValue(entries);
   const [business, http] = await api.logs(user);
   expect(http.actorName).toBe("Administrador");
-  expect(http.detailText).toBe("Atualizou o cadastro do coordenador · Maria Silva · Alterações em e-mail, situação do cadastro · HTTP 200");
+  expect(http.detailText).toBe("Atualizou o cadastro do coordenador · Maria Silva · Alterações em e-mail, situação do cadastro · Conta inativa · HTTP 200");
   expect(business.detailText).toContain("Atualizou o cadastro do coordenador · Maria Silva");
   expect(db.user.findMany).toHaveBeenCalledTimes(1);
 });
@@ -94,7 +94,7 @@ test("usa o vínculo da inclusão e evita exibir identificadores internos no his
     .toBe("Aprovou o cadastro do participante");
 });
 
-test("o histórico de PATCH distingue o registro próximo de um vínculo confirmado", async () => {
+test("a proximidade no tempo não identifica o titular de uma operação antiga", async () => {
   const patch = {
     id: "req", action: "PATCH /api/v1/master/coordinators/:id", targetType: "HTTP_REQUEST",
     actorId: "a", targetId: null, createdAt: new Date(1000), details: { status: 200 },
@@ -108,22 +108,73 @@ test("o histórico de PATCH distingue o registro próximo de um vínculo confirm
   const [row] = await new MasterService({ auditLog: { findMany }, user }).logs({ role: "MASTER" }, { method: "PATCH" });
   expect(row.targetId).toBeNull();
   expect(row.targetName).toBeUndefined();
-  expect(row.detailText).toContain("Registro próximo do mesmo autor: Nome Exemplo");
+  expect(row.detailText).toContain("Nome indisponível no histórico");
+  expect(row.detailText).not.toContain("Nome Exemplo");
+  expect(findMany).toHaveBeenCalledTimes(1);
 });
 
-test("omite o nome quando o histórico é ambíguo, distante ou de outro autor", async () => {
-  const { nearbyRegistrations } = require("../dist/repositories/audit-context.repository");
-  const req = { id: "r", actorId: "a", action: "PATCH /api/v1/master/coordinators/:id", createdAt: new Date(1000) };
-  const change = { id: "c", actorId: "a", action: "COORDINATOR_UPDATED", createdAt: new Date(980) };
-  for (const entries of [
-    [change, { ...change, id: "c2" }, req],
-    [change, req, { ...req, id: "r2" }],
-    [{ ...change, actorId: "b" }, req],
-    [{ ...change, createdAt: new Date(500) }, req],
-  ]) {
-    const matches = await nearbyRegistrations({ auditLog: { findMany: async () => entries } }, [req]);
-    expect(matches.size).toBe(0);
+test("exibe o evento e as alterações operacionais sem copiar valores privados", () => {
+  const { annotate, differences, operationNotes, rememberEvent } = require("../dist/utils/audit-operation");
+  const user = { sub: "a" };
+  rememberEvent(user, { id: "e", name: "Concurso municipal" });
+  const before = { studentCapacity: 20, requiredStaff: 1, notes: "observação privada" };
+  const after = { studentCapacity: 30, requiredStaff: 2, name: "Sala 2", notes: "sigilo" };
+  const action = "PUT /api/v1/events/:id/floors/:floorId/spaces/:spaceId";
+  const notes = operationNotes(action, { user, params: { id: "e" } }, annotate(after, differences(before, after)));
+  const text = detailText({ action, details: { notes, status: 200 }, id: "12345678-aaaa-bbbb-cccc-123456789abc" });
+  expect(text).toContain("Evento “Concurso municipal”");
+  expect(text).toContain("Sala 2");
+  expect(text).toContain("Capacidade de 20 para 30");
+  expect(text).toContain("Equipe necessária de 1 para 2");
+  expect(text).toContain("Ref. 123456789ABC");
+  expect(text).not.toMatch(/privada|sigilo/);
+});
+
+test("a consulta informa filtros e total sem gravar usuário, token ou corpo da resposta", () => {
+  const { operationNotes } = require("../dist/utils/audit-operation");
+  const action = "GET /api/v1/master/logs";
+  const notes = operationNotes(action, { query: { actorId: "privado", method: "PUT", start: "2026-11-01",
+    end: "2026-12-30", token: "segredo" } }, [{ email: "pessoa@example.org" }]);
+  const text = detailText({ action, details: { notes, status: 200 } });
+  expect(text).toContain("Consultou os logs do sistema");
+  expect(text).toContain("Registros retornados: 1");
+  expect(text).toContain("01/11/2026");
+  expect(text).toContain("Método PUT");
+  expect(text).not.toMatch(/privado|segredo|@/);
+});
+
+test("distingue o resultado do pagamento do resultado do aviso", () => {
+  const { operationNotes } = require("../dist/utils/audit-operation");
+  const action = "PUT /api/v1/events/:id/participants/:userId/payment";
+  const result = { paymentDone: true, notificationSent: false, paymentSnapshot: { cpf: "123" } };
+  const text = detailText({ action, details: { description: describeRequest(action, {}, result),
+    notes: operationNotes(action, {}, result) } });
+  expect(text).toContain("Confirmou o pagamento");
+  expect(text).toContain("Envio do aviso não confirmado");
+  expect(text).not.toContain("123");
+});
+
+test("detalha todos os métodos sem registrar mensagens, fotos ou dados de contato", () => {
+  const { operationNotes } = require("../dist/utils/audit-operation");
+  const req = { params: {}, body: {
+    type: "training", registration: "segredo", training: "segredo", sealStatus: "INTEGRO",
+    sealPhotoData: "segredo", description: "segredo", email: "segredo", phone: "segredo",
+  } };
+  const result = { results: [{ sent: true, name: "segredo" }, { sent: false }], email: "segredo", phone: "segredo" };
+  for (const [method, path] of routes) {
+    if (path.startsWith("auth/")) continue;
+    const action = method + " /api/v1/" + path;
+    const notes = operationNotes(action, req, result);
+    expect(detailText({ action, details: { notes } })).not.toContain("segredo");
   }
-  expect(detailText({ action: "PUT /api/v1/participants/:participantId", details: { status: 200 } }))
-    .toContain("Nome indisponível no histórico");
+  expect(operationNotes("POST /api/v1/events/:eventId/notices", req, result))
+    .toEqual(["Treinamento", "Envios confirmados: 1 de 2"]);
+  expect(operationNotes("PUT /api/v1/events/:id/mailbags/:bagId/checks/:checkId", req, result))
+    .toContain("Lacre íntegro");
+});
+
+test("mantém a descrição das rotas anteriores à reorganização da banca e do cadastro", () => {
+  expect(describeRequest("PUT /api/v1/users/me/participant-registration-links")).toContain("links de cadastro");
+  expect(describeRequest("GET /api/v1/master/board-members")).toContain("Listou os membros");
+  expect(describeRequest("POST /api/v1/master/board-members")).toContain("Cadastrou um membro");
 });

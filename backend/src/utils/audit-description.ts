@@ -1,6 +1,46 @@
+import { label, reference } from "./audit-operation";
 import { auditRoute, fieldNames } from "./audit-user";
 
 const operations: Record<string, string> = {
+  // Rotas descontinuadas ainda presentes no histórico.
+  "PUT users/me/participant-registration-links": "Atualizou os links de cadastro de participantes",
+  "POST users/me/google-forms/connect": "Solicitou a conexão com o Google Forms",
+  "GET master/board-members": "Listou os membros da banca",
+  "POST master/board-members": "Cadastrou um membro da banca",
+  "PUT master/board-members/:id": "Atualizou o membro da banca",
+  "DELETE master/board-members/:id": "Excluiu o membro da banca",
+
+  "GET events/organizers": "Consultou as bancas organizadoras",
+  "GET events/count-alerts": "Consultou os alertas de quantitativos",
+  "GET events": "Listou os eventos",
+  "GET events/:id/function-catalog": "Consultou o catálogo de funções disponíveis no evento",
+  "GET events/:id/team-candidates": "Consultou os candidatos à equipe do evento",
+  "GET events/:id/dashboard": "Consultou o painel do evento",
+  "GET events/:id/notifications": "Consultou os envios de notificações",
+  "GET events/:id/mailbags": "Consultou os malotes",
+  "GET banca/board-members": "Listou os membros da banca",
+  "GET banca/events": "Consultou os eventos da banca",
+  "GET participants": "Listou os participantes cadastrados",
+  "GET participants/directory": "Consultou o catálogo de participantes",
+  "GET participants/registration-requests": "Listou as solicitações de cadastro de participantes",
+  "GET event-rsvps/:eventId/team": "Consultou as confirmações de presença da equipe",
+  "GET events/:eventId/notices/messages": "Consultou os modelos de mensagens do evento",
+  "GET whatsapp/settings": "Consultou a conexão do WhatsApp",
+  "GET whatsapp/settings/backups": "Listou os comprovantes de envio do WhatsApp",
+  "GET whatsapp/settings/backups/:id": "Baixou um comprovante do WhatsApp",
+  "GET functions": "Consultou o catálogo de funções",
+  "GET dashboard/absences": "Consultou o painel de ausências",
+  "GET dashboard/me": "Consultou o próprio painel",
+  "GET dashboard/attendance-changes": "Acompanhou as alterações de presença",
+  "GET users/me": "Consultou o próprio perfil",
+  "GET users/me/rpa-template": "Consultou o modelo de RPA",
+  "GET privacy/subscription": "Consultou a situação da assinatura",
+  "GET master/coordinator-registrations": "Listou os pedidos de cadastro de coordenadores",
+  "GET master/coordinators": "Listou os coordenadores e as mensalidades",
+  "GET master/finance": "Consultou o financeiro administrativo",
+  "GET master/logs/users": "Consultou os usuários disponíveis no filtro de auditoria",
+  "GET master/logs/pdf": "Exportou os logs do sistema em PDF",
+  "GET master/logs": "Consultou os logs do sistema",
   "POST events/:id/count-reports": "Solicitou o envio do relatório de quantitativos",
   "POST events": "Criou o evento",
   "POST events/:id/expenses": "Registrou uma despesa do evento",
@@ -68,7 +108,7 @@ const operations: Record<string, string> = {
   "DELETE banca/events/:id/responsaveis/:userId": "Removeu um responsável do evento",
   "POST participants": "Cadastrou um participante",
   "PUT participants/:participantId": "Atualizou o cadastro do participante",
-  "DELETE participants/:participantId": "Excluiu o participante",
+  "DELETE participants/:participantId": "Removeu o participante da lista do coordenador",
   "POST participants/registration-requests/:requestId/approve": "Aprovou o cadastro do participante",
   "POST participants/registration-requests/:requestId/reject": "Recusou o cadastro do participante",
   "POST participants/registration-requests/:requestId/retry-notification": "Solicitou o reenvio da notificação de cadastro",
@@ -85,7 +125,7 @@ const operations: Record<string, string> = {
   "PUT whatsapp/settings/invitation-url": "Atualizou o link de convite do WhatsApp",
   "POST functions": "Cadastrou uma função",
   "PUT functions/:functionId": "Atualizou a função",
-  "DELETE functions/:functionId": "Excluiu a função",
+  "DELETE functions/:functionId": "Desativou a função do catálogo",
   "PUT users/me/rpa-template": "Atualizou o modelo de RPA",
   "PATCH users/me": "Atualizou o próprio perfil",
   "POST privacy/deletion-request": "Solicitou a exclusão dos próprios dados",
@@ -154,36 +194,40 @@ export function describeRequest(action: string, body?: Record<string, unknown>, 
       break;
     case "POST events":
     case "PUT events/:id":
-      if (typeof result?.name === "string")
-        return operations[route] + " “" + result.name.replace(/\s+/g, " ").trim().slice(0, 120) + "”";
+      if (label(result?.name)) return operations[route] + " “" + label(result?.name) + "”";
       break;
   }
   return operations[route];
 }
 
-export function detailText({ action, details, targetName, nearbyName }: {
-  action: string; details: unknown; targetName?: string; nearbyName?: string;
+export function detailText({ id, action, details, targetName }: {
+  id?: string; action: string; details: unknown; targetName?: string;
 }) {
   const data = details && typeof details === "object" ? details as Record<string, unknown> : {};
   const name = targetName?.replace(/\s+/g, " ").trim();
   const fields = fieldNames(data);
   let subject = name ? " · " + name : "";
-  if (!name && nearbyName) {
-    subject = " · Registro próximo do mesmo autor: " + nearbyName.replace(/\s+/g, " ").trim();
-  } else if (!name && ["PATCH master/coordinators/:id", "POST master/coordinators",
+  if (!name && ["PATCH master/coordinators/:id", "POST master/coordinators",
       "PUT participants/:participantId", "POST participants", "PUT events/:id/participants/:userId",
       "POST events/:id/participants"].includes(auditRoute(action))) {
     subject = " · Nome indisponível no histórico";
   }
-  const context = subject +
-    (fields.length ? " · Alterações em " + fields.join(", ") : "");
-  const operation = describeRequest(action);
-  if (operation) {
-    const description = typeof data.description === "string" ? data.description : operation;
-    return description + context + (typeof data.status === "number" ? " · HTTP " + data.status : "");
+  const parts: string[] = [];
+  if (fields.length) parts.push("Alterações em " + fields.join(", "));
+  else if (Array.isArray(data.fields)) parts.push("Nenhuma mudança nos campos comparados");
+  if (Array.isArray(data.notes)) parts.push(...data.notes.filter((note): note is string => typeof note === "string"));
+  if (action === "COORDINATOR_UPDATED" || action === "COORDINATOR_CREATED") {
+    if (typeof data.active === "boolean") parts.push(data.active ? "Conta ativa" : "Conta inativa");
+    if (typeof data.vipAccess === "boolean") parts.push(data.vipAccess ? "Acesso VIP" : "Plano mensal");
+    if (data.monthlyFee != null) parts.push("Mensalidade informada");
   }
+  if (data.passwordChanged === true) parts.push("Senha alterada");
+  if (typeof data.status === "number") parts.push("HTTP " + data.status);
+  if (reference(id)) parts.push("Ref. " + reference(id));
+  const operation = describeRequest(action);
   const business = action.endsWith("_DELETION_REQUESTED")
     ? "Solicitou a exclusão dos próprios dados" : businessActions[action];
-  if (business) return business + context;
-  return JSON.stringify(details ?? null);
+  const title = operation && typeof data.description === "string" ? data.description
+    : operation || business || "Operação registrada";
+  return [title + subject, ...new Set(parts)].join(" · ");
 }

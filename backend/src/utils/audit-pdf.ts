@@ -2,7 +2,7 @@ import { detailText } from "./audit-description";
 import type { AuditLog } from "@prisma/client";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
-type Entry = Pick<AuditLog, "createdAt" | "action" | "details"> & { actorName: string; targetName?: string };
+type Entry = Pick<AuditLog, "createdAt" | "action" | "details"> & { id?: string; actorName: string; targetName?: string };
 
 export async function auditPdf(rows: Entry[], start: string, end: string) {
   const pdf = await PDFDocument.create();

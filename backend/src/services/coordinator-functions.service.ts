@@ -1,3 +1,4 @@
+import { annotate, differences } from "../utils/audit-operation";
 import type { SessionUser } from "../models/session.model";
 import * as coordinatorFunctionsRepository from "../repositories/coordinator-functions.repository";
 import { Db } from "../repositories/database.repository";
@@ -100,7 +101,7 @@ export class CoordinatorFunctionsService {
         active,
       );
       if (active !== undefined) await synchronizeCoordinatorFunctionEvents(tx, functionId, active);
-      return updated;
+      return annotate(updated, differences(fn, updated));
     });
   }
 

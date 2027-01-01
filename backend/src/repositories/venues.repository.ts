@@ -14,7 +14,7 @@ export function findFirstSpaceForSetCoordinatorSpace(
       type: "SALA_COORDENACAO",
       floor: { venue: { eventId: id } },
     },
-    select: { id: true },
+    select: { id: true, name: true },
   });
 }
 

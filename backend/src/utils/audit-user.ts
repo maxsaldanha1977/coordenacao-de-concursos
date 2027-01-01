@@ -55,6 +55,7 @@ export function requestTarget(action: string, params: Record<string, string> = {
     case "DELETE participants/:participantId": return params.participantId;
     case "POST participants/registration-requests/:requestId/approve": return result?.participantId;
     case "POST events/:id/participants": return result?.user?.id;
+    case "DELETE events/:id/assignments/:assignmentId":
     case "POST events/:id/participations":
     case "POST events/:id/assistants":
     case "POST events/:id/presence": return result?.userId;

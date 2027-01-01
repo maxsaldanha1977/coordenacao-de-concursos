@@ -1,3 +1,4 @@
+import { annotate } from "../utils/audit-operation";
 import { trackUserChanges } from "../utils/audit-user";
 import { detailText } from "../utils/audit-description";
 import { auditPdf } from "../utils/audit-pdf";
@@ -75,7 +76,7 @@ export class MasterService {
       emailChanged,
       passwordChanged,
     );
-    return {
+    return annotate({
       accessToken: await this.jwt.signAsync({
         sub: updated.id,
         role: updated.role,
@@ -88,7 +89,8 @@ export class MasterService {
         role: updated.role,
         mustChangePassword: false,
       },
-    };
+    }, [nameChanged ? "Nome alterado" : "", emailChanged ? "E-mail alterado" : "",
+      passwordChanged ? "Senha alterada" : ""]);
   }
 
   registrations(actor: SessionUser) {

@@ -1,3 +1,4 @@
+import { annotation, operationNotes } from "../utils/audit-operation";
 import { auditFields, requestTarget } from "../utils/audit-user";
 import { describeRequest } from "../utils/audit-description";
 import * as auditRepository from "../repositories/audit.repository";
@@ -13,10 +14,11 @@ export class AuditInterceptor {
     return next.handle().pipe(
       tap({
         next: (result: unknown) => {
-          if (String(req.originalUrl || "").includes("/auth/")) return;
+          if (String(req.route?.path ?? req.originalUrl ?? "").split("?")[0].includes("/auth/")) return;
           const action = `${req.method} ${String(req.baseUrl || "")}${String(req.route?.path || "/unmatched")}`;
           const description = describeRequest(action, req.body, result as Record<string, unknown>);
-          const targetId = requestTarget(action, req.params, result);
+          const notes = operationNotes(action, req, result);
+          const targetId = annotation(result)?.targetId ?? requestTarget(action, req.params, result);
           const fields = auditFields(result);
           const status = req.res?.statusCode || 200;
           void auditRepository.recordRequest(this.db, {
@@ -24,7 +26,12 @@ export class AuditInterceptor {
             action,
             targetType: "HTTP_REQUEST",
             targetId,
-            details: { status, ...(description && { description }), ...(fields && { fields }) },
+            details: {
+              status,
+              ...(req.method !== "GET" && description && { description }),
+              ...(fields && { fields }),
+              ...(notes.length && { notes }),
+            },
           }).catch(() => undefined);
         },
       }),

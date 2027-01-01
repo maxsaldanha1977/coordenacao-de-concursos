@@ -1,3 +1,4 @@
+import { rememberEvent } from "../utils/audit-operation";
 import { defaultRegistrationInvite } from "../models/notices.model";
 import type { SessionUser } from "../models/session.model";
 import * as eventNoticesRepository from "../repositories/event-notices.repository";
@@ -21,6 +22,7 @@ export class EventNoticesService {
     if (user.role !== "COORDENADOR") throw new ForbiddenException();
     const event = await eventNoticesRepository.findFirstEventForOwnedEvent(this.db, eventId, user);
     if (!event) throw new ForbiddenException("Acesso negado ao evento.");
+    rememberEvent(user, event);
     return event;
   }
 

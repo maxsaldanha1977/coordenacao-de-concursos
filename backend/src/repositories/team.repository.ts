@@ -566,6 +566,8 @@ export function findFirstAssignmentForUnassignAssignment(
     select: {
       id: true,
       participationId: true,
+      space: { select: { name: true } },
+      function: { select: { name: true } },
       participation: { select: { userId: true } },
     },
   });

@@ -1,3 +1,4 @@
+import { annotate, differences, named } from "../utils/audit-operation";
 import { AttendanceChangesService } from "./attendance-changes.service";
 import { progress, validateVolume, validateEvidence } from "../utils/mailbag-volumes";
 import { requireWhatsApp } from "../utils/phone";
@@ -274,14 +275,14 @@ export class EventsService {
     }
     const result = await eventsRepository.updateEvent(this.db, id, rest, rsvpLeadDays, exam, paymentDate);
     this.attendanceChanges.publishRooms(actor.sub);
-    return result;
+    return annotate(result, differences(event, result));
   }
 
   async setCoordinatorSpace(actor: SessionUser, id: string, b: any) {
     await this.api.scoped(actor, id);
     const space = await venuesRepository.findFirstSpaceForSetCoordinatorSpace(this.db, b, id);
     if (!space) throw new BadRequestException("Selecione uma sala de coordenação deste evento");
-    return eventsRepository.updateEventForSetCoordinatorSpace(this.db, id, space);
+    return annotate(await eventsRepository.updateEventForSetCoordinatorSpace(this.db, id, space), [named("Espaço", space.name)]);
   }
 
   async remove(actor: SessionUser, id: string) {
@@ -302,7 +303,7 @@ export class EventsService {
       await eventsRepository.deleteEventForRemove(tx, id);
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return { id };
+    return annotate({ id }, [named("Evento", event.name)]);
   }
 
   async addVenue(actor: SessionUser, id: string, b: any) {
@@ -330,7 +331,7 @@ export class EventsService {
     if (!String(b.name || "").trim()) throw new BadRequestException("Informe o nome do local");
     const result = await venuesRepository.updateVenueForUpdateVenue(this.db, venueId, b);
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return result;
+    return annotate(result, differences(venue, result));
   }
 
   async deleteVenue(actor: SessionUser, id: string, venueId: string) {
@@ -342,7 +343,7 @@ export class EventsService {
       await venuesRepository.deleteVenueForDeleteVenue(tx, venueId);
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return { id: venueId };
+    return annotate({ id: venueId }, [named("Local", venue.name)]);
   }
 
   async addBuilding(actor: SessionUser, id: string, venueId: string, b: any) {
@@ -373,7 +374,7 @@ export class EventsService {
     if (!name) throw new BadRequestException("Informe o nome do prédio");
     const result = await venuesRepository.updateBuildingForUpdateBuilding(this.db, buildingId, name);
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return result;
+    return annotate(result, differences(building, result));
   }
 
   async deleteBuilding(actor: SessionUser, id: string, venueId: string, buildingId: string) {
@@ -390,7 +391,7 @@ export class EventsService {
       await venuesRepository.deleteBuildingForDeleteBuilding(tx, buildingId);
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return { id: buildingId };
+    return annotate({ id: buildingId }, [named("Prédio", building.name)]);
   }
 
   async addFloor(actor: SessionUser, id: string, buildingId: string, b: any) {
@@ -415,7 +416,7 @@ export class EventsService {
     if (!name) throw new BadRequestException("Informe o nome do pavimento");
     const result = await venuesRepository.updateFloorForUpdateFloor(this.db, floorId, name, b);
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return result;
+    return annotate(result, differences(floor, result));
   }
 
   async deleteFloor(actor: SessionUser, id: string, buildingId: string, floorId: string) {
@@ -432,7 +433,7 @@ export class EventsService {
       await venuesRepository.deleteFloorForDeleteFloor(tx, floorId);
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return { id: floorId };
+    return annotate({ id: floorId }, [named("Andar", floor.name)]);
   }
 
   async addSector(actor: SessionUser, id: string, floorId: string, b: any) {
@@ -455,7 +456,8 @@ export class EventsService {
     if (!sector) throw new ForbiddenException("Setor não pertence ao andar");
     const name = String(b.name || "").trim();
     if (!name) throw new BadRequestException("Informe o nome do setor ou área");
-    return venuesRepository.updateSectorForUpdateSector(this.db, sectorId, name, b);
+    const updated = await venuesRepository.updateSectorForUpdateSector(this.db, sectorId, name, b);
+    return annotate(updated, differences(sector, updated));
   }
 
   async deleteSector(actor: SessionUser, id: string, floorId: string, sectorId: string) {
@@ -470,7 +472,7 @@ export class EventsService {
     if (sector._count.spaces)
       throw new BadRequestException("Mova ou exclua os ambientes deste setor antes de excluí-lo");
     await venuesRepository.deleteSectorForDeleteSector(this.db, sectorId);
-    return { id: sectorId };
+    return annotate({ id: sectorId }, [named("Setor", sector.name)]);
   }
 
   private async requireVacancy(tx: Prisma.TransactionClient, spaceId: string, assignmentId?: string) {
@@ -561,7 +563,10 @@ export class EventsService {
       };
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return result;
+    return annotate(result, [
+      named("Andar", floor.name), "Equipe necessária: " + result.requiredStaff,
+      "Capacidade: " + result.studentCapacity, result.hasAdditionalTime ? "Tempo adicional" : "",
+    ]);
   }
 
   async updateSpace(actor: SessionUser, id: string, floorId: string, spaceId: string, b: any) {
@@ -676,7 +681,7 @@ export class EventsService {
       return updated;
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return result;
+    return annotate(result, differences(space, result));
   }
 
   async countAlerts(actor: SessionUser, includeProgress = false) {
@@ -729,9 +734,13 @@ export class EventsService {
       ),
     );
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    if (b.includeReport !== true) return saved;
+    const notes = [named("Andar", floor.name), "Salas registradas: " + saved.length];
+    for (const room of saved) {
+      notes.push([named("Sala", room.name), ...differences(roomsById.get(room.id)!, room)].filter(Boolean).join(", "));
+    }
+    if (b.includeReport !== true) return annotate(saved, notes);
     const report = await previewCountReport(this.db, id).catch(() => ({ status: "unavailable" }));
-    return { rooms: saved, report };
+    return annotate({ rooms: saved, report }, notes);
   }
 
   async deleteSpace(actor: SessionUser, id: string, floorId: string, spaceId: string) {
@@ -748,7 +757,7 @@ export class EventsService {
       await venuesRepository.deleteSpaceForDeleteSpace(tx, spaceId);
     });
     this.attendanceChanges.publishRooms(event.coordinatorId);
-    return { id: spaceId };
+    return annotate({ id: spaceId }, [named("Espaço", space.name)]);
   }
 
   async functionCatalog(actor: SessionUser, id: string) {
@@ -790,13 +799,14 @@ export class EventsService {
     if (!fn) throw new ForbiddenException("Função não pertence ao evento");
     const payAmount = parseFunctionPayAmount(b.payAmount);
     const active = typeof b.active === "boolean" ? b.active : undefined;
-    return eventFunctionsRepository.updateJobFunctionForUpdateFunction(
+    const updated = await eventFunctionsRepository.updateJobFunctionForUpdateFunction(
       this.db,
       functionId,
       payAmount,
       parseRpaSplit(b, payAmount === undefined ? fn.payAmount : payAmount, fn),
       active,
     );
+    return annotate(updated, differences(fn, updated));
   }
 
   async deleteFunction(actor: SessionUser, id: string, functionId: string) {
@@ -807,7 +817,7 @@ export class EventsService {
       id,
     );
     if (!fn) throw new ForbiddenException("Função não pertence ao evento");
-    return this.db.$transaction(async (tx) => {
+    const result = await this.db.$transaction(async (tx) => {
       if (await teamRepository.countAssistantsForFunction(tx, id, functionId))
         throw new ConflictException("Função vinculada a assistente. Altere a designação antes de excluir.");
       const deletedAssignments = await teamRepository.deleteManyAssignmentForDeleteFunction(
@@ -820,6 +830,7 @@ export class EventsService {
         removedAssignments: deletedAssignments.count,
       };
     });
+    return annotate(result, [named("Função", fn.name), "Alocações removidas: " + result.removedAssignments]);
   }
 
   async inviteParticipant(actor: SessionUser, eventId: string, dto: InviteEventParticipantDto) {
@@ -975,13 +986,13 @@ export class EventsService {
       );
       return { participation, assignment };
     });
-    return {
+    return annotate({
       user: event.coordinatorId === actor.sub ? user : teamContact(user),
       participation: {
         ...result.participation,
         assignments: [presentAssignment(result.assignment)],
       },
-    };
+    }, [named("Espaço", space.name), named("Função", jobFunction.name)]);
   }
 
   async addAssistant(actor: SessionUser, id: string, b: any) {
@@ -1102,7 +1113,7 @@ export class EventsService {
     const owner = event.coordinatorId === actor.sub;
     const user = owner ? participation.user : teamContact(participation.user);
     const membership = { ...participation, user: { cpf: participation.user.cpf } };
-    if (absent) return { user, participation: membership };
+    if (absent) return annotate({ user, participation: membership }, ["Participante ausente, sem alocação"]);
     if (assistant) {
       const floorSelection = await resolveAssistantFloorSelection(this.db, id, d);
       await this.db.$transaction(async (tx) => {
@@ -1116,10 +1127,10 @@ export class EventsService {
         await replaceAssistantFloorAssignments(tx, id, userId, floorSelection.floorIds);
         await teamRepository.deleteManyAssignmentForUpdateParticipant(tx, participation);
       });
-      return {
+      return annotate({
         user,
         participation: { ...membership, assignments: [] },
-      };
+      }, ["Assistente da coordenação", "Andares designados: " + floorSelection.floorIds.length]);
     }
     const additionalPay = parseAssignmentAdditionalPay(space, d);
     const updatedAssignment = await this.db.$transaction(async (tx) => {
@@ -1147,10 +1158,14 @@ export class EventsService {
       return assignment;
     });
     const assignments = [presentAssignment(updatedAssignment)];
-    return {
+    const previous = participation.assignments[0];
+    return annotate({
       user,
       participation: { ...membership, assignments },
-    };
+    }, [
+      named("Espaço", space!.name), named("Função", jobFunction!.name),
+      ...(previous ? differences(previous, updatedAssignment) : ["Nova alocação"]),
+    ]);
   }
 
   async deleteParticipant(actor: SessionUser, id: string, userId: string) {
@@ -1187,11 +1202,11 @@ export class EventsService {
     if (!assignment)
       throw new BadRequestException("A alocação não pertence a este evento ou já foi removida");
     await teamRepository.deleteAssignmentForUnassignAssignment(this.db, assignment);
-    return {
+    return annotate({
       id: assignment.id,
       participationId: assignment.participationId,
       userId: assignment.participation.userId,
-    };
+    }, [named("Espaço", assignment.space?.name), named("Função", assignment.function?.name)]);
   }
 
   async assign(actor: SessionUser, id: string, b: any) {
@@ -1226,7 +1241,8 @@ export class EventsService {
       await this.requireAssignable(tx, participation.id);
       await this.requireVacancy(tx, space.id);
       const assignment = await teamRepository.createAssignmentForAssign(tx, participation, space, fn, b, additionalPay);
-      return { ...assignment, additionalTime: space.hasAdditionalTime };
+      return annotate({ ...assignment, additionalTime: space.hasAdditionalTime },
+        [named("Espaço", space.name), named("Função", fn.name)], participation.userId);
     });
   }
 
@@ -1336,7 +1352,8 @@ export class EventsService {
     await this.api.scoped(actor, id);
     const item = await checklistRepository.findFirstChecklistItemForUpdateItem(this.db, itemId, id);
     if (!item) throw new ForbiddenException("Item não pertence ao evento");
-    return checklistRepository.updateChecklistItemForUpdateItem(this.db, itemId, d);
+    const updated = await checklistRepository.updateChecklistItemForUpdateItem(this.db, itemId, d);
+    return annotate(updated, differences(item, updated));
   }
 
   async deleteItem(actor: SessionUser, id: string, itemId: string) {
@@ -1368,7 +1385,7 @@ export class EventsService {
       return { updated, assistants: await teamRepository.eventAssistantIds(tx, id) };
     });
     this.attendanceChanges.publish(event.coordinatorId, updated.userId, assistants);
-    return updated;
+    return annotate(updated, updated.attendance === "FALTOU" ? ["Participante sem alocação após a falta"] : []);
   }
 
   async payment(actor: SessionUser, id: string, userId: string, b: any) {
