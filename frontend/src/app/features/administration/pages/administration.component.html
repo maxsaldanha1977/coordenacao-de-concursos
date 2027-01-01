@@ -94,7 +94,7 @@
     }
     <mat-form-field appearance="outline">
       <mat-label>Tipo de requisição</mat-label>
-      <mat-select formControlName="method">
+      <mat-select formControlName="method" (selectionChange)="filterLogs()">
         <mat-option value="">Todos os tipos</mat-option>
         @for (method of methods; track method) {
           <mat-option [value]="method">{{ method }}</mat-option>
@@ -103,7 +103,7 @@
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>Usuário</mat-label>
-      <mat-select formControlName="actorId" (opened)="loadUsers()">
+      <mat-select formControlName="actorId" (selectionChange)="filterLogs()" (opened)="loadUsers()">
         <mat-option value="">Todos os usuários</mat-option>
         <mat-option value="anonymous">Anônimo</mat-option>
         @for (user of users(); track user.id) {
@@ -114,7 +114,7 @@
       </mat-select>
     </mat-form-field>
     <div class="actions">
-      <button mat-flat-button type="submit" [disabled]="!period.valid || app.loadingMasterLogs">Filtrar</button>
+      <button mat-button class="save-action" type="submit" [disabled]="!period.valid || app.loadingMasterLogs">Filtrar</button>
       <button mat-button type="button" (click)="filterLogs(true)" [disabled]="app.loadingMasterLogs">Limpar filtros</button>
       <button mat-stroked-button type="button" (click)="exportLogs()"
         [disabled]="!period.valid || !period.controls.start.value || exporting()">

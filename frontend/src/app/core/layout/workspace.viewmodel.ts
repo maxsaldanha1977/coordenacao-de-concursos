@@ -5,7 +5,7 @@ import { bindPopupMask, formatValue, rawValue } from "../../shared/input-mask";
 import { attachPopupPhone } from "../../shared/popup-phone";
 import { Directive, inject } from "@angular/core";
 import { Router } from "@angular/router";
-import { catchError, EMPTY, finalize, firstValueFrom, from, switchMap, tap } from "rxjs";
+import { catchError, EMPTY, finalize, firstValueFrom, from, Subscription, switchMap, tap } from "rxjs";
 import Swal from "sweetalert2";
 import { FeedbackService } from "../services/feedback.service";
 import { SessionService } from "../services/session.service";
@@ -84,6 +84,7 @@ export abstract class WorkspaceViewModel {
   masterCoordinators: any[] = [];
   loadingMasterCoordinators = false;
   masterCoordinatorsLoadError = false;
+  private masterLogsRequest?: Subscription;
   masterLogs: any[] = [];
   loadingMasterLogs = false;
   masterLogsLoadError = false;
@@ -1210,9 +1211,10 @@ export abstract class WorkspaceViewModel {
     });
   }
   loadMasterLogs(filters?: import("../../features/administration/services/administration.service").LogFilters) {
+    this.masterLogsRequest?.unsubscribe();
     this.loadingMasterLogs = true;
     this.masterLogsLoadError = false;
-    this.administrationApi.loadMasterLogs(filters).subscribe({
+    this.masterLogsRequest = this.administrationApi.loadMasterLogs(filters).subscribe({
       next: (rows) => {
         this.masterLogs = rows || [];
         this.loadingMasterLogs = false;

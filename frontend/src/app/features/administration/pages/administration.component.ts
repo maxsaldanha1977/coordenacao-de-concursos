@@ -72,7 +72,6 @@ export class AdministrationComponent {
   }
 
   filterLogs(clear = false) {
-    if (this.app.loadingMasterLogs) return;
     if (clear) this.period.reset();
     if (this.period.valid) this.app.loadMasterLogs(this.period.getRawValue());
   }
