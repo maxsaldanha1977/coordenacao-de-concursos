@@ -4024,3 +4024,23 @@ mat-label .required {
 
 #roster-extra .required { color: var(--color-danger); }
 #roster-extra-pay[aria-invalid="true"] { border-color: var(--color-danger); }
+
+/* Formulários do mapa são exibidos no overlay do Angular Material. */
+.cdk-overlay-pane.map-editor {
+  width: min(660px, 94vw);
+  --mat-dialog-container-shape: 16px;
+}
+.map-editor .mat-mdc-form-field-required-marker { color: var(--color-danger); }
+.map-sheet .mat-mdc-dialog-surface { border-radius: 20px 20px 0 0; }
+@media (max-width: 767px), (min-width: 1024px) {
+  .cdk-overlay-pane.map-editor {
+    height: 100dvh;
+    --mat-dialog-container-shape: 0;
+  }
+}
+@media (max-width: 767px) {
+  .cdk-overlay-pane.map-editor { width: 100vw; }
+}
+@media (min-width: 1024px) {
+  .cdk-overlay-pane.map-editor { margin-left: auto; width: min(620px, 60vw); }
+}

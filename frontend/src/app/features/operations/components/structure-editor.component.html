@@ -1,0 +1,66 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+<mat-dialog-content>
+  @for (row of rows; track row; let i = $index) {
+    <section [formGroup]="row">
+      @if (multiple) {
+        <header>Cadastro {{ i + 1 }}
+          <button mat-button [disabled]="rows.length === 1" (click)="rows.splice(i, 1)">Remover</button>
+        </header>
+      }
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.wide]="data.kind !== 'ambiente'">
+        <mat-label>Nome</mat-label>
+        <input matInput required formControlName="name" class="hierarchy-name" [errorStateMatcher]="matcher">
+      </mat-form-field>
+      @if (data.kind === 'unidade') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Endereço</mat-label><input matInput formControlName="address">
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Observações</mat-label><input matInput formControlName="notes">
+        </mat-form-field>
+      }
+      @if (data.kind === 'ambiente') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Tipo de ambiente</mat-label>
+          <mat-select required formControlName="type" [errorStateMatcher]="matcher" (selectionChange)="updateType(i)">
+            <mat-option value="SALA">Sala</mat-option>
+            <mat-option value="CORREDOR">Corredor</mat-option>
+            <mat-option value="BANHEIRO">Banheiro</mat-option>
+            <mat-option value="PORTARIA">Portaria</mat-option>
+            <mat-option value="SALA_COORDENACAO">Sala de coordenação</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (row.controls.type.value !== 'SALA_COORDENACAO') {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Equipe necessária</mat-label>
+            <input matInput type="number" min="0" step="1" formControlName="requiredStaff" [errorStateMatcher]="matcher">
+          </mat-form-field>
+          @if (row.controls.type.value === 'SALA') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Total inicial de candidatos</mat-label>
+              <input matInput type="number" min="0" step="1" formControlName="studentCapacity" [errorStateMatcher]="matcher">
+            </mat-form-field>
+            <mat-checkbox class="wide" formControlName="hasAdditionalTime">Tempo adicional</mat-checkbox>
+          }
+          <mat-form-field appearance="outline" class="wide" subscriptSizing="dynamic">
+            <mat-label>Alocar membro da equipe (opcional)</mat-label>
+            <mat-select formControlName="participationId">
+              <mat-option value="">Não alocar agora</mat-option>
+              @for (person of data.participants; track person.id) {
+                <mat-option [value]="person.id">{{ person.user?.name || "Membro da equipe" }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      }
+    </section>
+  }
+  @if (multiple) {
+    <button mat-button (click)="rows.push(makeRow())">+ Adicionar outra linha</button>
+  }
+  @if (conflict) { <p role="alert">{{ conflict }}</p> }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancelar</button>
+  <button mat-flat-button [disabled]="invalid" (click)="save()">{{ multiple ? "Salvar tudo" : "Salvar" }}</button>
+</mat-dialog-actions>

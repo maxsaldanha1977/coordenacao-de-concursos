@@ -1,4 +1,4 @@
-import { MatDialog } from "@angular/material/dialog";
+import { MatDialog, MatDialogModule } from "@angular/material/dialog";
 import { VenueChoiceComponent, type VenueChoiceResult } from "./venue-choice.component";
 import { venueChoices } from "../models/venue-clone";
 import { countReportAlert } from "../models/room-counts";
@@ -6,12 +6,13 @@ import { parseRoomCountInput, roomCountError, roomOccupancy } from "../models/ro
 import { firstValueFrom, type Observable } from "rxjs";
 import Swal from "sweetalert2";
 import { OperationsService } from "../services/operations.service";
-import { Component, inject } from "@angular/core";
+import { Component, inject, TemplateRef } from "@angular/core";
 import { WorkspaceViewModel } from "../../../core/layout/workspace.viewmodel";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
+import { MatMenuModule } from "@angular/material/menu";
+import { StructureEditorComponent, type EditorData, type MapKind, type MapRow } from "./structure-editor.component";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatExpansionModule } from "@angular/material/expansion";
@@ -24,7 +25,8 @@ import { MatExpansionModule } from "@angular/material/expansion";
     FormsModule,
     MatButtonModule,
     MatIconModule,
-    MatCardModule,
+    MatMenuModule,
+    MatDialogModule,
     MatTooltipModule,
     MatExpansionModule,
   ],
@@ -47,214 +49,103 @@ export class StructureComponent {
     return this.app.floorSpaces(floor).filter((space: any) => space.type === "SALA");
   }
 
-  private async multiFormPopup(
-    title: string,
-    fields: any[],
-  ): Promise<Record<string, string>[] | null> {
-    const renderField = (field: any, rowIndex: number) => {
-      const label = this.app.escapePopupHtml(field.label);
-      const id = `multi-popup-${rowIndex}-${field.name}`;
-      let control: string;
-      if (field.type === "toggle") {
-        const value = String(field.value ?? "false");
-        control = `<span class="swal-form-label">${label}</span><input id="${id}" type="hidden" data-field-name="${field.name}" value="${this.app.escapePopupHtml(value)}"><div class="multi-form-toggle" role="group" aria-label="${label}"><button type="button" data-toggle-value="false" aria-pressed="${value === "false"}" class="${value === "false" ? "selected" : ""}">Não</button><button type="button" data-toggle-value="true" aria-pressed="${value === "true"}" class="${value === "true" ? "selected" : ""}">Sim</button></div>`;
-      } else if (field.type === "select") {
-        const placeholder = field.placeholder
-          ? `<option value="" ${field.required ? "disabled" : ""} selected>${this.app.escapePopupHtml(field.placeholder)}</option>`
-          : "";
-        const options = (field.options || [])
-          .map(
-            (option: any) =>
-              `<option value="${this.app.escapePopupHtml(option.value)}">${this.app.escapePopupHtml(option.label)}</option>`,
-          )
-          .join("");
-        control = `<label class="swal-form-label" for="${id}">${label}</label><select id="${id}" class="swal2-select" data-field-name="${field.name}" ${field.required ? "required" : ""}>${placeholder}${options}</select>`;
-      } else {
-        control = `<label class="swal-form-label" for="${id}">${label}</label><input id="${id}" class="swal2-input${field.uppercase ? " hierarchy-name" : ""}" type="${field.type || "text"}" data-field-name="${field.name}" ${field.inputmode ? `inputmode="${this.app.escapePopupHtml(field.inputmode)}"` : ""} ${Number.isInteger(field.maxlength) ? `maxlength="${field.maxlength}"` : ""} placeholder="${this.app.escapePopupHtml(field.placeholder || "")}" value="${this.app.escapePopupHtml(field.value ?? "")}" ${field.required ? "required" : ""} ${field.type === "number" ? `min="${field.min ?? 0}" step="${field.step || "any"}"` : ""}>`;
-      }
-      return `<div class="multi-form-field" data-field-wrapper="${field.name}">${control}</div>`;
-    };
-    const renderRow = (rowIndex: number) =>
-      `<section class="multi-form-row"><div class="multi-form-row-heading"><strong>Cadastro ${rowIndex + 1}</strong><button type="button" class="multi-form-remove-row" aria-label="Remover cadastro">Remover</button></div><div class="multi-form-fields">${fields.map((field) => renderField(field, rowIndex)).join("")}</div></section>`;
-    let nextRowIndex = 1;
-    const result = await Swal.fire<Record<string, string>[]>({
-      title,
-      html: `<div class="multi-form-popup"><div class="multi-form-rows">${renderRow(0)}</div><button type="button" class="multi-form-add-row">+ Adicionar outra linha</button></div>`,
-      customClass: {
-        popup: "swal-form-popup multi-form-popup-modal",
-        confirmButton: "save-action",
-        cancelButton: "cancel-action",
-      },
-      focusConfirm: false,
-      showCancelButton: true,
-      confirmButtonText: "Salvar tudo",
-      cancelButtonText: "Cancelar",
-      didOpen: () => {
-        const rowsContainer = document.querySelector<HTMLElement>(
-          ".swal2-popup .multi-form-rows",
-        );
-        const attachVisibilityHandlers = (row: HTMLElement) => {
-          row.querySelectorAll<HTMLElement>(".multi-form-toggle").forEach(
-            (toggle) => {
-              toggle.addEventListener("click", (event) => {
-                const target = event.target;
-                if (!(target instanceof HTMLElement)) return;
-                const button = target.closest<HTMLButtonElement>(
-                  "[data-toggle-value]",
-                );
-                const fieldName = toggle
-                  .closest<HTMLElement>(".multi-form-field")
-                  ?.dataset.fieldWrapper;
-                const input = fieldName
-                  ? row.querySelector<HTMLInputElement>(
-                      `[data-field-name="${fieldName}"]`,
-                    )
-                  : null;
-                if (!button || !input) return;
-                input.value = button.dataset.toggleValue || "false";
-                toggle
-                  .querySelectorAll<HTMLButtonElement>("[data-toggle-value]")
-                  .forEach((option) => {
-                    const selected =
-                      option.dataset.toggleValue === input.value;
-                    option.classList.toggle("selected", selected);
-                    option.setAttribute("aria-pressed", String(selected));
-                  });
-                input.dispatchEvent(new Event("change", { bubbles: true }));
-              });
-            },
-          );
-          for (const field of fields) {
-            const rule = field.visibleWhen || field.hiddenWhen;
-            if (!rule) continue;
-            const source = row.querySelector<HTMLSelectElement | HTMLInputElement>(
-              `[data-field-name="${rule.field}"]`,
-            );
-            const wrapper = row.querySelector<HTMLElement>(
-              `[data-field-wrapper="${field.name}"]`,
-            );
-            const updateVisibility = () => {
-              if (wrapper)
-                wrapper.hidden =
-                  field.hiddenWhen
-                    ? source?.value === rule.value
-                    : source?.value !== rule.value;
-            };
-            source?.addEventListener("change", updateVisibility);
-            updateVisibility();
-          }
-        };
-        rowsContainer
-          ?.querySelectorAll<HTMLElement>(".multi-form-row")
-          .forEach(attachVisibilityHandlers);
-        document
-          .querySelector<HTMLButtonElement>(".multi-form-add-row")
-          ?.addEventListener("click", () => {
-            rowsContainer?.insertAdjacentHTML(
-              "beforeend",
-              renderRow(nextRowIndex++),
-            );
-            const newRow = rowsContainer?.lastElementChild;
-            if (newRow instanceof HTMLElement)
-              attachVisibilityHandlers(newRow);
-          });
-        rowsContainer?.addEventListener("click", (event) => {
-          const target = event.target;
-          if (!(target instanceof HTMLElement)) return;
-          const removeButton = target.closest(".multi-form-remove-row");
-          if (!removeButton || rowsContainer.childElementCount <= 1) return;
-          removeButton.closest(".multi-form-row")?.remove();
-        });
-        document
-          .querySelector<HTMLInputElement>(
-            ".swal2-popup .multi-form-row .swal2-input, .swal2-popup .multi-form-row .swal2-select",
-          )
-          ?.focus();
-      },
-      preConfirm: () => {
-        const rowsContainer = document.querySelector<HTMLElement>(
-          ".swal2-popup .multi-form-rows",
-        );
-        const rowElements = Array.from(
-          rowsContainer?.querySelectorAll<HTMLElement>(".multi-form-row") || [],
-        );
-        if (!rowElements.length) {
-          Swal.showValidationMessage("Adicione ao menos uma linha.");
-          return false;
-        }
-        const validValues: Record<string, string>[] = [];
-        for (const [rowIndex, row] of rowElements.entries()) {
-          const rowValues: Record<string, string> = {};
-          let validRow = true;
-          for (const field of fields) {
-            const element = row.querySelector<
-              HTMLInputElement | HTMLSelectElement
-            >(`[data-field-name="${field.name}"]`);
-            const value = String(element?.value || "").trim();
-            const isHidden =
-              row.querySelector<HTMLElement>(
-                `[data-field-wrapper="${field.name}"]`,
-              )?.hidden || false;
-            if (field.required && !value && !isHidden) {
-              Swal.showValidationMessage(
-                `Preencha o campo ${field.label.toLowerCase()} na linha ${rowIndex + 1}.`,
-              );
-              validRow = false;
-              break;
-            }
-            if (!isHidden && field.type === "number" && value !== "") {
-              const numberValue = Number(value);
-              if (
-                !Number.isFinite(numberValue) ||
-                numberValue < Number(field.min ?? 0) ||
-                (field.integer && !Number.isInteger(numberValue))
-              ) {
-                Swal.showValidationMessage(
-                  `${field.label} deve ser um número válido${field.integer ? " inteiro" : ""} e no mínimo ${field.min ?? 0}.`,
-                );
-                validRow = false;
-                break;
-              }
-            }
-            rowValues[field.name] = value;
-          }
-          if (!validRow) return false;
-          validValues.push(rowValues);
-        }
-        for (const field of fields.filter((item) => item.unique)) {
-          const existing = new Set(
-            (field.existingValues || []).map((value: any) =>
-              String(value ?? "")
-                .trim()
-                .toLocaleLowerCase(),
-            ),
-          );
-          const seen = new Set<string>();
-          for (let index = 0; index < validValues.length; index++) {
-            const value = String(validValues[index][field.name] || "")
-              .trim()
-              .toLocaleLowerCase();
-            if (!value) continue;
-            if (existing.has(value) || seen.has(value)) {
-              Swal.showValidationMessage(
-                `${field.label} não pode se repetir nem já estar cadastrado (linha ${index + 1}).`,
-              );
-              return false;
-            }
-            seen.add(value);
-          }
-        }
-        return validValues;
-      },
+  private selection: Partial<Record<MapKind, string>> = {};
+  expandedSpace = "";
+
+  get levels() {
+    const venues = this.app.selected?.venues || [];
+    const venue = this.current("unidade", venues);
+    const buildings = this.app.sortedBuildings(venue);
+    const building = this.current("prédio", buildings);
+    const floors = this.app.sortedFloors(building);
+    const floor = this.current("andar", floors);
+    return [
+      { kind: "unidade", label: "Unidade", icon: "domain", items: venues, item: venue,
+        child: "Prédio", add: () => this.addBuilding(venue), remove: () => this.deleteVenue(venue),
+        parent: null, summary: venue?.address },
+      { kind: "prédio", label: "Prédio", icon: "apartment", items: buildings, item: building,
+        child: "Andar", add: () => this.addFloor(building), remove: () => this.deleteBuilding(venue, building),
+        parent: venue, summary: building && this.buildingAllocationSummary(building) },
+      { kind: "andar", label: "Andar", icon: "layers", items: floors, item: floor,
+        child: "Ambiente", add: () => this.addSpace(floor), remove: () => this.deleteFloor(building, floor),
+        parent: building, summary: floor && this.floorAllocationSummary(floor) },
+    ] as const;
+  }
+
+  private current(kind: MapKind, items: any[]) {
+    return items.find(item => item.id === this.selection[kind]) ?? items[0];
+  }
+
+  select(kind: MapKind, id: string) {
+    this.selection[kind] = id;
+    if (kind === "unidade") delete this.selection["prédio"];
+    if (kind !== "andar") delete this.selection.andar;
+    this.expandedSpace = "";
+  }
+
+  showActions(template: TemplateRef<unknown>, name: string) {
+    this.dialog.open(template, {
+      ariaLabel: "Ações de " + name, width: "100vw", maxWidth: "100vw",
+      position: { bottom: "0" }, panelClass: "map-sheet",
     });
-    return result.isConfirmed ? result.value || null : null;
+  }
+
+  private async editor(kind: MapKind, title: string, items: any[], item?: any) {
+    const eventId = this.app.selected.id;
+    for (const level of this.levels) {
+      if (level.item) this.selection[level.kind] = level.item.id;
+    }
+    const rows = await firstValueFrom(this.dialog.open<StructureEditorComponent, EditorData, MapRow[]>(
+      StructureEditorComponent, {
+        panelClass: "map-editor", maxWidth: "100vw", maxHeight: "100dvh",
+        data: { kind, title, item, participants: this.unassignedParticipants(),
+          names: items.filter(other => other.id !== item?.id).map(other => other.name) },
+      },
+    ).afterClosed());
+    return this.app.selected?.id === eventId ? rows : undefined;
+  }
+
+  private spacePayload(row: MapRow) {
+    const coordination = row.type === "SALA_COORDENACAO";
+    return {
+      name: row.name, type: row.type,
+      requiredStaff: coordination ? 0 : row.requiredStaff,
+      studentCapacity: row.type === "SALA" ? row.studentCapacity : 0,
+      hasAdditionalTime: row.type === "SALA" && row.hasAdditionalTime,
+      participationId: coordination ? undefined : row.participationId || undefined,
+    };
+  }
+
+  async edit(kind: MapKind, item: any, parent: any, siblings: any[]) {
+    const event = this.app.selected;
+    const rows = await this.editor(kind, "Editar " + kind, siblings, item);
+    if (!rows) return;
+    const [row] = rows;
+    const api = this.operationsApi;
+    const request = {
+      unidade: () => api.saveVenue(event.id, item.id, {
+        name: row.name, address: row.address || undefined, notes: row.notes || undefined,
+      }),
+      prédio: () => api.saveBuilding(event.id, parent.id, item.id, { name: row.name }),
+      andar: () => api.saveFloor(event.id, parent.id, item.id, { name: row.name, code: item.code }),
+      ambiente: () => api.saveSpace(event.id, parent.id, item.id, this.spacePayload(row)),
+    };
+    request[kind]().subscribe({
+      next: result => {
+        if (this.app.selected?.id !== event.id) return;
+        Object.assign(item, result);
+        this.app.refreshSelectedEvent();
+        this.app.successAlert("Alterações salvas", row.name);
+      },
+      error: error => this.app.showError(error, "Não foi possível salvar as alterações."),
+    });
   }
 
   private async createRowsSequentially<T>(
-    rows: Record<string, string>[],
+    rows: MapRow[],
     entityName: string,
-    request: (values: Record<string, string>) => Observable<T>,
-    onCreated: (created: T, values: Record<string, string>) => void,
+    request: (values: MapRow) => Observable<T>,
+    onCreated: (created: T, values: MapRow) => void,
   ): Promise<T[] | null> {
     const created: T[] = [];
     for (const values of rows) {
@@ -336,7 +227,7 @@ export class StructureComponent {
     const { id: eventId, name: eventName } = this.app.selected;
     const choice = await firstValueFrom(this.dialog.open<VenueChoiceComponent, unknown, VenueChoiceResult>(
       VenueChoiceComponent, {
-        width: "660px", maxWidth: "95vw",
+        panelClass: "map-editor", maxWidth: "100vw", maxHeight: "100dvh",
         data: { eventId, eventName, choices: venueChoices(this.app.events, eventId, this.app.user.id) },
       },
     ).afterClosed());
@@ -346,12 +237,9 @@ export class StructureComponent {
       this.app.successAlert("Unidade clonada", `${choice.name} foi adicionada ao mapa de ${eventName}.`);
       return;
     }
-    const values = await this.app.formPopup("Cadastrar unidade", [
-      { name: "name", label: "Nome da unidade", required: true, uppercase: true },
-      { name: "address", label: "Endereço" },
-      { name: "notes", label: "Observações" },
-    ]);
-    if (!values || this.app.selected?.id !== eventId) return;
+    const rows = await this.editor("unidade", "Cadastrar unidade", this.app.selected.venues || []);
+    if (!rows) return;
+    const [values] = rows;
     this.operationsApi.addVenue(eventId, {
           name: values.name,
           address: values.address || undefined,
@@ -375,47 +263,13 @@ export class StructureComponent {
       });
   }
 
-  editVenue(venue: any) {
-    this.app.editingVenueId = venue.id;
-    this.app.editingVenueName = venue.name;
-    this.app.editingVenueAddress = venue.address || "";
-    this.app.editingVenueNotes = venue.notes || "";
-  }
-
-  cancelEditVenue() {
-    this.app.editingVenueId = null;
-    this.app.editingVenueName = "";
-    this.app.editingVenueAddress = "";
-    this.app.editingVenueNotes = "";
-  }
-
-  saveVenue(venue: any) {
-    this.operationsApi.saveVenue(this.app.selected.id, venue.id, {
-          name: this.app.editingVenueName.trim(),
-          address: this.app.editingVenueAddress.trim() || undefined,
-          notes: this.app.editingVenueNotes.trim() || undefined,
-        })
-      .subscribe({
-        next: (r) => {
-          Object.assign(venue, r);
-          this.cancelEditVenue();
-          this.app.refreshSelectedEvent();
-          this.app.successAlert(
-            "Unidade / prédio atualizada",
-            `${r.name} foi salva.`,
-          );
-        },
-        error: (e) => this.app.showError(e, "Não foi possível atualizar o local."),
-      });
-  }
-
   async deleteVenue(venue: any) {
     const confirmation = await Swal.fire({
       icon: "warning",
-      title: "Excluir unidade / prédio?",
-      text: `${venue.name}, seus andares, setores e ambientes serão removidos. Alocações desses espaços também serão apagadas.`,
+      title: "Excluir unidade?",
+      text: `${venue.name}, seus prédios, andares, setores e ambientes serão removidos. Alocações desses espaços também serão apagadas.`,
       showCancelButton: true,
-      confirmButtonText: "Excluir unidade / prédio",
+      confirmButtonText: "Excluir unidade",
       cancelButtonText: "Cancelar",
       customClass: { confirmButton: "confirm-danger" },
     });
@@ -428,7 +282,7 @@ export class StructureComponent {
           );
           this.app.refreshSelectedEvent();
           this.app.successAlert(
-            "Unidade / prédio excluída",
+            "Unidade excluída",
             `${venue.name} foi removida.`,
           );
         },
@@ -438,17 +292,7 @@ export class StructureComponent {
 
   async addBuilding(venue: any) {
     const eventId = this.app.selected.id;
-    const values = await this.multiFormPopup(`Adicionar prédios em ${venue.name}`, [
-      {
-        name: "name",
-        label: "Nome do prédio",
-        placeholder: "Ex.: Prédio A",
-        required: true,
-        uppercase: true,
-        unique: true,
-        existingValues: (venue.buildings || []).map((building: any) => building.name),
-      },
-    ]);
+    const values = await this.editor("prédio", `Adicionar prédios em ${venue.name}`, venue.buildings || []);
     if (!values) return;
     const created = await this.createRowsSequentially(
       values,
@@ -467,29 +311,6 @@ export class StructureComponent {
       "Prédios cadastrados",
       `${created.length} ${created.length === 1 ? "prédio foi adicionado" : "prédios foram adicionados"} a ${venue.name}.`,
     );
-  }
-
-  editBuilding(building: any) {
-    this.app.editingBuildingId = building.id;
-    this.app.editingBuildingName = building.name;
-  }
-
-  cancelEditBuilding() {
-    this.app.editingBuildingId = null;
-    this.app.editingBuildingName = "";
-  }
-
-  saveBuilding(venue: any, building: any) {
-    this.operationsApi.saveBuilding(this.app.selected.id, venue.id, building.id, { name: this.app.editingBuildingName.trim() })
-      .subscribe({
-        next: (r) => {
-          Object.assign(building, r);
-          this.cancelEditBuilding();
-          this.app.refreshSelectedEvent();
-          this.app.successAlert("Prédio atualizado", `${r.name} foi salvo.`);
-        },
-        error: (e) => this.app.showError(e, "Não foi possível atualizar o prédio."),
-      });
   }
 
   async deleteBuilding(venue: any, building: any) {
@@ -521,20 +342,7 @@ export class StructureComponent {
 
   async addFloor(building: any) {
     const eventId = this.app.selected.id;
-    const values = await this.multiFormPopup(
-      `Adicionar andares / pavimentos em ${building.name}`,
-      [
-        {
-          name: "name",
-          label: "Nome do andar / pavimento",
-          placeholder: "Ex.: 1º andar",
-          required: true,
-          uppercase: true,
-          unique: true,
-          existingValues: (building.floors || []).map((floor: any) => floor.name),
-        },
-      ],
-    );
+    const values = await this.editor("andar", `Adicionar andares em ${building.name}`, building.floors || []);
     if (!values) return;
     const created = await this.createRowsSequentially(
       values,
@@ -553,32 +361,6 @@ export class StructureComponent {
       "Andares / pavimentos cadastrados",
       `${created.length} ${created.length === 1 ? "andar foi adicionado" : "andares foram adicionados"} a ${building.name}.`,
     );
-  }
-
-  editFloor(floor: any) {
-    this.app.editingFloorId = floor.id;
-    this.app.editingFloorName = floor.name;
-  }
-
-  cancelEditFloor() {
-    this.app.editingFloorId = null;
-    this.app.editingFloorName = "";
-  }
-
-  saveFloor(building: any, floor: any) {
-    this.operationsApi.saveFloor(this.app.selected.id, building.id, floor.id, {
-          name: this.app.editingFloorName.trim(),
-          code: floor.code,
-        })
-      .subscribe({
-        next: (r) => {
-          Object.assign(floor, r);
-          this.cancelEditFloor();
-          this.app.refreshSelectedEvent();
-          this.app.successAlert("Andar atualizado", `${r.name} foi salvo.`);
-        },
-        error: (e) => this.app.showError(e, "Não foi possível atualizar o andar."),
-      });
   }
 
   async deleteFloor(building: any, floor: any) {
@@ -610,91 +392,13 @@ export class StructureComponent {
 
   async addSpace(floor: any) {
     const eventId = this.app.selected.id;
-    const values = await this.multiFormPopup(`Adicionar ambientes em ${floor.name}`, [
-      {
-        name: "name",
-        label: "Nome do ambiente",
-        placeholder: "Ex.: Sala 101",
-        required: true,
-        uppercase: true,
-        unique: true,
-        existingValues: this.app.floorSpaces(floor).map((space: any) => space.name),
-      },
-      {
-        name: "type",
-        label: "Tipo de ambiente",
-        type: "select",
-        required: true,
-        options: [
-          { value: "SALA", label: "Sala" },
-          { value: "CORREDOR", label: "Corredor" },
-          { value: "BANHEIRO", label: "Banheiro" },
-          { value: "PORTARIA", label: "Portaria" },
-          { value: "SALA_COORDENACAO", label: "Sala de coordenação" },
-        ],
-      },
-      {
-        name: "studentCapacity",
-        label: "Total inicial de candidatos",
-        type: "number",
-        min: 0,
-        step: 1,
-        value: 0,
-        integer: true,
-        visibleWhen: { field: "type", value: "SALA" },
-      },
-      {
-        name: "hasAdditionalTime",
-        label: "Tempo adicional",
-        type: "toggle",
-        value: "false",
-        visibleWhen: { field: "type", value: "SALA" },
-      },
-      {
-        name: "requiredStaff",
-        label: "Equipe necessária",
-        type: "number",
-        min: 0,
-        step: 1,
-        integer: true,
-        hiddenWhen: { field: "type", value: "SALA_COORDENACAO" },
-      },
-      {
-        name: "participationId",
-        label: "Membro da equipe para alocar agora (opcional)",
-        type: "select",
-        placeholder: "Não alocar agora",
-        options: (this.app.selected.participations || [])
-          .filter((p: any) => p.attendance !== "FALTOU" && !(p.assignments || []).length && !this.app.isAssistant(p))
-          .map((p: any) => ({
-            value: p.id,
-            label: p.user?.name || "Membro da equipe",
-          })),
-        unique: true,
-        hiddenWhen: { field: "type", value: "SALA_COORDENACAO" },
-      },
-    ]);
+    const values = await this.editor("ambiente", `Adicionar ambientes em ${floor.name}`, this.app.floorSpaces(floor));
     if (!values) return;
     const created = await this.createRowsSequentially(
       values,
       "ambientes",
       (row) =>
-        this.operationsApi.addSpace(eventId, floor.id, {
-            name: row.name,
-            type: row.type,
-            requiredStaff:
-              row.type === "SALA_COORDENACAO" || row.requiredStaff === ""
-                ? 0
-                : Number(row.requiredStaff),
-            studentCapacity:
-              row.type === "SALA" ? Number(row.studentCapacity || 0) : 0,
-            hasAdditionalTime:
-              row.type === "SALA" && row.hasAdditionalTime === "true",
-            participationId:
-              row.type === "SALA_COORDENACAO"
-                ? undefined
-                : row.participationId || undefined,
-          }),
+        this.operationsApi.addSpace(eventId, floor.id, this.spacePayload(row)),
       (space, row) => {
         floor.spaces = [...(floor.spaces || []), space];
         if (
@@ -864,57 +568,6 @@ export class StructureComponent {
             error,
             "Não foi possível registrar os quantitativos das salas.",
           ),
-      });
-  }
-
-  editSpace(space: any) {
-    this.app.editingSpaceId = space.id;
-    this.app.editingSpaceName = space.name;
-    this.app.editingSpaceType = space.type;
-    this.app.editingSpaceStaff = space.requiredStaff;
-    this.app.editingSpaceCapacity = space.studentCapacity || 0;
-    this.app.editingSpaceHasAdditionalTime = space.hasAdditionalTime === true;
-    this.app.editingSpaceParticipantId = "";
-  }
-
-  cancelEditSpace() {
-    this.app.editingSpaceId = null;
-    this.app.editingSpaceName = "";
-    this.app.editingSpaceStaff = 0;
-    this.app.editingSpaceCapacity = 0;
-    this.app.editingSpaceHasAdditionalTime = false;
-    this.app.editingSpaceParticipantId = "";
-  }
-
-  saveSpace(floor: any, space: any) {
-    const isCoordinatorSpace =
-      this.app.editingSpaceType === "SALA_COORDENACAO";
-    const payload = {
-      name: this.app.editingSpaceName.trim(),
-      type: this.app.editingSpaceType,
-      requiredStaff: isCoordinatorSpace ? 0 : Number(this.app.editingSpaceStaff),
-      studentCapacity: Number(this.app.editingSpaceCapacity),
-      hasAdditionalTime:
-        this.app.editingSpaceType === "SALA" &&
-        this.app.editingSpaceHasAdditionalTime,
-      participationId: isCoordinatorSpace
-        ? undefined
-        : this.app.editingSpaceParticipantId || undefined,
-    };
-    this.operationsApi.saveSpace(this.app.selected.id, floor.id, space.id, payload)
-      .subscribe({
-        next: (r) => {
-          Object.assign(space, r);
-          this.cancelEditSpace();
-          this.app.refreshSelectedEvent();
-          this.app.successAlert(
-            "Espaço atualizado",
-            isCoordinatorSpace
-              ? `${r.name} foi salvo sem equipe necessária ou participante alocado.`
-              : `${r.name} foi salvo.`,
-          );
-        },
-        error: (e) => this.app.showError(e, "Não foi possível atualizar o espaço."),
       });
   }
 
