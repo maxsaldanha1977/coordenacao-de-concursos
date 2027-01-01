@@ -57,33 +57,51 @@
       <div class="workspace">
         @if (floor) {
           @let spaces = mapFloorSpaces(floor);
+          @let rooms = floorRoomSpaces(floor);
           <header>
-            <h3>Ambientes</h3>
+            <h3>Ambientes <small>({{ spaces.length }})</small></h3>
             <button mat-stroked-button class="new-room" (click)="addSpace(floor)">+ Ambiente</button>
-            @if (floorRoomSpaces(floor).length) {
+            @if (rooms.length) {
               <button mat-flat-button class="counts" (click)="registerFloorRoomStudentCounts(floor)">Registrar quantitativos</button>
             }
           </header>
+          @if (rooms.length) {
+            @let registered = registeredRooms(rooms);
+            <div class="progress" role="status">
+              <span>Salas com quantitativos registrados</span>
+              <b>{{ registered }} de {{ rooms.length }}</b>
+              <progress aria-label="Salas com quantitativos registrados" [value]="registered" [max]="rooms.length"></progress>
+            </div>
+          }
           <div class="rooms">
-            <div *ngIf="spaces.length" class="columns"><span>Ambiente</span><span>Equipe</span><span>Presentes</span><span>Ações</span></div>
             @for (space of spaces; track space.id) {
               @let assigned = spaceAssignedCount(space);
               @let expanded = expandedSpace === space.id;
               <article [class.open]="expanded">
                 <button class="summary" [attr.aria-expanded]="expanded" (click)="expandedSpace = expanded ? '' : space.id">
-                  <strong><mat-icon>{{ expanded ? 'expand_less' : 'meeting_room' }}</mat-icon>
+                  <strong><mat-icon>{{ space.type === 'SALA' ? 'meeting_room' : 'place' }}</mat-icon>
                     <span>{{ space.name }}<small>{{ app.spaceTypeLabel(space.type) }}</small></span>
                   </strong>
                   <span class="staff" [class.warning]="assigned > 0 && assigned < space.requiredStaff"
                     [class.missing]="!assigned && space.requiredStaff > 0">
-                    <mat-icon>groups</mat-icon>{{ assigned }}/{{ space.requiredStaff }} alocados
+                    <mat-icon>groups</mat-icon>
+                    @if (space.requiredStaff > 0) {
+                      {{ assigned }} de {{ space.requiredStaff }} alocados
+                    } @else {
+                      {{ assigned }} alocados · Sem mínimo
+                    }
                   </span>
-                  <span class="present" [class.registered]="space.countsRegisteredAt">
-                    @if (space.type === 'SALA') {
+                  @if (space.type === 'SALA') {
+                    <span class="present" [class.registered]="space.countsRegisteredAt">
                       @if (space.countsRegisteredAt) {
-                        <mat-icon matTooltip="Quantitativos registrados">fact_check</mat-icon>{{ space.studentsPresent ?? 0 }} presentes
-                      } @else { Sem registro }
-                    } @else { — }
+                        <mat-icon>fact_check</mat-icon>{{ space.studentsPresent ?? 0 }} presentes · {{ space.studentsAbsent ?? 0 }} ausentes
+                      } @else {
+                        <mat-icon>schedule</mat-icon>Quantitativo pendente
+                      }
+                    </span>
+                  }
+                  <span class="toggle">{{ expanded ? 'Ocultar detalhes' : 'Ver detalhes' }}
+                    <mat-icon>{{ expanded ? 'expand_less' : 'expand_more' }}</mat-icon>
                   </span>
                 </button>
                 <div class="tools">

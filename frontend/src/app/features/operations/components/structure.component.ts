@@ -45,6 +45,10 @@ export class StructureComponent {
     );
   }
 
+  registeredRooms(rooms: { countsRegisteredAt?: string | null }[]) {
+    return rooms.filter(room => room.countsRegisteredAt).length;
+  }
+
   floorRoomSpaces(floor: any) {
     return this.app.floorSpaces(floor).filter((space: any) => space.type === "SALA");
   }
