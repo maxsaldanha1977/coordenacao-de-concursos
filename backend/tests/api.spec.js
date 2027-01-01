@@ -428,3 +428,25 @@ test("o financeiro administrativo recusa consultas anônimas e de coordenadores"
   const token = app.get(JwtService).sign({ sub: "coord-1", role: "COORDENADOR" });
   expect((await fetch(url, { headers: { Authorization: "Bearer " + token } })).status).toBe(403);
 });
+
+test("a consulta HTTP de logs combina PUT e período antes de limitar os resultados", async () => {
+  db.user.findUnique.mockResolvedValueOnce({ active: true, role: "MASTER" });
+  const logs = jest.spyOn(db.auditLog, "findMany").mockResolvedValue([]);
+  try {
+    const token = app.get(JwtService).sign({ sub: "master-1", role: "MASTER" });
+    const response = await fetch(origin + "/api/v1/master/logs?start=2026-12-01&end=2026-12-31&method=PUT&actorId=", {
+      headers: { Authorization: "Bearer " + token },
+    });
+    expect(response.status).toBe(200);
+    expect(logs).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        targetType: "HTTP_REQUEST",
+        action: { startsWith: "PUT " },
+        createdAt: { gte: new Date("2026-12-01"), lt: new Date("2027-01-01") },
+      },
+      take: 500,
+    }));
+  } finally {
+    logs.mockRestore();
+  }
+});

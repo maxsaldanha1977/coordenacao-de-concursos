@@ -80,11 +80,11 @@
     <p>A tabela mostra até 500 registros filtrados. Para exportar todos os resultados em PDF, informe as duas datas em UTC.</p>
     <mat-form-field appearance="outline" hideRequiredMarker>
       <mat-label>Data inicial <em *ngIf="period.controls.start.value || period.controls.end.value">*</em></mat-label>
-      <input matInput type="date" [attr.aria-required]="!!(period.controls.start.value || period.controls.end.value)" formControlName="start" [errorStateMatcher]="dateErrors">
+      <input matInput type="date" (change)="filterLogs()" [attr.aria-required]="!!(period.controls.start.value || period.controls.end.value)" formControlName="start" [errorStateMatcher]="dateErrors">
     </mat-form-field>
     <mat-form-field appearance="outline" hideRequiredMarker>
       <mat-label>Data final <em *ngIf="period.controls.start.value || period.controls.end.value">*</em></mat-label>
-      <input matInput type="date" [attr.aria-required]="!!(period.controls.start.value || period.controls.end.value)" formControlName="end" [errorStateMatcher]="dateErrors">
+      <input matInput type="date" (change)="filterLogs()" [attr.aria-required]="!!(period.controls.start.value || period.controls.end.value)" formControlName="end" [errorStateMatcher]="dateErrors">
       @if (period.hasError("reversed")) {
         <mat-error>A data final deve ser igual ou posterior à inicial.</mat-error>
       }
@@ -126,13 +126,13 @@
   <p *ngIf="app.loadingMasterLogs" class="loading-status" role="status">
     <mat-spinner diameter="20" aria-hidden="true" /> Carregando logs…
   </p>
-  <p *ngIf="!app.loadingMasterLogs && !app.masterLogsLoadError && !app.masterLogs.length" class="empty">Nenhum registro encontrado.</p>
-  <div *ngIf="!app.loadingMasterLogs && !app.masterLogsLoadError && app.masterLogs.length" class="detail master-logs">
+  <p *ngIf="period.valid && !app.loadingMasterLogs && !app.masterLogsLoadError && !filteredLogs().length" class="empty">Nenhum registro encontrado.</p>
+  <div *ngIf="period.valid && !app.loadingMasterLogs && !app.masterLogsLoadError && filteredLogs().length" class="detail master-logs">
     <table aria-label="Logs do sistema">
-      <thead><tr><th scope="col">Data</th><th scope="col">Usuário</th><th scope="col">Ação</th><th scope="col">Detalhes</th></tr></thead>
+      <thead><tr><th scope="col">Data (UTC)</th><th scope="col">Usuário</th><th scope="col">Ação</th><th scope="col">Detalhes</th></tr></thead>
       <tbody>
-        <tr *ngFor="let log of app.masterLogs">
-          <td>{{ log.createdAt | date:"dd/MM/yyyy 'às' HH'h'mm:ss" }}</td>
+        <tr *ngFor="let log of filteredLogs()">
+          <td>{{ log.createdAt | date:"dd/MM/yyyy 'às' HH'h'mm:ss":"UTC" }}</td>
           <td>{{ log.actorName }}</td>
           <td>{{ log.action }}</td>
           <td>{{ log.detailText ?? (log.details | json) }}</td>

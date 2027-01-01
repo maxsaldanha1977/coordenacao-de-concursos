@@ -1,9 +1,10 @@
+import type { AuditLog, LogFilters } from "../../features/administration/models/audit-log";
 import { FormControl, Validators } from "@angular/forms";
 import { suggestedPixKey, withPixAutofill } from "../../shared/pix-autofill";
 import { createCredentialsForm, createProfileForm } from "../../features/profile/models/profile-form";
 import { bindPopupMask, formatValue, rawValue } from "../../shared/input-mask";
 import { attachPopupPhone } from "../../shared/popup-phone";
-import { Directive, inject } from "@angular/core";
+import { Directive, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { catchError, EMPTY, finalize, firstValueFrom, from, Subscription, switchMap, tap } from "rxjs";
 import Swal from "sweetalert2";
@@ -85,7 +86,7 @@ export abstract class WorkspaceViewModel {
   loadingMasterCoordinators = false;
   masterCoordinatorsLoadError = false;
   private masterLogsRequest?: Subscription;
-  masterLogs: any[] = [];
+  readonly masterLogs = signal<AuditLog[]>([]);
   loadingMasterLogs = false;
   masterLogsLoadError = false;
   masterFees: Record<string, number | null> = {};
@@ -1210,17 +1211,17 @@ export abstract class WorkspaceViewModel {
       },
     });
   }
-  loadMasterLogs(filters?: import("../../features/administration/services/administration.service").LogFilters) {
+  loadMasterLogs(filters?: LogFilters) {
     this.masterLogsRequest?.unsubscribe();
     this.loadingMasterLogs = true;
     this.masterLogsLoadError = false;
     this.masterLogsRequest = this.administrationApi.loadMasterLogs(filters).subscribe({
       next: (rows) => {
-        this.masterLogs = rows || [];
+        this.masterLogs.set(rows || []);
         this.loadingMasterLogs = false;
       },
       error: (e) => {
-        this.masterLogs = [];
+        this.masterLogs.set([]);
         this.loadingMasterLogs = false;
         this.masterLogsLoadError = true;
         this.showError(e, "Não foi possível carregar os logs do sistema.");

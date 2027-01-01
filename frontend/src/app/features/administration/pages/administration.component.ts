@@ -1,3 +1,5 @@
+import { toSignal } from "@angular/core/rxjs-interop";
+import { visibleLogs } from "../models/audit-log";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { ErrorStateMatcher } from "@angular/material/core";
 import { MatSelectModule } from "@angular/material/select";
@@ -9,7 +11,7 @@ import { InputMaskDirective } from "../../../shared/input-mask.directive";
 import { firstValueFrom } from "rxjs";
 import Swal from "sweetalert2";
 import { AdministrationService } from "../services/administration.service";
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { WorkspaceViewModel } from "../../../core/layout/workspace.viewmodel";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -62,6 +64,12 @@ export class AdministrationComponent {
     if (!!start !== !!end) return { incomplete: true };
     return start > end ? { reversed: true } : null;
   } });
+
+  private readonly filters = toSignal(this.period.valueChanges, { initialValue: this.period.value });
+  readonly filteredLogs = computed(() => {
+    const { start = "", end = "", method = "", actorId = "" } = this.filters();
+    return visibleLogs(this.app.masterLogs(), { start, end, method, actorId });
+  });
 
   loadUsers() {
     if (this.users()) return;

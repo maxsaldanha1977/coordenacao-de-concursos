@@ -1,11 +1,10 @@
+import type { AuditLog, LogFilters } from "../models/audit-log";
 import type { ExpenseInput, Finance } from "../models/finance";
 import type { CoordinatorRegistration } from "../models/coordinator-registration";
 import { Injectable, inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { environment } from "../../../../environments/environment";
 import { authenticated } from "../../../core/interceptors/auth.interceptor";
-
-export type LogFilters = { start: string; end: string; method: string; actorId: string };
 
 @Injectable({ providedIn: "root" })
 export class AdministrationService {
@@ -43,7 +42,7 @@ export class AdministrationService {
   }
 
   loadMasterLogs(params?: LogFilters) {
-    return this.http.get<any[]>(`${environment.apiUrl}/master/logs`, { ...authenticated(), params });
+    return this.http.get<AuditLog[]>(`${environment.apiUrl}/master/logs`, { ...authenticated(), params });
   }
 
   pendingCoordinators() {
