@@ -35,7 +35,10 @@ select {
 .tools { display: none; }
 .new-venue, .tools button, button.new-room, .sheet button { color: var(--color-action); }
 button.remove, button.remove mat-icon { color: var(--color-danger); }
-button.counts { background: var(--color-action); color: var(--color-on-action); }
+#crud-structure button.counts {
+  background-color: var(--color-action) !important;
+  color: var(--color-on-action);
+}
 .sheet { display: grid; padding: 0 20px max(24px,env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
 .sheet small { margin-bottom: 12px; }
 .sheet button { justify-content: start; min-height: 54px; border-radius: 0; border-top: 1px solid var(--color-divider); }
