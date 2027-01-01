@@ -1,6 +1,11 @@
 {
   "extends": "./tsconfig.json",
+  "watchOptions": {
+    "watchFile": "dynamicPriorityPolling",
+    "watchDirectory": "dynamicPriorityPolling"
+  },
   "compilerOptions": {
+    "incremental": false,
     "outDir": "./dist-dev"
   }
 }
