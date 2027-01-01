@@ -1,7 +1,7 @@
 import type { AuthenticatedRequest } from "../models/session.model";
 import { AuthGuard } from "../middlewares/auth.guard";
 import { ExpenseDto } from "../models/finance.dto";
-import { Controller, Query, UseGuards, Req, Body, Param } from "@nestjs/common";
+import { Controller, Header, StreamableFile, Query, UseGuards, Req, Body, Param } from "@nestjs/common";
 import { CreateCoordinatorDto, UpdateCoordinatorDto } from "../models/master.dto";
 import { MasterCredentialUpdateDto } from "../models/auth.dto";
 import { MasterService } from "../services/master.service";
@@ -92,6 +92,20 @@ export class MasterController {
 
   @masterRoutes.deleteExpense deleteExpense(@Req() r: AuthenticatedRequest, @Param("id") id: string) {
     return this.service.expenseAction(r.user, id, "DELETE");
+  }
+
+  @masterRoutes.logsPdf
+  @Header("Cache-Control", "no-store")
+  async logsPdf(
+    @Req() r: AuthenticatedRequest,
+    @Query("start") start: string,
+    @Query("end") end: string,
+  ) {
+    const pdf = await this.service.logsPdf(r.user, start, end);
+    return new StreamableFile(pdf, {
+      type: "application/pdf",
+      disposition: 'attachment; filename="logs.pdf"',
+    });
   }
 
   @masterRoutes.logs async logs(@Req() r: AuthenticatedRequest) {

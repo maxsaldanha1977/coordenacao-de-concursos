@@ -337,6 +337,14 @@ export function deleteUserForDeleteCoordinator(db: Prisma.TransactionClient, id:
   return db.user.delete({ where: { id } });
 }
 
+export function logsForPeriod(db: Prisma.TransactionClient, from: Date, until: Date) {
+  return db.auditLog.findMany({
+    where: { createdAt: { gte: from, lt: until } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { createdAt: true, actorId: true, action: true, details: true },
+  });
+}
+
 export function listAuditLogForLogs(db: Prisma.TransactionClient) {
   return db.auditLog.findMany({
     orderBy: { createdAt: "desc" },

@@ -18,4 +18,5 @@ export const masterRoutes = {
   reopenExpense: Delete("expenses/:id/paid"),
   deleteExpense: Delete("expenses/:id"),
   logs: Get("logs"),
+  logsPdf: Get("logs/pdf"),
 } as const;

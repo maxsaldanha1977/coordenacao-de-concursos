@@ -1,3 +1,7 @@
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+import { ErrorStateMatcher } from "@angular/material/core";
+import { MatInputModule } from "@angular/material/input";
+import { downloadPdf } from "../../../shared/download-pdf";
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
 import { CoordinatorApprovalsComponent } from "../components/coordinator-approvals.component";
 import { InputMaskDirective } from "../../../shared/input-mask.directive";
@@ -25,6 +29,8 @@ import { WhatsappIconComponent } from "../../../shared/components/whatsapp-icon.
     CoordinatorApprovalsComponent,
     CommonModule,
     FormsModule,
+    ReactiveFormsModule,
+    MatInputModule,
     MatButtonModule,
     MatIconModule,
     MatCardModule,
@@ -40,6 +46,30 @@ import { WhatsappIconComponent } from "../../../shared/components/whatsapp-icon.
 export class AdministrationComponent {
   readonly app = inject(WorkspaceViewModel);
   private readonly administrationApi = inject(AdministrationService);
+
+  readonly exporting = signal(false);
+  private readonly today = new Date().toISOString().slice(0, 10);
+  readonly period = new FormGroup({
+    start: new FormControl(this.today, { nonNullable: true, validators: Validators.required }),
+    end: new FormControl(this.today, { nonNullable: true, validators: Validators.required }),
+  }, { validators: group => group.value.start > group.value.end ? { reversed: true } : null });
+  readonly dateErrors: ErrorStateMatcher = {
+    isErrorState: control => !!control?.invalid || this.period.hasError("reversed"),
+  };
+
+  async exportLogs() {
+    if (!this.period.valid || this.exporting()) return;
+    const { start, end } = this.period.getRawValue();
+    this.exporting.set(true);
+    try {
+      const pdf = await firstValueFrom(this.administrationApi.exportLogs(start, end));
+      downloadPdf(pdf, "logs-" + start + "-a-" + end + ".pdf");
+    } catch (error) {
+      this.app.showError(error, "Não foi possível exportar os logs.");
+    } finally {
+      this.exporting.set(false);
+    }
+  }
 
   get sortedMasterCoordinators() {
     return [...this.app.masterCoordinators].sort((first, second) =>

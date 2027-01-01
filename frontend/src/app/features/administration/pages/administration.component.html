@@ -76,6 +76,24 @@
 </section>
 
 <section *ngIf="app.activeSection === 'master-logs' && app.user?.role === 'MASTER'" aria-label="Auditoria do sistema">
+  <form class="log-export" [formGroup]="period" (ngSubmit)="exportLogs()">
+    <p>O PDF inclui todos os registros do período em UTC. A tabela mostra os 500 mais recentes.</p>
+    <mat-form-field appearance="outline" hideRequiredMarker>
+      <mat-label>Data inicial <em>*</em></mat-label>
+      <input matInput type="date" required formControlName="start" [errorStateMatcher]="dateErrors">
+    </mat-form-field>
+    <mat-form-field appearance="outline" hideRequiredMarker>
+      <mat-label>Data final <em>*</em></mat-label>
+      <input matInput type="date" required formControlName="end" [errorStateMatcher]="dateErrors">
+      @if (period.hasError("reversed")) {
+        <mat-error>A data final deve ser igual ou posterior à inicial.</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="!period.valid || exporting()">
+      <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+      {{ exporting() ? 'Gerando PDF…' : 'Exportar em PDF' }}
+    </button>
+  </form>
   <p *ngIf="app.loadingMasterLogs" class="loading-status" role="status">
     <mat-spinner diameter="20" aria-hidden="true" /> Carregando logs…
   </p>

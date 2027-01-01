@@ -1,3 +1,4 @@
+import { auditPdf } from "../utils/audit-pdf";
 import { monthStart, monthEnd, presentInvoice } from "../utils/subscription";
 import { monthlyFinance, changeExpense } from "../repositories/finance.repository";
 import { ExpenseDto } from "../models/finance.dto";
@@ -299,6 +300,19 @@ export class MasterService {
       await masterRepository.deleteUserForDeleteCoordinator(tx, id);
     });
     return { deleted: true };
+  }
+
+  async logsPdf(actor: SessionUser, start: string, end: string) {
+    this.ensure(actor);
+    const validDay = (day: string) =>
+      typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+      Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
+    if (!validDay(start) || !validDay(end) || start > end)
+      throw new BadRequestException("Informe um período válido.");
+    const until = new Date(end);
+    until.setUTCDate(until.getUTCDate() + 1);
+    const rows = await masterRepository.logsForPeriod(this.db, new Date(start), until);
+    return auditPdf(rows, start, end);
   }
 
   async logs(actor: SessionUser) {

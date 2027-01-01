@@ -29,6 +29,12 @@ export class AdministrationService {
     return this.http.delete(action === "delete" ? url : url + "/paid", authenticated());
   }
 
+  exportLogs(start: string, end: string) {
+    return this.http.get(environment.apiUrl + "/master/logs/pdf", {
+      ...authenticated(), params: { start, end }, responseType: "blob",
+    });
+  }
+
   loadMasterLogs() {
     return this.http.get<any[]>(`${environment.apiUrl}/master/logs`, authenticated());
   }
