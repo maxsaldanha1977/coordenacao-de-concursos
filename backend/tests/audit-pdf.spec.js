@@ -29,13 +29,15 @@ test("inclui o dia inteiro em UTC e pagina mais de 500 registros", async () => {
 
 test("filtra antes do limite e resolve os nomes em lote", async () => {
   const user = { findMany: jest.fn().mockResolvedValue([{ id: "a", name: "Ana" }]) };
-  const auditLog = { findMany: jest.fn().mockResolvedValue([{ actorId: "a" }, { actorId: "a" }]) };
+  const entry = { actorId: "a", action: "POST /api/v1/events", details: { status: 201 } };
+  const auditLog = { findMany: jest.fn().mockResolvedValue([entry, entry]) };
   const api = new MasterService({ auditLog, user });
   const rows = await api.logs(master, { method: "POST", actorId: "a" });
   expect(auditLog.findMany).toHaveBeenCalledWith(expect.objectContaining({
     take: 500, where: { actorId: "a", targetType: "HTTP_REQUEST", action: { startsWith: "POST " } },
   }));
   expect(rows.map(row => row.actorName)).toEqual(["Ana", "Ana"]);
+  expect(rows[0].detailText).toBe("Criou o evento · HTTP 201");
   expect(user.findMany).toHaveBeenCalledTimes(1);
 });
 

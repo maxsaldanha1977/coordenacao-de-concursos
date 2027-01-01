@@ -1,3 +1,4 @@
+import { detailText } from "../utils/audit-description";
 import { auditPdf } from "../utils/audit-pdf";
 import { monthStart, monthEnd, presentInvoice } from "../utils/subscription";
 import { monthlyFinance, changeExpense } from "../repositories/finance.repository";
@@ -346,6 +347,7 @@ export class MasterService {
 
   async logs(actor: SessionUser, filters: LogFilters = {}) {
     this.ensure(actor);
-    return masterRepository.listLogs(this.db, this.logWhere(filters), 500);
+    const rows = await masterRepository.listLogs(this.db, this.logWhere(filters), 500);
+    return rows.map(row => ({ ...row, detailText: detailText(row) }));
   }
 }

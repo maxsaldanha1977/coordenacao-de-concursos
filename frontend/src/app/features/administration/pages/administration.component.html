@@ -135,7 +135,7 @@
           <td>{{ log.createdAt | date:"dd/MM/yyyy 'às' HH'h'mm:ss" }}</td>
           <td>{{ log.actorName }}</td>
           <td>{{ log.action }}</td>
-          <td>{{ log.details | json }}</td>
+          <td>{{ log.detailText ?? (log.details | json) }}</td>
         </tr>
       </tbody>
     </table>

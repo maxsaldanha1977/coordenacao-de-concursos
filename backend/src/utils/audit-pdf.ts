@@ -1,3 +1,4 @@
+import { detailText } from "./audit-description";
 import type { AuditLog } from "@prisma/client";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
@@ -40,7 +41,7 @@ export async function auditPdf(rows: Entry[], start: string, end: string) {
   for (const row of rows) {
     const cells = [
       [stamp.format(row.createdAt)], wrap(row.actorName, 36),
-      wrap(row.action, 41), wrap(JSON.stringify(row.details), 49),
+      wrap(row.action, 41), wrap(detailText(row), 49),
     ];
     const lines = Math.max(...cells.map(cell => cell.length));
     if (y - 11 * (Math.min(lines, 40) - 1) < 34) {

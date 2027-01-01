@@ -1,3 +1,4 @@
+import { describeRequest } from "../utils/audit-description";
 import * as auditRepository from "../repositories/audit.repository";
 import { Db } from "../repositories/database.repository";
 import { Injectable } from "@nestjs/common";
@@ -10,16 +11,17 @@ export class AuditInterceptor {
     const req = context.switchToHttp().getRequest();
     return next.handle().pipe(
       tap({
-        next: () => {
-          if (!String(req.originalUrl || "").includes("/auth/"))
-            void auditRepository
-              .recordRequest(this.db, {
-                actorId: req.user?.sub || null,
-                action: `${req.method} ${String(req.baseUrl || "")}${String(req.route?.path || "/unmatched")}`,
-                targetType: "HTTP_REQUEST",
-                details: { status: req.res?.statusCode || 200 },
-              })
-              .catch(() => undefined);
+        next: (result: unknown) => {
+          if (String(req.originalUrl || "").includes("/auth/")) return;
+          const action = `${req.method} ${String(req.baseUrl || "")}${String(req.route?.path || "/unmatched")}`;
+          const description = describeRequest(action, req.body, result as Record<string, unknown>);
+          const status = req.res?.statusCode || 200;
+          void auditRepository.recordRequest(this.db, {
+            actorId: req.user?.sub || null,
+            action,
+            targetType: "HTTP_REQUEST",
+            details: description ? { status, description } : { status },
+          }).catch(() => undefined);
         },
       }),
     );
