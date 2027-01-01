@@ -1209,10 +1209,10 @@ export abstract class WorkspaceViewModel {
       },
     });
   }
-  private loadMasterLogs() {
+  loadMasterLogs(filters?: import("../../features/administration/services/administration.service").LogFilters) {
     this.loadingMasterLogs = true;
     this.masterLogsLoadError = false;
-    this.administrationApi.loadMasterLogs().subscribe({
+    this.administrationApi.loadMasterLogs(filters).subscribe({
       next: (rows) => {
         this.masterLogs = rows || [];
         this.loadingMasterLogs = false;

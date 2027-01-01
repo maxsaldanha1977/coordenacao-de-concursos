@@ -5,6 +5,8 @@ import { HttpClient } from "@angular/common/http";
 import { environment } from "../../../../environments/environment";
 import { authenticated } from "../../../core/interceptors/auth.interceptor";
 
+export type LogFilters = { start: string; end: string; method: string; actorId: string };
+
 @Injectable({ providedIn: "root" })
 export class AdministrationService {
   private readonly http = inject(HttpClient);
@@ -29,14 +31,19 @@ export class AdministrationService {
     return this.http.delete(action === "delete" ? url : url + "/paid", authenticated());
   }
 
-  exportLogs(start: string, end: string) {
+  logUsers() {
+    return this.http.get<{ id: string; name: string; email: string }[]>(
+      environment.apiUrl + "/master/logs/users", authenticated());
+  }
+
+  exportLogs(params: LogFilters) {
     return this.http.get(environment.apiUrl + "/master/logs/pdf", {
-      ...authenticated(), params: { start, end }, responseType: "blob",
+      ...authenticated(), params, responseType: "blob",
     });
   }
 
-  loadMasterLogs() {
-    return this.http.get<any[]>(`${environment.apiUrl}/master/logs`, authenticated());
+  loadMasterLogs(params?: LogFilters) {
+    return this.http.get<any[]>(`${environment.apiUrl}/master/logs`, { ...authenticated(), params });
   }
 
   pendingCoordinators() {

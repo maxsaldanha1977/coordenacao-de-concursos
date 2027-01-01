@@ -94,21 +94,29 @@ export class MasterController {
     return this.service.expenseAction(r.user, id, "DELETE");
   }
 
+  @masterRoutes.logUsers
+  logUsers(@Req() r: AuthenticatedRequest) {
+    return this.service.logUsers(r.user);
+  }
+
   @masterRoutes.logsPdf
   @Header("Cache-Control", "no-store")
   async logsPdf(
     @Req() r: AuthenticatedRequest,
     @Query("start") start: string,
     @Query("end") end: string,
+    @Query("method") method?: string,
+    @Query("actorId") actorId?: string,
   ) {
-    const pdf = await this.service.logsPdf(r.user, start, end);
+    const pdf = await this.service.logsPdf(r.user, start, end, method, actorId);
     return new StreamableFile(pdf, {
       type: "application/pdf",
       disposition: 'attachment; filename="logs.pdf"',
     });
   }
 
-  @masterRoutes.logs async logs(@Req() r: AuthenticatedRequest) {
-    return this.service.logs(r.user);
+  @masterRoutes.logs
+  logs(@Req() r: AuthenticatedRequest, @Query() filters: import("../services/master.service").LogFilters) {
+    return this.service.logs(r.user, filters);
   }
 }

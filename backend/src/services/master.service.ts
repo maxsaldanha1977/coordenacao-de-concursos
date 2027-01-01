@@ -24,6 +24,13 @@ import { Prisma } from "@prisma/client";
 import { randomBytes } from "node:crypto";
 import { whatsappRecipient } from "./whatsapp-invitations.service";
 
+export interface LogFilters {
+  start?: string;
+  end?: string;
+  method?: string;
+  actorId?: string;
+}
+
 @Injectable()
 export class MasterService {
   constructor(
@@ -302,21 +309,43 @@ export class MasterService {
     return { deleted: true };
   }
 
-  async logsPdf(actor: SessionUser, start: string, end: string) {
+  logUsers(actor: SessionUser) {
     this.ensure(actor);
+    return masterRepository.logUsers(this.db);
+  }
+
+  private logWhere({ start, end, method, actorId }: LogFilters, requirePeriod = false) {
+    const where: Prisma.AuditLogWhereInput = {};
+    if (method !== undefined && method !== "") {
+      if (!["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].includes(method))
+        throw new BadRequestException("Método HTTP inválido.");
+      where.targetType = "HTTP_REQUEST";
+      where.action = { startsWith: method + " " };
+    }
+    if (typeof actorId !== "string" && actorId !== undefined)
+      throw new BadRequestException("Usuário inválido.");
+    if (actorId) where.actorId = actorId === "anonymous" ? null : actorId;
+    if (!requirePeriod && !start && !end) return where;
     const validDay = (day: string) =>
       typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
       Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
-    if (!validDay(start) || !validDay(end) || start > end)
+    if (!start || !end || !validDay(start) || !validDay(end) || start > end)
       throw new BadRequestException("Informe um período válido.");
     const until = new Date(end);
     until.setUTCDate(until.getUTCDate() + 1);
-    const rows = await masterRepository.logsForPeriod(this.db, new Date(start), until);
+    where.createdAt = { gte: new Date(start), lt: until };
+    return where;
+  }
+
+  async logsPdf(actor: SessionUser, start: string, end: string, method?: string, actorId?: string) {
+    this.ensure(actor);
+    const where = this.logWhere({ start, end, method, actorId }, true);
+    const rows = await masterRepository.listLogs(this.db, where);
     return auditPdf(rows, start, end);
   }
 
-  async logs(actor: SessionUser) {
+  async logs(actor: SessionUser, filters: LogFilters = {}) {
     this.ensure(actor);
-    return masterRepository.listAuditLogForLogs(this.db);
+    return masterRepository.listLogs(this.db, this.logWhere(filters), 500);
   }
 }

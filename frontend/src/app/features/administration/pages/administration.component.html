@@ -76,35 +76,64 @@
 </section>
 
 <section *ngIf="app.activeSection === 'master-logs' && app.user?.role === 'MASTER'" aria-label="Auditoria do sistema">
-  <form class="log-export" [formGroup]="period" (ngSubmit)="exportLogs()">
-    <p>O PDF inclui todos os registros do período em UTC. A tabela mostra os 500 mais recentes.</p>
+  <form class="log-export" [formGroup]="period" (ngSubmit)="filterLogs()">
+    <p>A tabela mostra até 500 registros filtrados. Para exportar todos os resultados em PDF, informe as duas datas em UTC.</p>
     <mat-form-field appearance="outline" hideRequiredMarker>
-      <mat-label>Data inicial <em>*</em></mat-label>
-      <input matInput type="date" required formControlName="start" [errorStateMatcher]="dateErrors">
+      <mat-label>Data inicial <em *ngIf="period.controls.start.value || period.controls.end.value">*</em></mat-label>
+      <input matInput type="date" [attr.aria-required]="!!(period.controls.start.value || period.controls.end.value)" formControlName="start" [errorStateMatcher]="dateErrors">
     </mat-form-field>
     <mat-form-field appearance="outline" hideRequiredMarker>
-      <mat-label>Data final <em>*</em></mat-label>
-      <input matInput type="date" required formControlName="end" [errorStateMatcher]="dateErrors">
+      <mat-label>Data final <em *ngIf="period.controls.start.value || period.controls.end.value">*</em></mat-label>
+      <input matInput type="date" [attr.aria-required]="!!(period.controls.start.value || period.controls.end.value)" formControlName="end" [errorStateMatcher]="dateErrors">
       @if (period.hasError("reversed")) {
         <mat-error>A data final deve ser igual ou posterior à inicial.</mat-error>
       }
     </mat-form-field>
-    <button mat-flat-button type="submit" [disabled]="!period.valid || exporting()">
-      <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
-      {{ exporting() ? 'Gerando PDF…' : 'Exportar em PDF' }}
-    </button>
+    @if (period.hasError("incomplete")) {
+      <p role="alert">Preencha as duas datas ou deixe ambas em branco.</p>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>Tipo de requisição</mat-label>
+      <mat-select formControlName="method">
+        <mat-option value="">Todos os tipos</mat-option>
+        @for (method of methods; track method) {
+          <mat-option [value]="method">{{ method }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Usuário</mat-label>
+      <mat-select formControlName="actorId" (opened)="loadUsers()">
+        <mat-option value="">Todos os usuários</mat-option>
+        <mat-option value="anonymous">Anônimo</mat-option>
+        @for (user of users(); track user.id) {
+          <mat-option [value]="user.id">{{ user.name }} ({{ user.email }})</mat-option>
+        } @empty {
+          @if (!users()) { <mat-option disabled>Carregando usuários…</mat-option> }
+        }
+      </mat-select>
+    </mat-form-field>
+    <div class="actions">
+      <button mat-flat-button type="submit" [disabled]="!period.valid || app.loadingMasterLogs">Filtrar</button>
+      <button mat-button type="button" (click)="filterLogs(true)" [disabled]="app.loadingMasterLogs">Limpar filtros</button>
+      <button mat-stroked-button type="button" (click)="exportLogs()"
+        [disabled]="!period.valid || !period.controls.start.value || exporting()">
+        <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>
+        {{ exporting() ? 'Gerando PDF…' : 'Exportar em PDF' }}
+      </button>
+    </div>
   </form>
   <p *ngIf="app.loadingMasterLogs" class="loading-status" role="status">
     <mat-spinner diameter="20" aria-hidden="true" /> Carregando logs…
   </p>
-  <p *ngIf="!app.loadingMasterLogs && !app.masterLogsLoadError && !app.masterLogs.length" class="empty">Nenhum log registrado.</p>
+  <p *ngIf="!app.loadingMasterLogs && !app.masterLogsLoadError && !app.masterLogs.length" class="empty">Nenhum registro encontrado.</p>
   <div *ngIf="!app.loadingMasterLogs && !app.masterLogsLoadError && app.masterLogs.length" class="detail master-logs">
     <table aria-label="Logs do sistema">
       <thead><tr><th scope="col">Data</th><th scope="col">Usuário</th><th scope="col">Ação</th><th scope="col">Detalhes</th></tr></thead>
       <tbody>
         <tr *ngFor="let log of app.masterLogs">
           <td>{{ log.createdAt | date:"dd/MM/yyyy 'às' HH'h'mm:ss" }}</td>
-          <td>{{ log.actorId || 'Anônimo' }}</td>
+          <td>{{ log.actorName }}</td>
           <td>{{ log.action }}</td>
           <td>{{ log.details | json }}</td>
         </tr>

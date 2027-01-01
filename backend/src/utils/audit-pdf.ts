@@ -1,7 +1,7 @@
 import type { AuditLog } from "@prisma/client";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
-type Entry = Pick<AuditLog, "createdAt" | "actorId" | "action" | "details">;
+type Entry = Pick<AuditLog, "createdAt" | "action" | "details"> & { actorName: string };
 
 export async function auditPdf(rows: Entry[], start: string, end: string) {
   const pdf = await PDFDocument.create();
@@ -39,7 +39,7 @@ export async function auditPdf(rows: Entry[], start: string, end: string) {
   if (!rows.length) page.drawText("Nenhum registro no período.", { x: 38, y, size: 11 });
   for (const row of rows) {
     const cells = [
-      [stamp.format(row.createdAt)], wrap(row.actorId ?? "Anônimo", 36),
+      [stamp.format(row.createdAt)], wrap(row.actorName, 36),
       wrap(row.action, 41), wrap(JSON.stringify(row.details), 49),
     ];
     const lines = Math.max(...cells.map(cell => cell.length));

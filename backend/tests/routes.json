@@ -134,4 +134,6 @@
 ["POST","master/expenses/:id/paid","AuthGuard",false,null],
 ["DELETE","master/expenses/:id/paid","AuthGuard",false,null],
 ["DELETE","master/expenses/:id","AuthGuard",false,null],
+["GET","master/logs/users","AuthGuard",false,null],
+["GET","master/logs/pdf","AuthGuard",false,null],
 ["GET","master/logs","AuthGuard",false,null]]

@@ -337,19 +337,26 @@ export function deleteUserForDeleteCoordinator(db: Prisma.TransactionClient, id:
   return db.user.delete({ where: { id } });
 }
 
-export function logsForPeriod(db: Prisma.TransactionClient, from: Date, until: Date) {
-  return db.auditLog.findMany({
-    where: { createdAt: { gte: from, lt: until } },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { createdAt: true, actorId: true, action: true, details: true },
+export function logUsers(db: Prisma.TransactionClient) {
+  return db.user.findMany({
+    select: { id: true, name: true, email: true },
+    orderBy: [{ name: "asc" }, { email: "asc" }],
   });
 }
 
-export function listAuditLogForLogs(db: Prisma.TransactionClient) {
-  return db.auditLog.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 500,
+export async function listLogs(db: Prisma.TransactionClient, where: Prisma.AuditLogWhereInput, take?: number) {
+  const rows = await db.auditLog.findMany({
+    where, take, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
+  const ids = [...new Set(rows.flatMap(row => row.actorId ? [row.actorId] : []))];
+  const users = ids.length ? await db.user.findMany({
+    where: { id: { in: ids } }, select: { id: true, name: true },
+  }) : [];
+  const names = new Map(users.map(user => [user.id, user.name]));
+  return rows.map(row => ({
+    ...row,
+    actorName: row.actorId ? names.get(row.actorId) ?? "Usuário removido" : "Anônimo",
+  }));
 }
 
 export function invoiceForPeriod(tx: Prisma.TransactionClient, id: string, start: Date) {

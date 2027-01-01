@@ -1,5 +1,6 @@
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { ErrorStateMatcher } from "@angular/material/core";
+import { MatSelectModule } from "@angular/material/select";
 import { MatInputModule } from "@angular/material/input";
 import { downloadPdf } from "../../../shared/download-pdf";
 import { PhoneNumberComponent } from "../../../shared/components/phone-number.component";
@@ -31,6 +32,7 @@ import { WhatsappIconComponent } from "../../../shared/components/whatsapp-icon.
     FormsModule,
     ReactiveFormsModule,
     MatInputModule,
+    MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatCardModule,
@@ -48,21 +50,46 @@ export class AdministrationComponent {
   private readonly administrationApi = inject(AdministrationService);
 
   readonly exporting = signal(false);
-  private readonly today = new Date().toISOString().slice(0, 10);
+  readonly methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+  readonly users = signal<{ id: string; name: string; email: string }[] | null>(null);
   readonly period = new FormGroup({
-    start: new FormControl(this.today, { nonNullable: true, validators: Validators.required }),
-    end: new FormControl(this.today, { nonNullable: true, validators: Validators.required }),
-  }, { validators: group => group.value.start > group.value.end ? { reversed: true } : null });
+    start: new FormControl("", { nonNullable: true }),
+    end: new FormControl("", { nonNullable: true }),
+    method: new FormControl("", { nonNullable: true }),
+    actorId: new FormControl("", { nonNullable: true }),
+  }, { validators: group => {
+    const { start, end } = group.value;
+    if (!!start !== !!end) return { incomplete: true };
+    return start > end ? { reversed: true } : null;
+  } });
+
+  loadUsers() {
+    if (this.users()) return;
+    this.administrationApi.logUsers().subscribe({
+      next: users => this.users.set(users),
+      error: error => this.app.showError(error, "Não foi possível carregar os usuários."),
+    });
+  }
+
+  filterLogs(clear = false) {
+    if (this.app.loadingMasterLogs) return;
+    if (clear) this.period.reset();
+    if (this.period.valid) this.app.loadMasterLogs(this.period.getRawValue());
+  }
+
   readonly dateErrors: ErrorStateMatcher = {
-    isErrorState: control => !!control?.invalid || this.period.hasError("reversed"),
+    isErrorState: control => !!control?.invalid || this.period.hasError("reversed") ||
+      (this.period.hasError("incomplete") && !control?.value),
   };
 
   async exportLogs() {
     if (!this.period.valid || this.exporting()) return;
-    const { start, end } = this.period.getRawValue();
+    const filters = this.period.getRawValue();
+    const { start, end } = filters;
+    if (!start || !end) return;
     this.exporting.set(true);
     try {
-      const pdf = await firstValueFrom(this.administrationApi.exportLogs(start, end));
+      const pdf = await firstValueFrom(this.administrationApi.exportLogs(filters));
       downloadPdf(pdf, "logs-" + start + "-a-" + end + ".pdf");
     } catch (error) {
       this.app.showError(error, "Não foi possível exportar os logs.");

@@ -10,8 +10,8 @@
   gap: 16px;
   margin-bottom: 24px;
 
-  p, button { grid-column: 1 / -1; margin: 0; }
-  button { justify-self: start; }
+  p, .actions { grid-column: 1 / -1; margin: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   em { color: #b3261e; font-style: normal; }
 
   @media (max-width: 680px) { grid-template-columns: 1fr; }

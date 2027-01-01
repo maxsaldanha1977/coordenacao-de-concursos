@@ -26,3 +26,28 @@ test("inclui o dia inteiro em UTC e pagina mais de 500 registros", async () => {
   expect(query.take).toBeUndefined();
   expect(pdf.getPageCount()).toBeGreaterThan(1);
 });
+
+test("filtra antes do limite e resolve os nomes em lote", async () => {
+  const user = { findMany: jest.fn().mockResolvedValue([{ id: "a", name: "Ana" }]) };
+  const auditLog = { findMany: jest.fn().mockResolvedValue([{ actorId: "a" }, { actorId: "a" }]) };
+  const api = new MasterService({ auditLog, user });
+  const rows = await api.logs(master, { method: "POST", actorId: "a" });
+  expect(auditLog.findMany).toHaveBeenCalledWith(expect.objectContaining({
+    take: 500, where: { actorId: "a", targetType: "HTTP_REQUEST", action: { startsWith: "POST " } },
+  }));
+  expect(rows.map(row => row.actorName)).toEqual(["Ana", "Ana"]);
+  expect(user.findMany).toHaveBeenCalledTimes(1);
+});
+
+test("combina método, anônimo e período no PDF", async () => {
+  findMany.mockResolvedValueOnce([]);
+  await service.logsPdf(master, day, day, "DELETE", "anonymous");
+  expect(findMany.mock.lastCall[0].where).toMatchObject({
+    actorId: null, action: { startsWith: "DELETE " }, createdAt: { gte: new Date(day) },
+  });
+});
+
+test("rejeita método desconhecido e restringe a lista de usuários", async () => {
+  await expect(service.logs(master, { method: "INVALID" })).rejects.toMatchObject({ status: 400 });
+  expect(() => service.logUsers({ role: "COORDINATOR" })).toThrow("Acesso exclusivo");
+});
