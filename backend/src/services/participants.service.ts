@@ -294,25 +294,10 @@ export class ParticipantsService {
         actor.sub,
       );
     if (!request) throw new NotFoundException("Solicitação pendente não encontrada.");
-    try {
-      await sendEmail(
-        request.coordinator.email,
-        "Nova solicitação de cadastro de participante",
-        `Olá, ${request.coordinator.name}.\n\n${request.name || "Um participante"} enviou os dados para cadastro na sua equipe. Acesse a plataforma para revisar e aprovar ou rejeitar a solicitação.`,
-      );
-      await participantsRepository.updateParticipantRegistrationRequestForRetryRegistrationNotification(
-        this.db,
-        requestId,
-      );
-      return { sent: true };
-    } catch (e: any) {
-      await participantsRepository.markNotificationRetryFailed(this.db, requestId, e);
-      return {
-        sent: false,
-        message:
-          "Não foi possível enviar o aviso. A solicitação continua disponível na plataforma.",
-      };
-    }
+    return {
+      sent: false,
+      message: "Os pedidos de cadastro estão disponíveis em Participantes, sem aviso por e-mail.",
+    };
   }
 
   async retryRegistrationCredentials(actor: SessionUser, requestId: string) {

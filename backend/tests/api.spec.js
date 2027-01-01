@@ -292,7 +292,7 @@ test("participante sem função de assistente pode editar apenas o próprio perf
   }
 });
 
-test("cadastro pelo login gera apenas um pedido pendente para o coordenador indicado", async () => {
+test("cadastro pelo login gera apenas um pedido pendente sem enviar e-mail ao coordenador", async () => {
   const mail = jest.spyOn(require("../dist/config/mail.config"), "sendEmail").mockResolvedValue();
   const coordinator = jest.spyOn(db.user, "findFirst").mockResolvedValue({ id: "c1", name: "Coordenação", email: "c@example.org" });
   const pending = jest.spyOn(db.participantRegistrationRequest, "findFirst").mockResolvedValueOnce(null).mockResolvedValue({ id: "p1" });
@@ -313,7 +313,7 @@ test("cadastro pelo login gera apenas um pedido pendente para o coordenador indi
       passwordHash: expect.any(String), coordinatorId: "c1", name: "Ana", cpf: "52998224725", phone: "5521999998888", email: "ana@example.org",
     });
     expect(await require("bcrypt").compare("minha-senha", create.mock.calls[0][0].data.passwordHash)).toBe(true);
-    expect(mail).toHaveBeenCalledTimes(1);
+    expect(mail).not.toHaveBeenCalled();
   } finally {
     for (const spy of [coordinator, pending, create, mail]) spy.mockRestore();
     db.user.findUnique.mockResolvedValue({ active: true, role: "COORDENADOR", vipAccess: true });

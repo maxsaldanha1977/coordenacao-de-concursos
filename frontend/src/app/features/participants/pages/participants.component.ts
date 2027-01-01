@@ -104,22 +104,6 @@ export class ParticipantsComponent {
       });
   }
 
-  retryRegistrationNotification(request: any) {
-    this.participantsApi.retryRegistrationNotification(request.id, {})
-      .subscribe({
-        next: (result) => {
-          if (result.sent) {
-            request.coordinatorNotificationError = null;
-            this.app.successAlert("Aviso enviado", "A notificação foi reenviada.");
-          } else {
-            this.app.showError(null, result.message || "Não foi possível reenviar o aviso.");
-          }
-        },
-        error: (e) =>
-          this.app.showError(e, "Não foi possível reenviar o aviso."),
-      });
-  }
-
   get externalParticipants() {
     const own = new Set(this.app.participantRoster.map((participant) => participant.id));
     return this.app.participantDirectory.filter((participant) => !own.has(participant.id));

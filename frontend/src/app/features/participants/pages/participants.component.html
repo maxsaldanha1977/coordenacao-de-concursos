@@ -32,12 +32,6 @@
             CPF {{ app.formatBrazilianCpf(request.cpf) }} · WhatsApp
             <app-phone-number [value]="request.phone" />
           </small>
-          <small
-            class="registration-request-warning"
-            *ngIf="request.coordinatorNotificationError"
-          >
-            O aviso por e-mail falhou; a solicitação continua disponível.
-          </small>
         </div>
         <div class="participant-actions">
           <ng-container *ngIf="request.status === 'PENDING'">
@@ -60,17 +54,6 @@
               (click)="rejectParticipantRegistration(request)"
             >
               <mat-icon>close</mat-icon>
-            </button>
-            <button
-              mat-icon-button
-              type="button"
-              class="action-icon-button edit-icon-action"
-              *ngIf="request.coordinatorNotificationError"
-              [attr.aria-label]="'Reenviar aviso sobre ' + request.name"
-              matTooltip="Reenviar aviso ao coordenador"
-              (click)="retryRegistrationNotification(request)"
-            >
-              <mat-icon>forward_to_inbox</mat-icon>
             </button>
           </ng-container>
         </div>

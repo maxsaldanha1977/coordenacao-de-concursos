@@ -28,10 +28,6 @@ export class ParticipantsService {
     return this.http.post<any>(`${environment.apiUrl}/participants/registration-requests/${requestId}/reject`, body, authenticated());
   }
 
-  retryRegistrationNotification(requestId: string, body: unknown) {
-    return this.http.post<any>(`${environment.apiUrl}/participants/registration-requests/${requestId}/retry-notification`, body, authenticated());
-  }
-
   loadParticipantDirectory() {
     return this.http.get<DirectoryParticipant[]>(`${environment.apiUrl}/participants/directory`, authenticated());
   }

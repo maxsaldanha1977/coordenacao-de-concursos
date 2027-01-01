@@ -1286,9 +1286,6 @@ mat-list.function-catalog-list {
   color: var(--color-text-secondary);
   font-size: 12px;
 }
-.registration-request-warning {
-  color: var(--color-warning) !important;
-}
 .registration-request-card .participant-actions {
   flex-wrap: wrap;
   justify-content: flex-end;

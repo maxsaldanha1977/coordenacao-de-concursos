@@ -78,16 +78,3 @@ export function createParticipantRegistrationRequestForAcceptForCoordinator(
     },
   });
 }
-
-export function updateParticipantRegistrationRequestForAcceptForCoordinator(
-  db: Prisma.TransactionClient,
-  request: { id: string },
-  e: any,
-) {
-  return db.participantRegistrationRequest.update({
-    where: { id: request.id },
-    data: {
-      coordinatorNotificationError: String(e?.message || e).slice(0, 500),
-    },
-  });
-}

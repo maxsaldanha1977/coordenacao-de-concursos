@@ -82,4 +82,16 @@ test("uma conta existente só pode ser vinculada com confirmação da senha e se
   expect(saved.participantId).toBe("p1");
   expect(saved.passwordHash).toBeNull();
   expect(saved).not.toHaveProperty("password");
+  expect(sendEmail).not.toHaveBeenCalled();
+});
+
+test("a rota de reenvio de clientes antigos não envia aviso de cadastro", async () => {
+  const db = database();
+  db.participantRegistrationRequest.findFirst = jest.fn().mockResolvedValue({ id: request.id });
+  const service = new ParticipantsService(db);
+  await expect(service.retryRegistrationNotification(actor, request.id)).resolves.toMatchObject({ sent: false });
+  expect(db.participantRegistrationRequest.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+    where: { id: request.id, coordinatorId: actor.sub, status: "PENDING" },
+  }));
+  expect(sendEmail).not.toHaveBeenCalled();
 });

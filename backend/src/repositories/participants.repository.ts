@@ -403,32 +403,7 @@ export function findFirstParticipantRegistrationRequestForRetryRegistrationNotif
       coordinatorId: actorId,
       status: "PENDING",
     },
-    include: {
-      coordinator: { select: { name: true, email: true } },
-    },
-  });
-}
-
-export function updateParticipantRegistrationRequestForRetryRegistrationNotification(
-  db: Prisma.TransactionClient,
-  requestId: string,
-) {
-  return db.participantRegistrationRequest.update({
-    where: { id: requestId },
-    data: { coordinatorNotificationError: null },
-  });
-}
-
-export function markNotificationRetryFailed(
-  db: Prisma.TransactionClient,
-  requestId: string,
-  e: any,
-) {
-  return db.participantRegistrationRequest.update({
-    where: { id: requestId },
-    data: {
-      coordinatorNotificationError: String(e?.message || e).slice(0, 500),
-    },
+    select: { id: true },
   });
 }
 

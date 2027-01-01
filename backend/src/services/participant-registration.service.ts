@@ -11,7 +11,6 @@ import {
 import { ParticipantSignupDto } from "../models/participants.dto";
 import { isEmail } from "class-validator";
 import { normalizeParticipantCpf } from "../utils/participant";
-import { sendEmail } from "../config/mail.config";
 
 @Injectable()
 export class ParticipantRegistrationService {
@@ -77,29 +76,15 @@ export class ParticipantRegistrationService {
       return;
     }
 
-    const request =
-      await participantRegistrationRepository.createParticipantRegistrationRequestForAcceptForCoordinator(
-        this.db,
-        coordinator,
-        name,
-        email,
-        cpf,
-        phone,
-        existing?.id,
-        existing ? null : await bcrypt.hash(d.password, 12),
-      );
-    try {
-      await sendEmail(
-        coordinator.email,
-        "Nova solicitação de cadastro de participante",
-        `Olá, ${coordinator.name}.\n\n${name} enviou os dados para cadastro na sua equipe. Acesse a plataforma para revisar e aprovar ou rejeitar a solicitação.`,
-      );
-    } catch (e: any) {
-      await participantRegistrationRepository.updateParticipantRegistrationRequestForAcceptForCoordinator(
-        this.db,
-        request,
-        e,
-      );
-    }
+    await participantRegistrationRepository.createParticipantRegistrationRequestForAcceptForCoordinator(
+      this.db,
+      coordinator,
+      name,
+      email,
+      cpf,
+      phone,
+      existing?.id,
+      existing ? null : await bcrypt.hash(d.password, 12),
+    );
   }
 }
