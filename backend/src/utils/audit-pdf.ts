@@ -2,7 +2,7 @@ import { detailText } from "./audit-description";
 import type { AuditLog } from "@prisma/client";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
-type Entry = Pick<AuditLog, "createdAt" | "action" | "details"> & { actorName: string };
+type Entry = Pick<AuditLog, "createdAt" | "action" | "details"> & { actorName: string; targetName?: string };
 
 export async function auditPdf(rows: Entry[], start: string, end: string) {
   const pdf = await PDFDocument.create();
@@ -19,7 +19,16 @@ export async function auditPdf(rows: Entry[], start: string, end: string) {
     const safe = Array.from(value, c => supported.has(c.codePointAt(0)!) ? c :
       c.split("").map(unit => "\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0")).join("")
     ).join("");
-    return safe.match(new RegExp(".{1," + width + "}", "g")) || [];
+    const lines: string[] = [];
+    let rest = safe;
+    while (rest.length > width) {
+      const space = rest.lastIndexOf(" ", width);
+      const end = space > 0 ? space : width;
+      lines.push(rest.slice(0, end));
+      rest = rest.slice(end).trimStart();
+    }
+    if (rest) lines.push(rest);
+    return lines;
   };
 
   function newPage() {

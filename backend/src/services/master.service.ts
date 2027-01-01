@@ -1,3 +1,4 @@
+import { trackUserChanges } from "../utils/audit-user";
 import { detailText } from "../utils/audit-description";
 import { auditPdf } from "../utils/audit-pdf";
 import { monthStart, monthEnd, presentInvoice } from "../utils/subscription";
@@ -211,7 +212,7 @@ export class MasterService {
     );
     const coverage = await masterRepository.latestPaidMonths(this.db, [id]);
     const last = coverage.get(id);
-    return { ...updated, subscriptionPaidUntil: last ? monthEnd(last) : null };
+    return trackUserChanges(target, { ...updated, subscriptionPaidUntil: last ? monthEnd(last) : null });
   }
 
   finance(actor: SessionUser, month: string) {

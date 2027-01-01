@@ -38,3 +38,58 @@ test("persiste apenas o resultado permitido e mantém GET com o status", async (
   await firstValueFrom(interceptor.intercept(context, next));
   expect(create.mock.calls[1][0].data.details).toEqual({ status: 200 });
 });
+
+const { MasterService } = require("../dist/services/master.service");
+const { trackUserChanges, requestTarget } = require("../dist/utils/audit-user");
+
+test("mostra o coordenador afetado e os campos alterados sem copiar os dados pessoais", async () => {
+  const before = { id: "c", name: "Maria Silva", email: "antigo@example.org", active: true };
+  const after = { ...before, email: "novo@example.org", active: false };
+  const db = {
+    user: {
+      findFirst: jest.fn().mockResolvedValue(before),
+      update: jest.fn().mockResolvedValue(after),
+      findMany: jest.fn().mockResolvedValue([{ id: "m", name: "Administrador" }, { id: "c", name: before.name }]),
+    },
+    auditLog: { create: jest.fn().mockResolvedValue({}), findMany: jest.fn() },
+    subscriptionInvoice: { groupBy: jest.fn().mockResolvedValue([]) },
+  };
+  const api = new MasterService(db);
+  const user = { sub: "m", role: "MASTER" };
+  const result = await api.updateCoordinator(user, "c", { email: after.email, active: false, name: before.name });
+  const req = { user, method: "PATCH", route: { path: "/api/v1/master/coordinators/:id" }, params: { id: "c" } };
+  const interceptor = new AuditInterceptor(db);
+  await firstValueFrom(interceptor.intercept({ switchToHttp: () => ({ getRequest: () => req }) }, { handle: () => of(result) }));
+  const entries = db.auditLog.create.mock.calls.map(([arg]) => arg.data);
+  expect(entries[1].targetId).toBe("c");
+  expect(entries[1].details.fields).toEqual(["email", "active"]);
+  expect(JSON.stringify(entries)).not.toMatch(/Maria|example.org/);
+  db.auditLog.findMany.mockResolvedValue(entries);
+  const [business, http] = await api.logs(user);
+  expect(http.actorName).toBe("Administrador");
+  expect(http.detailText).toBe("Atualizou o cadastro do coordenador · Maria Silva · Alterações em e-mail, situação do cadastro · HTTP 200");
+  expect(business.detailText).toContain("Atualizou o cadastro do coordenador · Maria Silva");
+  expect(db.user.findMany).toHaveBeenCalledTimes(1);
+});
+
+test("uma edição do participante não persiste nome, CPF, telefone ou chave Pix nos detalhes", async () => {
+  const result = { id: "p", name: "João Silva", cpf: "123", phone: "456", pixKey: "teste@example.org" };
+  trackUserChanges({ ...result, phone: "789", pixKey: "anterior" }, result);
+  const create = jest.fn().mockResolvedValue({});
+  const req = { method: "PUT", params: { participantId: "p" }, route: { path: "/api/v1/participants/:participantId" } };
+  const interceptor = new AuditInterceptor({ auditLog: { create } });
+  await firstValueFrom(interceptor.intercept({ switchToHttp: () => ({ getRequest: () => req }) }, { handle: () => of(result) }));
+  const row = create.mock.calls[0][0].data;
+  expect(row.targetId).toBe("p");
+  expect(row.details).toEqual({ status: 200, description: "Atualizou o cadastro do participante", fields: ["phone", "pixKey"] });
+  expect(detailText({ ...row, targetName: result.name })).toContain("participante · João Silva · Alterações em telefone, chave Pix");
+  expect(detailText(row)).not.toContain("João");
+});
+
+test("usa o vínculo da inclusão e evita exibir identificadores internos no histórico", () => {
+  expect(requestTarget("POST /api/v1/participants", {}, { participant: { id: "p" } })).toBe("p");
+  expect(requestTarget("POST /api/v1/master/coordinators", {}, { coordinator: { id: "c" } })).toBe("c");
+  expect(requestTarget("POST /api/v1/events/:id/participants", {}, { user: { id: "u" } })).toBe("u");
+  expect(detailText({ action: "PARTICIPANT_REGISTRATION_APPROVED", details: { participantId: "123" } }))
+    .toBe("Aprovou o cadastro do participante");
+});

@@ -171,7 +171,7 @@ export function findCoordinatorParticipantForUpdate(
 export function requireUserForUpdate(db: Prisma.TransactionClient, participantId: string) {
   return db.user.findUniqueOrThrow({
     where: { id: participantId },
-    select: { role: true, phone: true, email: true, recoveryPhone: true },
+    select: { role: true, name: true, cpf: true, pixKey: true, pixKeyType: true, phone: true, email: true, recoveryPhone: true },
   });
 }
 

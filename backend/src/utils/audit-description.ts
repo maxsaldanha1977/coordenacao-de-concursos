@@ -1,3 +1,5 @@
+import { auditRoute, fieldNames } from "./audit-user";
+
 const operations: Record<string, string> = {
   "POST events/:id/count-reports": "Solicitou o envio do relatório de quantitativos",
   "POST events": "Criou o evento",
@@ -126,8 +128,11 @@ const businessActions: Record<string, string> = {
 
 // Apenas valores específicos da operação podem integrar a descrição persistida.
 export function describeRequest(action: string, body?: Record<string, unknown>, result?: Record<string, unknown>) {
-  const route = action.replace(/^([A-Z]+) \/(?:api\/v1\/)?/, "$1 ").replace(/\/$/, "");
+  const route = auditRoute(action);
   switch (route) {
+    case "POST participants":
+      if (result?.createdAccount === false) return "Atualizou o cadastro do participante";
+      break;
     case "POST events/:id/presence":
       if (result?.attendance === "PRESENTE") return "Registrou a presença do participante";
       if (result?.attendance === "FALTOU") return "Registrou a falta do participante";
@@ -156,15 +161,21 @@ export function describeRequest(action: string, body?: Record<string, unknown>, 
   return operations[route];
 }
 
-export function detailText({ action, details }: { action: string; details: unknown }) {
+export function detailText({ action, details, targetName }: {
+  action: string; details: unknown; targetName?: string;
+}) {
   const data = details && typeof details === "object" ? details as Record<string, unknown> : {};
+  const name = targetName?.replace(/\s+/g, " ").trim();
+  const fields = fieldNames(data);
+  const context = (name ? " · " + name : "") +
+    (fields.length ? " · Alterações em " + fields.join(", ") : "");
   const operation = describeRequest(action);
   if (operation) {
     const description = typeof data.description === "string" ? data.description : operation;
-    return typeof data.status === "number" ? description + " · HTTP " + data.status : description;
+    return description + context + (typeof data.status === "number" ? " · HTTP " + data.status : "");
   }
   const business = action.endsWith("_DELETION_REQUESTED")
     ? "Solicitou a exclusão dos próprios dados" : businessActions[action];
-  if (business) return details ? business + " · " + JSON.stringify(details) : business;
+  if (business) return business + context;
   return JSON.stringify(details ?? null);
 }

@@ -7,9 +7,10 @@ const data = { name: "Nome Atual", email: "atual@example.invalid", cpf: "5299822
 test("o coordenador edita todo o cadastro da sua lista sem redirecionar a recuperação", async () => {
   const db = { coordinatorParticipant: { findUnique: jest.fn().mockResolvedValue({}) },
     user: { findUniqueOrThrow: async () => ({ role: "PARTICIPANTE", phone: "5521999992222", recoveryPhone: null }),
-      findUnique: jest.fn(), update: jest.fn() } };
+      findUnique: jest.fn(), update: jest.fn().mockResolvedValue({ id: "p", ...data }) } };
   const service = new ParticipantsService(db);
-  await service.update(actor, "p", data);
+  const saved = await service.update(actor, "p", data);
+  expect(require("../dist/utils/audit-user").auditFields(saved)).toEqual(["phone"]);
   expect(db.user.update).toHaveBeenCalledWith(expect.objectContaining({
     where: expect.objectContaining({ id: "p", participantRosters: { some: { coordinatorId: "coord" } } }),
     data: expect.objectContaining({ ...data, recoveryPhone: "5521999992222", coordinatorRecoveryHash: null }),

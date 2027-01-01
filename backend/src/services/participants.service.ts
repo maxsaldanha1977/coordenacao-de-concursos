@@ -1,3 +1,4 @@
+import { trackUserChanges } from "../utils/audit-user";
 import { rsvpCalendar } from "../config/reminders.config";
 import { requireWhatsApp } from "../utils/phone";
 import { protectSharedParticipant } from "./shared-participant";
@@ -111,7 +112,7 @@ export class ParticipantsService {
       await participantsRepository.upsertCoordinatorParticipantForCreate(tx, actor.sub, user);
       return user;
     });
-    return {
+    const result = {
       participant: {
         id: participant.id,
         name: participant.name,
@@ -123,6 +124,7 @@ export class ParticipantsService {
       },
       createdAccount: !existing,
     };
+    return existing ? trackUserChanges(existing, result, result.participant) : result;
   }
 
   async update(actor: SessionUser, participantId: string, d: CoordinatorParticipantDto) {
@@ -163,7 +165,7 @@ export class ParticipantsService {
       currentParticipant,
       actor.sub,
     );
-    return participant;
+    return trackUserChanges(currentParticipant, participant);
   }
 
   async remove(actor: SessionUser, participantId: string) {

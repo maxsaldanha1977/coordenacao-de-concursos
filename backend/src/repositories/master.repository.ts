@@ -1,3 +1,4 @@
+import { auditUserId } from "../utils/audit-user";
 import { Prisma } from "@prisma/client";
 import { UpdateCoordinatorDto } from "../models/master.dto";
 export function requireUserForUpdateMasterCredentials(
@@ -348,13 +349,15 @@ export async function listLogs(db: Prisma.TransactionClient, where: Prisma.Audit
   const rows = await db.auditLog.findMany({
     where, take, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
-  const ids = [...new Set(rows.flatMap(row => row.actorId ? [row.actorId] : []))];
+  const ids = [...new Set(rows.flatMap(row => [row.actorId, auditUserId(row)])
+    .filter((id): id is string => !!id))];
   const users = ids.length ? await db.user.findMany({
     where: { id: { in: ids } }, select: { id: true, name: true },
   }) : [];
   const names = new Map(users.map(user => [user.id, user.name]));
   return rows.map(row => ({
     ...row,
+    targetName: names.get(auditUserId(row) ?? ""),
     actorName: row.actorId ? names.get(row.actorId) ?? "Usuário removido" : "Anônimo",
   }));
 }
