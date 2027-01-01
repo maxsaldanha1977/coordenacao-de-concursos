@@ -1,3 +1,4 @@
+import { EditInterceptor } from "./middlewares/edit.interceptor";
 import { SubscriptionRemindersService } from "./services/subscription-reminders.service";
 import { AttendanceChangesService } from "./services/attendance-changes.service";
 import { APP_INTERCEPTOR, NestFactory } from "@nestjs/core";
@@ -79,6 +80,7 @@ import { jwtSecret } from "./config/auth.config";
     EventRsvpService,
     SubscriptionRemindersService,
     AuditInterceptor,
+    { provide: APP_INTERCEPTOR, useClass: EditInterceptor },
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
 })
@@ -109,7 +111,7 @@ export async function createApp() {
           );
       },
     );
-  app.enableCors({ origin: webOrigin });
+  app.enableCors({ origin: webOrigin, exposedHeaders: ["X-Edit-View"] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   return app;
 }

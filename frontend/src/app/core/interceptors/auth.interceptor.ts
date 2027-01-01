@@ -1,7 +1,7 @@
 import { environment } from "../../../environments/environment";
-import { throwError } from "rxjs";
+import { tap, throwError } from "rxjs";
 import { FeedbackService } from "../services/feedback.service";
-import { HttpErrorResponse, HttpContext, HttpContextToken, HttpInterceptorFn } from "@angular/common/http";
+import { HttpResponse, HttpErrorResponse, HttpContext, HttpContextToken, HttpInterceptorFn } from "@angular/common/http";
 import { inject } from "@angular/core";
 import { SessionService } from "../services/session.service";
 
@@ -20,8 +20,21 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     }));
   }
   if (!request.context.get(requiresSession)) return next(request);
-  const token = inject(SessionService).token;
-  const authorized = request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
-  if (request.method !== "GET" || request.context.get(background)) return next(authorized);
-  return inject(FeedbackService).loads.track(() => next(authorized));
+  const session = inject(SessionService);
+  const token = session.token;
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  if (request.method === "GET") {
+    if (!session.editView) headers["X-Edit-View"] = "new";
+  } else if (session.editView) {
+    headers["X-Edit-View"] = session.editView;
+  }
+  const authorized = request.clone({ setHeaders: headers });
+  if (request.method !== "GET") return next(authorized);
+  const load = () => next(authorized).pipe(tap(event => {
+    if (!(event instanceof HttpResponse) || token !== session.token) return;
+    const view = event.headers.get("X-Edit-View");
+    if (view && (!session.editView || view < session.editView)) session.editView = view;
+  }));
+  if (request.context.get(background)) return load();
+  return inject(FeedbackService).loads.track(load);
 };

@@ -7,6 +7,7 @@ const { Db } = require("../dist/repositories/database.repository");
 const { EventRsvpService } = require("../dist/services/event-rsvp.service");
 const { SubscriptionRemindersService } = require("../dist/services/subscription-reminders.service");
 const routes = require("./routes.json");
+const revisions = require("../dist/repositories/edit-revision.repository");
 
 let app, origin, db;
 
@@ -15,6 +16,7 @@ beforeAll(async () => {
   for (const provider of [Db, EventRsvpService, SubscriptionRemindersService]) {
     jest.spyOn(provider.prototype, "onModuleInit").mockImplementation(() => undefined);
   }
+  jest.spyOn(revisions, "reserve").mockResolvedValue(async () => 1);
   app = await createApp();
   db = app.get(Db);
   jest.spyOn(db.auditLog, "create").mockResolvedValue({});
@@ -482,5 +484,28 @@ test("a edição por HTTP chega à consulta de logs com o nome do participante e
     expect(row.detailText).not.toMatch(/@|52998224725|552199/);
   } finally {
     spies.forEach(spy => spy.mockRestore());
+  }
+});
+
+test("a API identifica a leitura e recusa uma gravação concorrente antes do serviço", async () => {
+  const view = "1798888888888888.11111111-2222-3333-4444-555555555555";
+  const start = jest.spyOn(revisions, "startView").mockResolvedValue(view);
+  const headers = {
+    Authorization: "Bearer " + app.get(JwtService).sign({ sub: "coord-1", role: "COORDENADOR" }),
+    "X-Edit-View": "new",
+  };
+  try {
+    const read = await fetch(origin + "/api/v1/events/organizers", { headers });
+    expect(read.headers.get("X-Edit-View")).toEqual(view);
+    revisions.reserve.mockRejectedValueOnce(new (require("@nestjs/common").ConflictException)({ code: "EDIT_CONFLICT" }));
+    const response = await fetch(origin + "/api/v1/events/e/floors/f/student-counts", {
+      method: "PUT", headers: { ...headers, "X-Edit-View": view, "Content-Type": "application/json" },
+      body: JSON.stringify({ rooms: [{ spaceId: "s" }] }),
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "EDIT_CONFLICT" });
+    expect(revisions.reserve).toHaveBeenCalledWith(db, ["events/e/spaces/s"], view);
+  } finally {
+    start.mockRestore();
   }
 });

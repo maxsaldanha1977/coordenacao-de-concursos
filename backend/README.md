@@ -69,3 +69,15 @@ Aplique a [migração de arquivamento](prisma/migrations/20261219020000_mailbag_
 O endpoint público `POST /api/v1/auth/participant-registrations` recebe `name`, `email`, `cpf`, `phone`, `password` e `coordinator` (e-mail do coordenador ou identificador do link de cadastro). Responde 202 para uma solicitação pendente, inclusive se o mesmo coordenador já tiver recebido o pedido daquele e-mail. Para contas existentes, a API verifica a senha atual e preserva os dados da conta. Para novas contas, o pedido armazena apenas o hash bcrypt da senha. Na aprovação, a API copia esse hash para a conta. Tanto a aprovação quanto a rejeição removem o hash do pedido. Pedidos antigos sem senha exigem recuperação por WhatsApp após a aprovação.
 
 Participantes sem designação de assistente têm acesso limitado ao próprio perfil, troca de senha e solicitação de exclusão. O cadastro e a atualização da chave Pix usam `PATCH /api/v1/users/me`. A recuperação envia uma senha de uso único pelo WhatsApp do titular, válida por 15 minutos. O login com ela exige a troca de senha antes de acessar o perfil. As configurações antigas de formulários externos não são mais consultadas.
+
+## Concorrência de edição
+
+Antes de atualizar a API, sincronize o esquema Prisma ou aplique `prisma/migrations/20270101010000_edit_revision/migration.sql`. O Compose de desenvolvimento sincroniza o esquema ao iniciar. A tabela `EditRevision` guarda a identificação do recurso, a última revisão, a referência de quem gravou e a reserva temporária. Não armazena o formulário.
+
+Na primeira leitura autenticada, envie `X-Edit-View: new`. A API devolve no mesmo cabeçalho uma referência criada antes da consulta. Use o valor nas gravações da mesma aba. O Angular mantém a referência durante consultas em segundo plano e a descarta ao recarregar a página ou mudar o token. Clientes sem o cabeçalho usam a emissão do JWT e o usuário como referência, sem distinção entre abas da mesma sessão antiga.
+
+As edições e exclusões autenticadas e as ações que modificam registros identificados em `src/utils/edit-resources.ts` reservam os recursos no PostgreSQL antes de chamar o serviço. Alterações de equipe, presença e pagamento da mesma participação compartilham uma chave. Os quantitativos reservam só as salas enviadas. A reserva do lote é atômica e as transações de negócio permanecem nos serviços. Uma reserva interrompida expira em dez minutos e requer uma leitura posterior ao vencimento. Inclusões independentes, fluxos públicos e tarefas internas mantêm suas próprias validações.
+
+Se outra aba estiver salvando ou tiver gravado após a leitura, a API retorna HTTP 409 com `code: EDIT_CONFLICT` e `message`. Não repita a gravação automaticamente. Recarregue a página, compare os dados e reaplique as mudanças necessárias. Como a referência é da aba, uma alteração feita depois da primeira consulta pode exigir recarregamento mesmo se a pessoa abriu o formulário mais tarde.
+
+Para validar as reservas em PostgreSQL, compile a API, aplique a migração em um banco de teste e execute `TEST_DATABASE_URL=... node tests/edit-revision.integration.cjs` no diretório `backend`.

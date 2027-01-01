@@ -1686,7 +1686,7 @@ export abstract class WorkspaceViewModel {
       localStorage.removeItem("selectedEventId");
     }
     this.feedback.error(
-      "Não foi possível concluir",
+      error?.error?.code === "EDIT_CONFLICT" ? "Conflito de edição" : "Não foi possível concluir",
       Array.isArray(message) ? message.join(", ") : message,
     );
   }

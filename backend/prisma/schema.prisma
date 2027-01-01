@@ -607,3 +607,11 @@ model OperatingExpense {
   @@index([dueDate])
   @@index([serviceUntil])
 }
+
+model EditRevision {
+  resource  String    @id
+  revision  BigInt    @default(0)
+  writer    String?
+  claim     String?
+  expiresAt DateTime? @db.Timestamptz(6)
+}
